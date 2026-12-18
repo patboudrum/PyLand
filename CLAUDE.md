@@ -59,6 +59,8 @@ Vérification d'un exercice : bouton Vérifier → `tests.py` lancé sur le code
 
 On ne commence pas une étape avant que la précédente fonctionne et soit testée.
 
+Le détail des sous-étapes, leur état et les questions ouvertes sont suivis dans [ROADMAP.md](ROADMAP.md) : le mettre à jour à la fin de chaque sous-étape (case ✅, ligne « Dernière mise à jour »).
+
 ## Règles de travail
 
 1. **Un module à la fois.** Une demande = une fonctionnalité précise. Ne pas anticiper les étapes suivantes ni ajouter de fonctionnalités non demandées.
