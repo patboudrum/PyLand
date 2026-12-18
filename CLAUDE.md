@@ -104,4 +104,12 @@ On ne commence pas une étape avant que la précédente fonctionne et soit test�
 - `npm run build` : typecheck + compilation dans `out/`
 - `npm run build:win` : installateur Windows
 
-*Les commandes de test seront ajoutées avec le premier module testable (Vitest).*
+- `npm test` : tests unitaires (Vitest, fichiers `*.test.ts` à côté du code)
+- Simuler l'absence de Python (dev uniquement) : `PYLAND_SIMULATE_NO_PYTHON=1 npm run dev`
+
+## Détection de Python
+
+- `src/main/python/detector.ts` : essaie `py -3`, `python`, `python3` (Windows) ou `python3`, `python` (autres) ; version minimale 3.13 (`src/shared/python.ts`) ; vérifie aussi `import tkinter` (avertissement seulement).
+- Résultat : `ok` / `trop-ancien` / `absent`, exposé à l'interface par IPC (`python:detect`) via `window.api.detectPython()`.
+- `src/shared/` : code partagé main/renderer, sans dépendance Node ni DOM (types, guide d'installation).
+- Le détecteur reçoit un « runner » injectable : c'est ce qui permet de le tester sans Python réel.

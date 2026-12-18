@@ -1,7 +1,9 @@
-import { app, shell, BrowserWindow } from 'electron'
+import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { detectPython } from './python/detector'
+import type { PythonDetection } from '../shared/python'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -26,7 +28,7 @@ function createWindow(): void {
 
   // Les liens externes s'ouvrent dans le navigateur, jamais dans l'application.
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    if (details.url.startsWith('https://')) shell.openExternal(details.url)
     return { action: 'deny' }
   })
 
@@ -44,6 +46,14 @@ app.whenReady().then(() => {
   // F12 ouvre les outils de développement en dev ; Ctrl+R est ignoré en production.
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
+  })
+
+  ipcMain.handle('python:detect', async (): Promise<PythonDetection> => {
+    // Outil de test (jamais actif dans l'application installée) : simule l'absence de Python.
+    if (!app.isPackaged && process.env['PYLAND_SIMULATE_NO_PYTHON'] === '1') {
+      return { status: 'absent' }
+    }
+    return detectPython(process.platform)
   })
 
   createWindow()

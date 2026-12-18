@@ -1,6 +1,8 @@
+import type { PyLandApi } from './index'
+
 declare global {
   interface Window {
-    api: Record<string, never>
+    api: PyLandApi
   }
 }
 
