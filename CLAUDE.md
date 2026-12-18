@@ -91,4 +91,11 @@ On ne commence pas une étape avant que la précédente fonctionne et soit test�
 
 ## Commandes utiles
 
-*À compléter dès que le projet Electron existe (installation, lancement en dev, tests, build).*
+- `npm install` : installe les dépendances
+- `npm run dev` : lance l'application en développement (rechargement à chaud, F12 pour les outils de développement)
+- `npm run typecheck` : vérification des types (processus principal + interface)
+- `npm run lint` : vérification du style de code
+- `npm run build` : typecheck + compilation dans `out/`
+- `npm run build:win` : installateur Windows
+
+*Les commandes de test seront ajoutées avec le premier module testable (Vitest).*
