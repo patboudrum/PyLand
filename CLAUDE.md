@@ -1,0 +1,94 @@
+# PyLand
+
+IDE Python de bureau avec plateforme d'apprentissage intégrée, pour débutants francophones (ados, adultes, autodidactes ; plus tard enseignants et classes). L'élève apprend et crée de vrais programmes, avec interface graphique, dans un seul outil.
+
+**Référence du projet : [docs/cahier-des-charges.md](docs/cahier-des-charges.md).** À relire au début de chaque session importante et à mettre à jour quand une décision change. En cas de conflit entre ce fichier et le cahier des charges, le cahier des charges l'emporte.
+
+## Principes pédagogiques (guident chaque décision)
+
+1. Apprendre en faisant : chaque notion est suivie d'un exercice dans le vrai éditeur, jamais d'un simple quiz.
+2. Une interface qui grandit avec l'élève : un outil n'apparaît qu'au moment où il est utile.
+3. L'erreur est un moment d'apprentissage : messages traduits, expliqués, reliés à une leçon.
+4. Voir ce que fait le code : exécution pas à pas, variables visibles.
+5. Guider sans donner la réponse : indices progressifs, solution en dernier recours.
+6. Aller vers l'autonomie : projets guidés entre exercices et création libre.
+7. Motiver sans distraire : ludification légère.
+
+En cas de doute sur une fonctionnalité, vérifier qu'elle respecte au moins un de ces principes.
+
+## Architecture
+
+Application de bureau en technologies web ; le code de l'élève est exécuté par le **Python installé sur l'ordinateur**, dans un **processus séparé** (c'est ce qui permet d'ouvrir de vraies fenêtres Tkinter / PySide6).
+
+| Composant | Choix |
+| --- | --- |
+| Enveloppe | Electron |
+| Interface | React + TypeScript |
+| Éditeur | Monaco |
+| Autocomplétion | Pyright (Node.js) |
+| Exécution | Python local, processus séparé |
+| Correction des exercices | pytest |
+| Débogueur (v2) | debugpy |
+| Progression | Fichier local (SQLite ou JSON), hors ligne, sans compte |
+
+Structure Electron attendue : processus principal (accès système, lancement de Python, fichiers) / preload (pont sécurisé) / renderer React. Le renderer n'a jamais d'accès direct à Node : tout passe par IPC via le preload (`contextIsolation` activé, `nodeIntegration` désactivé).
+
+### Contenu pédagogique
+
+Les leçons vivent dans des fichiers simples, **séparés du code de l'IDE** (dossier `lecons/`) : `chapitre.yaml` par chapitre, et par leçon `lecon.md`, `depart.py`, `tests.py`, `indices.md`, `solution.py`, `meta.yaml`. Les explications d'erreurs sont dans `erreurs.yaml`. Voir le cahier des charges pour le format exact.
+
+Vérification d'un exercice : bouton Vérifier → `tests.py` lancé sur le code de l'élève dans un processus Python séparé, avec limite de temps → chaque test réussi coche un critère → tous cochés = leçon validée et progression enregistrée.
+
+## Feuille de route
+
+- **Version 1** : modes Apprendre/Créer, erreurs expliquées, leçons avec correction automatique, indices progressifs, bases de l'IDE (fichiers, coloration, autocomplétion, Exécuter, console avec `input()`), vérification de Python au démarrage.
+- **Version 2** : exécution pas à pas, interface qui se dévoile, projets guidés, ludification légère.
+- **Version 3 / 4** : concepteur d'interface (Tkinter, puis PySide6).
+- Plus tard : tuteur IA optionnel, mode enseignant, pip.
+
+**Étapes de la version 1, dans l'ordre :**
+
+1. Application Electron vide + éditeur Monaco
+2. Détection de Python + guide d'installation ; bouton Exécuter, console, `input()`, bouton Arrêter
+3. Ouverture et enregistrement de fichiers
+4. Panneau de leçon qui lit le dossier des leçons
+5. Bouton Vérifier et correction avec pytest
+6. Explications d'erreurs en français
+7. Indices progressifs et enregistrement de la progression
+8. Rédaction des 10 à 15 premières leçons
+
+On ne commence pas une étape avant que la précédente fonctionne et soit testée.
+
+## Règles de travail
+
+1. **Un module à la fois.** Une demande = une fonctionnalité précise. Ne pas anticiper les étapes suivantes ni ajouter de fonctionnalités non demandées.
+2. **Plan d'abord.** Pour toute étape ou module non trivial, proposer un plan et attendre la validation de Patrick avant de coder.
+3. **Tests en même temps que le code.** Écrire les tests de chaque module et les lancer avant de déclarer l'étape terminée. Dire clairement ce qui a été testé et ce qui ne l'a pas été.
+4. **Git dès le premier jour.** Un commit après chaque étape qui fonctionne, message clair en français. Ne jamais committer ni pousser sans que Patrick l'ait demandé. Ne pas committer de secrets ni de `node_modules`.
+5. **Robustesse face au code de l'élève.** Le code de l'élève tourne toujours dans un processus séparé, arrêtable, avec limite de temps pour les tests. Il ne doit jamais pouvoir bloquer l'IDE.
+6. **Patrick est l'architecte et le testeur.** Expliquer simplement ce qui est produit et les choix faits ; il apprend à lire le TypeScript au fil du projet.
+7. **Mettre à jour le cahier des charges** quand une décision change, et ce fichier quand une commande ou une convention change.
+
+## Conventions
+
+- Interface utilisateur, messages d'erreur, leçons, commentaires destinés à l'élève : **en français**.
+- Code, noms de variables et de fichiers de l'IDE : en anglais, TypeScript en mode strict. (Le dossier de contenu `lecons/` garde son nom français.)
+- Dépôt : https://github.com/patboudrum/PyLand.git (branche `main`).
+
+## Décisions prises
+
+- Electron comme enveloppe ; Python = celui déjà installé chez l'élève (guide d'installation s'il manque).
+- Projet gratuit et libre (open source) ; leçons sous licence Creative Commons.
+- Progression uniquement locale, sans compte en ligne.
+- Nom définitif : PyLand.
+- Outillage de build : `electron-vite` (modèle React + TypeScript).
+- Version minimale de Python acceptée : 3.13.
+- Après chaque sous-étape, on s'arrête pour que Patrick teste avant de continuer.
+
+## Environnement de développement
+
+- Windows 11, shell PowerShell ou Git Bash. Node v24, Python 3.13, Git 2.55 installés.
+
+## Commandes utiles
+
+*À compléter dès que le projet Electron existe (installation, lancement en dev, tests, build).*

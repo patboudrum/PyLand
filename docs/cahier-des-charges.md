@@ -1,0 +1,171 @@
+# Cahier des charges – PyLand
+
+Dec 18, 2026 · @Patrick
+
+## Vision et public cible
+
+PyLand est un environnement de développement (IDE) Python pour ordinateur qui intègre une plateforme d’apprentissage. L’élève apprend et crée de vrais programmes, avec interface graphique, dans le même outil.
+
+L’apprentissage n’est pas un module à part : c’est une couche posée sur l’IDE, très présente au début et de plus en plus discrète à mesure que l’élève progresse.
+
+**Public cible**
+
+- Débutants complets en programmation, adolescents et adultes, francophones en priorité
+- Autodidactes qui veulent passer des exercices à de vrais projets
+- Plus tard : enseignants et classes (mode enseignant)
+
+**Ce qui distingue le projet**
+
+- IDE, cours et concepteur d’interface réunis dans un seul outil
+- Code réellement exécuté par Python sur l’ordinateur, donc Tkinter et PySide6 fonctionnent
+- Le concepteur d’interface sert aussi à apprendre : le code généré s’affiche et s’allume en même temps que le visuel
+
+**Outils comparables à étudier** : Thonny (IDE pour débutants), Python Tutor (visualisation de l’exécution), Qt Designer, Pygubu et PAGE (concepteurs d’interface).
+
+## Principes pédagogiques
+
+Ces principes guident chaque décision de conception. En cas de doute sur une fonctionnalité, on vérifie qu’elle respecte au moins l’un d’eux.
+
+1. **Apprendre en faisant.** Chaque notion est suivie d’un exercice dans le vrai éditeur, jamais d’un simple quiz.
+2. **Une interface qui grandit avec l’élève.** On ne montre un outil qu’au moment où l’élève en a besoin.
+3. **L’erreur est un moment d’apprentissage.** Chaque message d’erreur est traduit, expliqué et relié à une leçon.
+4. **Voir ce que fait le code.** L’exécution pas à pas rend visibles les variables et le déroulement du programme.
+5. **Guider sans donner la réponse.** Les indices sont progressifs ; la solution n’arrive qu’en dernier recours.
+6. **Aller vers l’autonomie.** Les projets guidés font le pont entre les exercices et la création libre.
+7. **Motiver sans distraire.** La ludification reste légère et au service de l’apprentissage.
+
+## Fonctionnalités
+
+Neuf fonctionnalités forment le produit. La colonne Version indique quand chacune arrive (voir la feuille de route).
+
+| Fonctionnalité | Ce que voit l’élève | Version |
+| --- | --- | --- |
+| Deux modes : Apprendre et Créer | Apprendre : panneau de leçon ouvert, exercices vérifiés. Créer : IDE libre, aide toujours accessible | 1 |
+| Erreurs expliquées | Chaque erreur Python traduite en français simple, ligne fautive surlignée, lien vers la leçon liée | 1 |
+| Leçons avec correction automatique | Consigne, code de départ, bouton Vérifier, critères cochés au fur et à mesure | 1 |
+| Indices progressifs | Indice 1 : une piste. Indice 2 : la notion. Indice 3 : un exemple proche. Solution en dernier | 1 |
+| Exécution pas à pas | Le programme avance ligne par ligne, les variables et leurs valeurs s’affichent | 2 |
+| Interface qui se dévoile | Au départ : éditeur, Exécuter, console. Débogueur, terminal et concepteur apparaissent avec les leçons concernées | 2 |
+| Projets guidés | Calculatrice, jeu de devinettes, carnet d’adresses, découpés en étapes vérifiées | 2 |
+| Ludification légère | Carte du parcours, jours consécutifs, quelques badges | 2 |
+| Concepteur d’interface | Glisser-déposer de widgets ; le code généré s’affiche à côté et la ligne du widget choisi s’allume | 3 (Tkinter), 4 (PySide6) |
+
+**Fonctionnalités de base de l’IDE** (dès la version 1) : ouverture et enregistrement de fichiers, coloration syntaxique, autocomplétion, bouton Exécuter, console de sortie et saisie avec `input()`.
+
+**Vérification de Python** (dès la version 1) : au démarrage, l’IDE vérifie qu’une version compatible de Python 3 est installée. Si ce n’est pas le cas, il affiche un guide d’installation adapté au système (Windows, macOS, Linux) avec le lien vers le site officiel python.org, puis propose de revérifier.
+
+**Fonctionnalités ultérieures** : tuteur IA optionnel qui pose des questions plutôt que de donner la réponse, mode enseignant (classes, assignation de leçons, suivi de la progression), installation de paquets avec pip.
+
+## Architecture technique
+
+PyLand est une application de bureau construite avec des technologies web, qui confie l’exécution du code au Python installé sur l’ordinateur. C’est ce qui permet aux fenêtres Tkinter et PySide6 de s’ouvrir réellement.
+
+*Diagram: Le code de l’élève s’exécute dans le vrai Python de l’ordinateur (architecture · application de bureau et Python local)*
+
+| Composant | Choix | Raison |
+| --- | --- | --- |
+| Enveloppe de l’application | Electron | Technologies web très bien maîtrisées par les outils d’IA |
+| Interface | React + TypeScript | Écosystème très riche, idéal pour le vibe coding |
+| Éditeur de code | Monaco | L’éditeur de VS Code, complet dès le départ |
+| Autocomplétion | Pyright | Analyse Python rapide, fonctionne avec Node.js |
+| Exécution | Python installé sur l’ordinateur, processus séparé | Tkinter et PySide6 ont besoin d’ouvrir de vraies fenêtres |
+| Correction des exercices | pytest | Standard en Python, tests faciles à écrire |
+| Débogueur | debugpy | Utilisé par VS Code, permet l’exécution pas à pas |
+| Progression | Fichier local (SQLite ou JSON) | Simple, fonctionne hors ligne |
+
+Une version web pour les premières leçons (Python dans le navigateur avec Pyodide) reste possible plus tard, mais sans Tkinter ni PySide6.
+
+## Format des leçons
+
+Le contenu pédagogique vit dans des fichiers simples, séparés du code de l’IDE. On peut ainsi écrire des leçons sans toucher à l’application, et d’autres personnes (des enseignants, par exemple) peuvent contribuer.
+
+**Organisation des dossiers**
+
+```text
+lecons/
+  03-boucles/
+    chapitre.yaml
+    02-boucle-for/
+      lecon.md        texte de la leçon et consigne
+      depart.py       code affiché au départ dans l'éditeur
+      tests.py        tests pytest qui vérifient la réponse
+      indices.md      les trois indices, du plus vague au plus précis
+      solution.py     solution de référence
+      meta.yaml       titre, durée, critères affichés, outils débloqués
+```
+
+**Fichier meta.yaml (exemple)**
+
+```yaml
+titre: La boucle for
+duree_minutes: 10
+criteres:
+  - texte: Utilise une boucle for
+    test: test_utilise_for
+  - texte: Affiche 1, 2, 3, 4, 5
+    test: test_affichage
+debloque: []          # ex. [debogueur] pour la leçon sur les bugs
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/04-blocs-indentation
+```
+
+**Vérification d’un exercice**
+
+1. L’élève clique sur Vérifier.
+2. L’IDE lance `tests.py` sur le code de l’élève, dans un processus Python séparé, avec une limite de temps.
+3. Chaque test réussi coche le critère correspondant dans le panneau de leçon.
+4. Quand tous les critères sont cochés, la leçon est validée et la progression est enregistrée.
+
+**Explications d’erreurs** : un fichier `erreurs.yaml` associe chaque type d’erreur Python (et ses messages fréquents) à une explication en français et à une leçon de rappel.
+
+## Feuille de route
+
+Le projet avance en quatre versions, chacune utilisable et testable. Aucune date n’est fixée : chaque version commence quand la précédente a été testée.
+
+*Diagram: Chaque version livre un outil utilisable par de vrais débutants (feuille de route · 4 versions)*
+
+**Premières étapes de la version 1**, dans l’ordre :
+
+1. Application Electron vide qui s’ouvre, avec l’éditeur Monaco
+2. Détection de Python et guide d’installation s’il manque ; Bouton Exécuter qui lance Python et console de sortie (avec `input()` et bouton Arrêter)
+3. Ouverture et enregistrement de fichiers
+4. Panneau de leçon qui lit le dossier des leçons
+5. Bouton Vérifier et correction avec pytest
+6. Explications d’erreurs en français
+7. Indices progressifs et enregistrement de la progression
+8. Rédaction des 10 à 15 premières leçons
+
+## Méthode de travail en vibe coding
+
+L’IA écrit l’essentiel du code ; le porteur du projet joue le rôle d’architecte et de testeur. Ces règles évitent que le projet devienne trop gros pour être maîtrisé.
+
+1. **Ce cahier des charges est la référence.** On le donne à l’outil d’IA au début de chaque session de travail importante, et on le met à jour quand une décision change.
+2. **Un module à la fois.** Une demande = une fonctionnalité précise (par exemple « le bouton Exécuter et la console »), jamais « fais l’IDE ».
+3. **Git dès le premier jour.** Un commit après chaque étape qui fonctionne, pour pouvoir revenir en arrière quand l’IA casse quelque chose.
+4. **Des tests en même temps que le code.** On demande à l’IA d’écrire les tests de chaque module et de les lancer avant de considérer l’étape terminée.
+5. **Un outil agentique.** Claude Code ou Cursor, qui voient tout le projet et peuvent lancer les commandes, plutôt que du copier-coller dans une conversation.
+6. **Comprendre ce qui est produit.** Apprendre à lire le TypeScript au fil du projet ; demander à l’IA d’expliquer tout ce qui n’est pas clair.
+7. **Tester avec de vrais débutants** dès la version 1, et laisser leurs retours guider la suite.
+
+**Fichier de contexte du projet** : un fichier `CLAUDE.md` (ou équivalent) à la racine du dépôt résume l’architecture, les conventions et les commandes utiles, pour que l’IA les retrouve à chaque session.
+
+## Risques et questions ouvertes
+
+Le principal risque est l’étendue du projet ; la feuille de route par versions sert à le contenir.
+
+| Risque | Mesure prévue |
+| --- | --- |
+| Projet trop gros, abandon en cours de route | Versions courtes et utilisables, un module à la fois |
+| Python absent ou mal installé sur l’ordinateur de l’élève | Détection au démarrage ; s’il manque, l’IDE affiche un guide d’installation adapté au système, puis revérifie |
+| Code de l’élève qui bloque l’IDE (boucle infinie) | Exécution dans un processus séparé, bouton Arrêter, limite de temps pour les tests |
+| Rédaction du contenu plus longue que prévu | Format de leçon simple, contributions extérieures, l’IA aide à rédiger les brouillons |
+| Synchronisation visuel ↔ code difficile dans le concepteur | Génération dans un seul sens (visuel vers code) au départ |
+
+**Décisions prises**
+
+- Enveloppe de l’application : Electron
+- Python : celui déjà installé sur l’ordinateur de l’élève ; s’il manque, l’IDE guide son installation
+- Projet gratuit et libre (open source)
+- Progression enregistrée uniquement sur l’ordinateur, sans compte en ligne
+- Contenu des leçons sous licence Creative Commons
+- Nom définitif du projet: PyLand
