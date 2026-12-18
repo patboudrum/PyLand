@@ -75,6 +75,12 @@ On ne commence pas une étape avant que la précédente fonctionne et soit test�
 - Code, noms de variables et de fichiers de l'IDE : en anglais, TypeScript en mode strict. (Le dossier de contenu `lecons/` garde son nom français.)
 - Dépôt : https://github.com/patboudrum/PyLand.git (branche `main`).
 
+## Monaco : points d'attention
+
+- Chargé en local (jamais de CDN), via `src/renderer/src/monaco-setup.ts` ; seuls le cœur de l'éditeur, ses fonctionnalités et le langage Python sont importés (pas TypeScript/CSS/HTML/JSON, trop lourds).
+- `src/renderer/src/monaco-features.ts` est dérivé de `node_modules/monaco-editor/esm/vs/editor/editor.main.js` (lignes `import './contrib|browser|standalone|common/...'`). À régénérer si la version de `monaco-editor` change.
+- La CSP de `index.html` autorise `worker-src 'self' blob:` et `font-src 'self' data:` pour Monaco.
+
 ## Décisions prises
 
 - Electron comme enveloppe ; Python = celui déjà installé chez l'élève (guide d'installation s'il manque).
