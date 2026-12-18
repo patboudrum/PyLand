@@ -69,9 +69,9 @@ PyLand est une application de bureau construite avec des technologies web, qui c
 | Éditeur de code | Monaco | L’éditeur de VS Code, complet dès le départ |
 | Autocomplétion | Pyright | Analyse Python rapide, fonctionne avec Node.js |
 | Exécution | Python installé sur l’ordinateur, processus séparé | Tkinter et PySide6 ont besoin d’ouvrir de vraies fenêtres |
-| Correction des exercices | pytest | Standard en Python, tests faciles à écrire |
+| Correction des exercices | pytest, installé dans un environnement virtuel géré par PyLand | Standard en Python, tests faciles à écrire ; pytest n’est pas fourni avec Python |
 | Débogueur | debugpy | Utilisé par VS Code, permet l’exécution pas à pas |
-| Progression | Fichier local (SQLite ou JSON) | Simple, fonctionne hors ligne |
+| Progression | Base SQLite locale | Simple, fonctionne hors ligne, extensible (badges, statistiques) |
 
 Une version web pour les premières leçons (Python dans le navigateur avec Pyodide) reste possible plus tard, mais sans Tkinter ni PySide6.
 
@@ -165,7 +165,10 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 
 - Enveloppe de l’application : Electron
 - Python : celui déjà installé sur l’ordinateur de l’élève ; s’il manque, l’IDE guide son installation
-- Projet gratuit et libre (open source)
+- Projet gratuit et libre (open source), code sous licence LGPL
 - Progression enregistrée uniquement sur l’ordinateur, sans compte en ligne
 - Contenu des leçons sous licence Creative Commons
 - Nom définitif du projet: PyLand
+- pytest : installé par PyLand dans un environnement virtuel qui lui est propre (le Python de l’élève reste celui de l’ordinateur)
+- Progression : base SQLite locale
+- Autocomplétion Pyright : intégrée à la version 1, en sous-étape 3D de la feuille de route

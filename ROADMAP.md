@@ -54,7 +54,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 - ⬜ **3A** Ouvrir un fichier `.py` et enregistrer (boîtes de dialogue système, lecture/écriture côté processus principal)
 - ⬜ **3B** Nouveau fichier, Enregistrer sous, nom du fichier affiché, indicateur « modifié », confirmation avant de fermer avec des changements non enregistrés
 - ⬜ **3C** Exécuter le fichier enregistré à sa vraie place (les chemins relatifs et les `import` entre fichiers fonctionnent)
-- ❓ **3D** Autocomplétion avec Pyright : le cahier des charges la place dans la version 1 mais pas dans une étape précise. Je propose de la mettre ici, une fois les fichiers gérés (voir « Questions ouvertes »)
+- ⬜ **3D** Autocomplétion avec Pyright (décidé : ici, une fois les fichiers gérés). Pyright tourne sous Node.js : il faudra l'embarquer avec l'application et le brancher à Monaco
 
 ### ⬜ Étape 4 : panneau de leçon qui lit le dossier des leçons
 
@@ -65,11 +65,15 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 ### ⬜ Étape 5 : bouton Vérifier et correction avec pytest
 
-- ⬜ **5A** Lancer `tests.py` sur le code de l'élève dans un processus séparé, avec limite de temps (boucle infinie = échec propre, pas de blocage)
-- ⬜ **5B** Lire les résultats test par test (quel critère est réussi ou échoué)
-- ⬜ **5C** Critères cochés au fur et à mesure dans le panneau de leçon, message quand tout est réussi
-- ⬜ **5D** Leçon validée : état conservé pour l'étape 7
-- ❓ Point à décider avant 5A : comment obtenir pytest chez l'élève (voir « Questions ouvertes »)
+- ⬜ **5A** Environnement virtuel géré par PyLand (décidé)
+  - Création au premier besoin avec `python -m venv` dans le dossier de données de l'application, puis installation de pytest
+  - Premier lancement : l'installation demande internet. Pour garder l'application utilisable hors ligne, prévoir d'embarquer les fichiers d'installation de pytest (wheels) avec PyLand
+  - Linux : `venv` demande parfois un paquet en plus (`python3-venv` sur Ubuntu/Debian) : l'ajouter au guide d'installation et détecter le cas
+  - Message clair en français si la création échoue, et possibilité de réessayer
+- ⬜ **5B** Lancer `tests.py` sur le code de l'élève avec le Python de cet environnement, dans un processus séparé, avec limite de temps (boucle infinie = échec propre, pas de blocage)
+- ⬜ **5C** Lire les résultats test par test (quel critère est réussi ou échoué)
+- ⬜ **5D** Critères cochés au fur et à mesure dans le panneau de leçon, message quand tout est réussi
+- ⬜ **5E** Leçon validée : état conservé pour l'étape 7
 
 ### ⬜ Étape 6 : explications d'erreurs en français
 
@@ -82,9 +86,9 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 ### ⬜ Étape 7 : indices progressifs et progression
 
 - ⬜ **7A** Boutons d'indices : indice 1 (piste), indice 2 (notion), indice 3 (exemple proche), solution en tout dernier recours avec confirmation
-- ⬜ **7B** Enregistrement de la progression en local (leçons validées, indices utilisés, dernière leçon ouverte)
+- ⬜ **7B** Enregistrement de la progression dans une base SQLite locale (leçons validées, indices utilisés, dernière leçon ouverte), avec numéro de version du schéma pour pouvoir le faire évoluer
+  - À vérifier en début d'étape : utiliser le module SQLite intégré à Node (`node:sqlite`, déjà présent dans la version de Node d'Electron) ou la bibliothèque `better-sqlite3` (demande une compilation spécifique à Electron). Je recommande de tester d'abord `node:sqlite`, qui évite toute compilation
 - ⬜ **7C** Reprendre là où l'élève s'était arrêté au prochain lancement
-- ❓ Choix du format : JSON ou SQLite (voir « Questions ouvertes »)
 
 ### ⬜ Étape 8 : rédaction des 10 à 15 premières leçons
 
@@ -96,7 +100,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 ### Avant de passer à la version 2
 
 - ⬜ Installateur Windows (`npm run build:win`) installable et testé sur une machine sans l'environnement de développement
-- ⬜ Choix et ajout des licences (code libre, leçons en Creative Commons)
+- ⬜ Ajout des licences : fichier `LICENSE` (LGPL, version à confirmer) et licence Creative Commons des leçons (variante à choisir)
 - ⬜ Retours des testeurs débutants analysés
 
 ---
@@ -127,19 +131,25 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 ---
 
+## Décisions récentes (18 décembre 2026)
+
+- **pytest** : installé par PyLand dans un environnement virtuel qui lui est propre (étape 5A)
+- **Autocomplétion Pyright** : sous-étape 3D
+- **Licence du code** : LGPL (version à confirmer, voir ci-dessous)
+- **Progression** : base SQLite locale (étape 7B)
+
 ## Questions ouvertes
 
 Points à trancher avant l'étape concernée.
 
 | Question | Avant l'étape | Pistes |
 | --- | --- | --- |
-| **Comment obtenir pytest** chez l'élève ? Le cahier des charges utilise le Python de l'ordinateur, mais pytest n'est pas inclus avec Python | 5 | (a) installer pytest dans un environnement virtuel géré par PyLand, (b) fournir un petit lanceur de tests maison avec le même format que `tests.py`, (c) demander `pip install pytest` à l'élève. La piste (a) semble la plus propre ; elle touche à la règle « pip plus tard » du cahier des charges |
-| **Où placer l'autocomplétion Pyright ?** Dans la version 1 selon le cahier des charges, mais dans aucune des 8 étapes | 3 | Proposition : sous-étape 3D. Pyright demandera aussi de l'embarquer avec l'application (Node.js) |
-| **Format de la progression** : JSON ou SQLite | 7 | JSON suffit pour la version 1 (simple, lisible, aucune dépendance) ; SQLite si on prévoit beaucoup de données (badges, statistiques) |
-| **Licences** : choix de la licence du code libre, et de la variante Creative Commons des leçons | avant la fin de la version 1 | Pas encore de fichier `LICENSE` dans le dépôt |
+| **Version de la LGPL** : 3.0 (la plus récente, celle que je propose par défaut) ou 2.1 | fin de la version 1 | Ajouter le fichier `LICENSE` avec le texte complet. La LGPL 3.0 s'accompagne du texte de la GPL 3.0 |
+| **Licence des leçons** : quelle variante Creative Commons ? | fin de la version 1 | CC BY-SA (partage dans les mêmes conditions) est cohérente avec un projet libre ; CC BY est plus permissive |
 | **Plan des 10 à 15 leçons** | 8 | À rédiger avec Patrick (voir 8A) |
-| **Où ranger les leçons** dans le dépôt et dans l'application installée (`lecons/` à la racine ?) | 4 | Proposition : `lecons/` à la racine du dépôt, copié dans les ressources de l'application au moment du build |
+| **Où ranger les leçons** dans le dépôt et dans l'application installée | 4 | Proposition : `lecons/` à la racine du dépôt, copié dans les ressources de l'application au moment du build |
+| **Embarquer pytest hors ligne** : fournir les fichiers d'installation avec PyLand, ou accepter une connexion internet au premier lancement | 5 | Je recommande de les embarquer (principe « fonctionne hors ligne », élèves en classe sans internet) |
 
 ## Dernière mise à jour
 
-Étape 1 terminée (1A, 1B, 1C). Prochaine étape : 2A.
+Étape 1 terminée (1A, 1B, 1C). Décisions sur pytest, Pyright, licence et SQLite intégrées. Prochaine étape : 2A.
