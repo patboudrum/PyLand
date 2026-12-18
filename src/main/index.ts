@@ -1,9 +1,8 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { detectPython } from './python/detector'
-import type { PythonDetection } from '../shared/python'
+import { registerPythonIpc } from './python/ipc'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -48,13 +47,7 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  ipcMain.handle('python:detect', async (): Promise<PythonDetection> => {
-    // Outil de test (jamais actif dans l'application installée) : simule l'absence de Python.
-    if (!app.isPackaged && process.env['PYLAND_SIMULATE_NO_PYTHON'] === '1') {
-      return { status: 'absent' }
-    }
-    return detectPython(process.platform)
-  })
+  registerPythonIpc()
 
   createWindow()
 

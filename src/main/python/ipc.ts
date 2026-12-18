@@ -1,0 +1,77 @@
+import { app, ipcMain } from 'electron'
+import { join } from 'path'
+import { detectPython } from './detector'
+import { startRun, type PythonOk, type RunHandle } from './runner'
+import type { PythonDetection } from '../../shared/python'
+import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../../shared/run'
+
+const MAX_CODE_LENGTH = 1_000_000
+
+/** Branche la détection de Python et l'exécution de code sur les canaux IPC. */
+export function registerPythonIpc(): void {
+  let lastOk: PythonOk | null = null
+  let current: RunHandle | null = null
+  let busy = false
+
+  async function detect(): Promise<PythonDetection> {
+    // Outil de test (jamais actif dans l'application installée) : simule l'absence de Python.
+    if (!app.isPackaged && process.env['PYLAND_SIMULATE_NO_PYTHON'] === '1') {
+      return { status: 'absent' }
+    }
+    const detection = await detectPython(process.platform)
+    lastOk = detection.status === 'ok' ? detection : null
+    return detection
+  }
+
+  ipcMain.handle('python:detect', () => detect())
+
+  ipcMain.handle('python:run', async (event, code: unknown): Promise<RunStartResult> => {
+    if (typeof code !== 'string' || code.length > MAX_CODE_LENGTH) {
+      return { ok: false, reason: 'erreur', message: 'Code invalide ou trop long.' }
+    }
+    // Un seul programme à la fois. `busy` est levé avant toute attente, pour refuser
+    // un second lancement même si deux clics arrivent presque en même temps.
+    if (busy) return { ok: false, reason: 'deja-en-cours' }
+    busy = true
+
+    try {
+      if (!lastOk) await detect()
+      if (!lastOk) {
+        busy = false
+        return { ok: false, reason: 'python-absent' }
+      }
+
+      const sender = event.sender
+      const send = (channel: string, payload: RunOutputEvent | RunExitEvent): void => {
+        if (!sender.isDestroyed()) sender.send(channel, payload)
+      }
+
+      let runId = ''
+      let exited = false
+      const handle = await startRun({
+        python: lastOk,
+        code,
+        baseDir: join(app.getPath('temp'), 'pyland-runs'),
+        events: {
+          onOutput: (stream, text) => send('python:output', { runId, stream, text }),
+          onExit: (exit) => {
+            exited = true
+            current = null
+            busy = false
+            send('python:exit', { runId, ...exit })
+          }
+        }
+      })
+      runId = handle.runId
+      if (!exited) current = handle
+      return { ok: true, runId }
+    } catch (error) {
+      current = null
+      busy = false
+      return { ok: false, reason: 'erreur', message: String(error) }
+    }
+  })
+
+  // Ne jamais laisser un programme d'élève tourner après la fermeture de PyLand.
+  app.on('before-quit', () => current?.kill())
+}

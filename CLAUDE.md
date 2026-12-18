@@ -114,5 +114,11 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 
 - `src/main/python/detector.ts` : essaie `py -3`, `python`, `python3` (Windows) ou `python3`, `python` (autres) ; version minimale 3.13 (`src/shared/python.ts`) ; vérifie aussi `import tkinter` (avertissement seulement).
 - Résultat : `ok` / `trop-ancien` / `absent`, exposé à l'interface par IPC (`python:detect`) via `window.api.detectPython()`.
+
+## Exécution du code de l'élève
+
+- `src/main/python/runner.ts` : écrit le code dans un dossier temporaire, lance `python -u` sur l'exécutable détecté (pas le lanceur `py`), renvoie la sortie en direct, supprime le dossier à la fin. Indépendant d'Electron, testé avec un vrai Python.
+- `src/main/python/ipc.ts` : canaux `python:detect`, `python:run` (invoke) et `python:output`, `python:exit` (événements). Un seul programme à la fois.
+- Côté interface : `window.api.runCode / onRunOutput / onRunExit`, hook `useRun`.
 - `src/shared/` : code partagé main/renderer, sans dépendance Node ni DOM (types, guide d'installation).
 - Le détecteur reçoit un « runner » injectable : c'est ce qui permet de le tester sans Python réel.

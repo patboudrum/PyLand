@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 2 sur 8 |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 2 sur 8 (2A faite) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -28,15 +28,17 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 - ✅ **1B** Éditeur Monaco en Python, chargé en local (fonctionne hors ligne)
 - ✅ **1C** Détection de Python (≥ 3.13, Tkinter vérifié), pastille de version, guide d'installation par système avec bouton « Revérifier », 14 tests
 
-### ⬜ Étape 2 : exécuter du code (bouton Exécuter, console, `input()`, bouton Arrêter)
+### 🔄 Étape 2 : exécuter du code (bouton Exécuter, console, `input()`, bouton Arrêter)
 
-*Prochaine étape.* L'élève écrit du code, clique sur Exécuter et voit le résultat.
+*En cours.* L'élève écrit du code, clique sur Exécuter et voit le résultat.
 
-- ⬜ **2A** Lancer un programme Python dans un processus séparé
-  - Le code de l'éditeur est écrit dans un fichier temporaire, puis lancé avec le Python détecté (en mode sans tampon, pour que la sortie arrive en direct)
-  - La sortie standard et les erreurs reviennent à l'interface par IPC
-  - Tests : exécution d'un programme simple, d'un programme qui échoue, d'un programme absent
-- ⬜ **2B** Console de sortie et boutons Exécuter / Arrêter
+- ✅ **2A** Lancer un programme Python dans un processus séparé
+  - Le code de l'éditeur est écrit dans un fichier temporaire (supprimé à la fin), puis lancé avec l'exécutable du Python détecté, en mode sans tampon pour que la sortie arrive en direct
+  - La sortie standard et les erreurs reviennent à l'interface par IPC, avec le code de sortie
+  - Un seul programme à la fois ; le programme est arrêté si PyLand se ferme
+  - 10 tests avec un vrai Python (sortie, erreurs, accents, direct, `input()` sans saisie, arrêt, nettoyage, Python introuvable)
+  - Interface **provisoire** : un bouton Exécuter et une zone de texte brute, pour pouvoir tester. La vraie console remplace tout cela en 2B
+- ⬜ **2B** Console de sortie et boutons Exécuter / Arrêter (remplace la zone provisoire de 2A)
   - Panneau de console sous l'éditeur, sortie normale et erreurs distinguées par la couleur
   - Bouton Exécuter qui devient Arrêter pendant l'exécution, raccourci F5
   - Arrêt fiable d'une boucle infinie (sous Windows, il faut arrêter aussi les processus enfants)
@@ -44,6 +46,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
   - Champ de saisie dans la console, la réponse est envoyée au programme
   - Test avec un programme qui pose plusieurs questions à la suite
 - ⬜ **2D** Fenêtres graphiques et cas limites
+  - Normaliser les fins de ligne (`\r\n` sous Windows)
   - Vérifier qu'une fenêtre Tkinter s'ouvre vraiment et qu'Arrêter la ferme
   - Sortie très volumineuse (ne pas figer l'interface), caractères accentués, code de sortie affiché
 
@@ -79,7 +82,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 - ⬜ **6A** Analyse des erreurs Python (type, message, ligne) à partir de la sortie d'erreur
 - ⬜ **6B** `erreurs.yaml` : association type d'erreur et message fréquent → explication en français + leçon de rappel
-- ⬜ **6C** Affichage dans la console, ligne fautive surlignée dans l'éditeur
+- ⬜ **6C** Affichage dans la console, ligne fautive surlignée dans l'éditeur. Les messages Python montrent le chemin du fichier temporaire (`...\pyland-runs\<id>\main.py`) : le remplacer par un nom lisible (« ton programme »)
 - ⬜ **6D** Lien vers la leçon liée (champ `lecons_liees_erreurs`)
 - ⬜ **6E** Rédaction des explications pour les erreurs les plus courantes des débutants (`SyntaxError`, `IndentationError`, `NameError`, `TypeError`, `ZeroDivisionError`, `IndexError`, `ValueError`...)
 
@@ -152,4 +155,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étape 1 terminée (1A, 1B, 1C). Décisions sur pytest, Pyright, licence et SQLite intégrées. Prochaine étape : 2A.
+Étape 1 terminée (1A, 1B, 1C) et sous-étape 2A terminée. Prochaine sous-étape : 2B (console et bouton Arrêter).

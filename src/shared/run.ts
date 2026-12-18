@@ -1,0 +1,22 @@
+// Types partagés pour l'exécution du code de l'élève.
+
+export type OutputStream = 'stdout' | 'stderr'
+
+export interface RunOutputEvent {
+  runId: string
+  stream: OutputStream
+  text: string
+}
+
+export interface RunExitEvent {
+  runId: string
+  /** Code de sortie du programme (0 = succès). null si le programme a été interrompu. */
+  exitCode: number | null
+  signal: string | null
+  /** Renseigné si Python n'a pas pu démarrer. */
+  error?: string
+}
+
+export type RunStartResult =
+  | { ok: true; runId: string }
+  | { ok: false; reason: 'python-absent' | 'deja-en-cours' | 'erreur'; message?: string }
