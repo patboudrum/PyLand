@@ -86,7 +86,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 ## Décisions prises
 
 - Electron comme enveloppe ; Python = celui déjà installé chez l'élève (guide d'installation s'il manque).
-- Projet gratuit et libre (open source), code sous licence LGPL (version à confirmer, voir ROADMAP.md) ; leçons sous licence Creative Commons (variante à choisir).
+- Projet gratuit et libre (open source), code sous licence LGPL 3.0 (fichiers `LICENSE` et `COPYING`) ; leçons sous licence Creative Commons (variante à choisir).
 - pytest installé par PyLand dans son propre environnement virtuel (étape 5A) ; autocomplétion Pyright en sous-étape 3D ; progression en SQLite (étape 7B).
 - Progression uniquement locale, sans compte en ligne.
 - Nom définitif : PyLand.

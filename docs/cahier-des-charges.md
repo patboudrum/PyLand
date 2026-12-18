@@ -165,7 +165,7 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 
 - Enveloppe de l’application : Electron
 - Python : celui déjà installé sur l’ordinateur de l’élève ; s’il manque, l’IDE guide son installation
-- Projet gratuit et libre (open source), code sous licence LGPL
+- Projet gratuit et libre (open source), code sous licence LGPL 3.0
 - Progression enregistrée uniquement sur l’ordinateur, sans compte en ligne
 - Contenu des leçons sous licence Creative Commons
 - Nom définitif du projet: PyLand

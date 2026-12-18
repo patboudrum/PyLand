@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "IDE Python avec plateforme d'apprentissage intégrée",
   "main": "./out/main/index.js",
+  "license": "LGPL-3.0-or-later",
   "author": "Patrick",
   "homepage": "https://github.com/patboudrum/PyLand",
   "scripts": {

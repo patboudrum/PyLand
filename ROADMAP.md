@@ -100,7 +100,8 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 ### Avant de passer à la version 2
 
 - ⬜ Installateur Windows (`npm run build:win`) installable et testé sur une machine sans l'environnement de développement
-- ⬜ Ajout des licences : fichier `LICENSE` (LGPL, version à confirmer) et licence Creative Commons des leçons (variante à choisir)
+- ✅ Licence du code : LGPL 3.0 (`LICENSE` + `COPYING`, texte officiel GNU)
+- ⬜ Licence Creative Commons des leçons (variante à choisir)
 - ⬜ Retours des testeurs débutants analysés
 
 ---
@@ -135,7 +136,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 - **pytest** : installé par PyLand dans un environnement virtuel qui lui est propre (étape 5A)
 - **Autocomplétion Pyright** : sous-étape 3D
-- **Licence du code** : LGPL (version à confirmer, voir ci-dessous)
+- **Licence du code** : LGPL 3.0 (fichiers `LICENSE` et `COPYING` ajoutés)
 - **Progression** : base SQLite locale (étape 7B)
 
 ## Questions ouvertes
@@ -144,7 +145,6 @@ Points à trancher avant l'étape concernée.
 
 | Question | Avant l'étape | Pistes |
 | --- | --- | --- |
-| **Version de la LGPL** : 3.0 (la plus récente, celle que je propose par défaut) ou 2.1 | fin de la version 1 | Ajouter le fichier `LICENSE` avec le texte complet. La LGPL 3.0 s'accompagne du texte de la GPL 3.0 |
 | **Licence des leçons** : quelle variante Creative Commons ? | fin de la version 1 | CC BY-SA (partage dans les mêmes conditions) est cohérente avec un projet libre ; CC BY est plus permissive |
 | **Plan des 10 à 15 leçons** | 8 | À rédiger avec Patrick (voir 8A) |
 | **Où ranger les leçons** dans le dépôt et dans l'application installée | 4 | Proposition : `lecons/` à la racine du dépôt, copié dans les ressources de l'application au moment du build |
