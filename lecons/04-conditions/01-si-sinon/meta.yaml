@@ -1,0 +1,14 @@
+titre: Si… sinon
+duree_minutes: 10
+criteres:
+  - texte: Le programme utilise if et else
+    test: test_utilise_si_sinon
+  - texte: Il affiche « Tu es majeur. » ou « Tu es mineur. » selon l'âge (25 ans, 10 ans)
+    test: test_majeur_et_mineur
+  - texte: Il traite bien le cas limite (17 ans et 18 ans)
+    test: test_cas_limite
+debloque: []
+# Un `:` oublié ou une faute de frappe : leçon sur les erreurs de syntaxe ; une ligne mal décalée est une IndentationError.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  NameError: 02-variables/01-variables

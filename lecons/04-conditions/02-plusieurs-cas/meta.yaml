@@ -1,0 +1,14 @@
+titre: Plusieurs cas
+duree_minutes: 12
+criteres:
+  - texte: Le programme utilise elif
+    test: test_utilise_elif
+  - texte: Les notes de 0 à 20 donnent la bonne mention
+    test: test_mentions
+  - texte: Une note inférieure à 0 ou supérieure à 20 donne « Note invalide »
+    test: test_note_invalide
+debloque: []
+# Un `:` oublié ou une faute de frappe, un nom de variable mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  NameError: 02-variables/01-variables
