@@ -157,6 +157,11 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Plugin `src/main/lessons/plugin/pyland_plugin.py` (importé avec `?raw`, type dans `src/main/raw.d.ts`). Fixtures pour `tests.py` : `code` (texte du code de l'élève), `run(entrees=None, delai=None)` (exécute le programme de l'élève dans un sous-processus à part, 5 s par défaut ; renvoie sa sortie avec `.erreurs`, `.code_retour`, `.ok` ; `entrees` alimente `input()`), `output` (= `run()`). Une exécution identique n'est faite qu'une fois. Les résultats sont écrits au fur et à mesure dans `results.jsonl` (`parseResults`), jamais lus dans l'affichage de pytest.
 - Dans `tests.py`, mettre un message pour l'élève dans les `assert` (`assert x == 2, "Il faut afficher 2."`). `LessonReader.getVerification(id)` donne `tests.py` et les critères : réservé au processus principal.
 
+### Interface de Vérifier
+
+- Hook `useVerification(lessonId)` (état par leçon : changer de leçon efface le résultat et annule une vérification en cours ; réponses tardives écartées), `LessonCriteria` (liste ☐ / ✔ / ✘ + message), `LessonVerify` (bas du panneau : bouton Vérifier / Annuler + bandeau). Règles pures et testées dans `src/shared/verifyDisplay.ts`. Raccourci **F6** (Ctrl+Entrée est pris par Monaco), actif seulement en mode Apprendre avec une leçon ouverte et Python disponible. Le code vérifié est celui de l'éditeur (enregistré ou non).
+- Le hook n'est pas couvert par des tests automatiques (pas d'environnement DOM dans le dépôt) : en cas de changement, le vérifier en pilotant l'application (port de débogage `--remote-debugging-port`). Dans Monaco (EditContext), il faut cliquer dans l'éditeur (`Input.dispatchMouseEvent`) avant `Input.insertText`.
+
 ## Exécution du code de l'élève
 
 - `src/main/python/runner.ts` : lance `python -u` sur l'exécutable détecté (pas le lanceur `py`) et renvoie la sortie en direct. Deux modes : `{ code, baseDir }` (code écrit dans un dossier temporaire, supprimé à la fin) ou `{ filePath }` (fichier de l'élève lancé à sa place, dossier courant = son dossier, jamais modifié ni supprimé). `PYTHONDONTWRITEBYTECODE=1` évite les `__pycache__`.

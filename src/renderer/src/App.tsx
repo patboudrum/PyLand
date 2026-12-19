@@ -10,6 +10,8 @@ import { usePythonDetection } from './hooks/usePythonDetection'
 import { useDocument } from './hooks/useDocument'
 import { useLessons } from './hooks/useLessons'
 import { useRun } from './hooks/useRun'
+import { useVerification } from './hooks/useVerification'
+import { VERIFY_SHORTCUT } from '../../shared/verifyDisplay'
 
 function App(): React.JSX.Element {
   const doc = useDocument()
@@ -17,6 +19,7 @@ function App(): React.JSX.Element {
   const [mode, setMode] = useState<AppMode>(DEFAULT_MODE)
   const { state, recheck } = usePythonDetection()
   const { state: runState, run, stop, sendInput, clear } = useRun()
+  const verification = useVerification(lessons.current?.id ?? null)
 
   const needsInstall =
     !state.loading &&
@@ -34,17 +37,27 @@ function App(): React.JSX.Element {
     }
   }, [runState.running, canRun, code, markSaved, run, stop])
 
-  // F5 : Exécuter, ou Arrêter si un programme tourne.
+  // Vérifier : seulement avec une leçon en cours, en mode Apprendre, et si Python est disponible.
+  const canVerify = lessons.current !== null && showsLessonPanel(mode) && canRun && !needsInstall
+  const { verify, running: verifying } = verification
+  const verifyCode = useCallback((): void => {
+    if (canVerify && !verifying) void verify(code)
+  }, [canVerify, verifying, verify, code])
+
+  // F5 : Exécuter, ou Arrêter si un programme tourne. F6 : Vérifier.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'F5') {
         event.preventDefault()
         toggleRun()
+      } else if (event.key === VERIFY_SHORTCUT) {
+        event.preventDefault()
+        verifyCode()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [toggleRun])
+  }, [toggleRun, verifyCode])
 
   return (
     <div className="app">
@@ -98,7 +111,13 @@ function App(): React.JSX.Element {
         </div>
       )}
       <div className="app-body">
-        <LessonPanel lessons={lessons} visible={showsLessonPanel(mode)} />
+        <LessonPanel
+          lessons={lessons}
+          visible={showsLessonPanel(mode)}
+          verification={verification}
+          canVerify={canVerify}
+          onVerify={verifyCode}
+        />
         <div className="app-main">
           <div className="app-editor">
             <CodeEditor value={doc.code} onChange={doc.setCode} documentId={doc.documentId} />

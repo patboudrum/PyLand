@@ -1,14 +1,25 @@
 import { useState } from 'react'
 import { describeProblems, formatDuration } from '../../../shared/lessonDisplay'
+import { viewCriteria } from '../../../shared/verifyDisplay'
 import type { LessonsApi } from '../hooks/useLessons'
+import type { VerificationApi } from '../hooks/useVerification'
+import LessonCriteria from './LessonCriteria'
 import LessonMarkdown from './LessonMarkdown'
+import LessonVerify from './LessonVerify'
 
 /** Panneau de gauche : liste des chapitres et leçons, ou texte de la leçon en cours. */
 function LessonPanel({
   lessons,
-  visible
+  visible,
+  verification,
+  canVerify,
+  onVerify
 }: {
   lessons: LessonsApi
+  verification: VerificationApi
+  /** Vérifier est possible (Python disponible). */
+  canVerify: boolean
+  onVerify: () => void
   /** Faux en mode Créer : le panneau est masqué mais reste monté (la vue en cours est conservée). */
   visible: boolean
 }): React.JSX.Element {
@@ -119,15 +130,9 @@ function LessonPanel({
                 </p>
               )}
               <LessonMarkdown text={current.text} />
-              <h2 className="lesson-criteria-title">À réussir</h2>
-              <ul className="lesson-criteria">
-                {current.criteria.map((criterion, index) => (
-                  <li key={index}>
-                    <span aria-hidden="true">☐</span> {criterion.text}
-                  </li>
-                ))}
-              </ul>
+              <LessonCriteria criteria={viewCriteria(current.criteria, verification.result)} />
             </div>
+            <LessonVerify verification={verification} canVerify={canVerify} onVerify={onVerify} />
           </>
         )
       )}

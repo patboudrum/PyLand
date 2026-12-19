@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 4 sur 8 terminées (étape 5 en cours : 5C à valider par Patrick) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 4 sur 8 terminées (étape 5 en cours : 5D à valider par Patrick) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -179,7 +179,19 @@ Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront tr
   - 19 nouveaux tests (258 au total) : 14 de conversion pures (ordre, paramétrage, ignorés, délai, annulation, erreurs, messages) et 5 avec un **vrai pytest** (bon code, mauvais code avec le message de l'auteur, boucle infinie, annulation pendant la préparation, `assert` nu / exception / `pytest.fail` / message d'auteur). Vérifié aussi dans l'application compilée (leçon « plusieurs lignes » : bon code, une seule ligne, boucle infinie)
   - Règle d'écriture pour les leçons (étape 8) : mettre un message pour l'élève dans chaque `assert` de `tests.py`, sinon l'élève n'a que le texte du critère
   - Pas d'interface à valider à la main : rien ne s'affiche avant 5D. À tester dans la console (voir la liste donnée avec la sous-étape)
-- ⬜ **5D** Critères cochés au fur et à mesure dans le panneau de leçon, message quand tout est réussi
+- ✅ **5D** Bouton Vérifier et critères cochés dans le panneau de leçon (à valider à la main)
+  - **Bas du panneau de leçon** (`LessonVerify`, toujours visible, hors de la zone qui défile) : bouton **✔ Vérifier** (raccourci **F6**, choisi car Ctrl+Entrée est pris par Monaco), qui devient **Annuler la vérification** pendant l'exécution, et un bandeau de résultat. Visible seulement dans la vue d'une leçon
+  - **Liste « À réussir »** (`LessonCriteria`) : ☐ pas encore vérifié, ✔ vert réussi, ✘ rouge à corriger avec le message de l'auteur de la leçon (ou « Pas encore. » s'il n'y en a pas). État lu aussi par les lecteurs d'écran (« (réussi) », « (à corriger) »)
+  - Bandeaux (`describeOutcome`) : « Bravo, la leçon est réussie ! » (vert) ; « Pas encore : il reste N critère(s) à réussir. » ; délai dépassé ; « Vérification annulée. » ; leçon cassée (« ce n'est pas de ta faute », détail technique replié) ; erreur technique ou environnement impossible à préparer (message + « Détail technique » replié + « Clique sur Vérifier pour réessayer »). Sobre, sans ludification (v2)
+  - Pendant la vérification : « Vérification en cours… » ; après 3 s, explication que la première fois PyLand prépare la correction (≈ 10 s). L'ancien résultat reste affiché pendant la vérification suivante (pas de clignotement) mais le bandeau « Bravo » disparaît
+  - Le code vérifié est celui de l'éditeur, enregistré ou non (pas d'enregistrement automatique). Modifier le code ne décoche rien ; seul un nouveau Vérifier met à jour
+  - Le résultat appartient à une leçon : en ouvrir une autre (ou revenir sur la première) l'efface, et une vérification en cours est annulée. Une réponse tardive d'une autre leçon est écartée
+  - Vérifier est désactivé tant que Python est en cours de détection ou absent, et inactif en mode **Créer** (F6 aussi). Il est indépendant d'Exécuter : les deux peuvent tourner en même temps
+  - Code : `src/shared/verifyDisplay.ts` (règles pures : `viewCriteria`, `describeOutcome`), hook `useVerification`, composants `LessonCriteria` et `LessonVerify`, câblage dans `App` / `LessonPanel`
+  - 23 nouveaux tests (281 au total) : règles d'affichage pures, rendu des deux composants (coches, messages sans HTML interprété, bouton désactivé, Annuler, bandeaux, détail replié). **Le hook n'a pas de test automatique** (le dépôt n'a pas d'environnement DOM) : son comportement a été vérifié en pilotant l'application réelle (port de débogage)
+  - Vérifié dans l'application lancée : ouverture d'une leçon, Vérifier au bouton (échec avec les deux messages, texte de préparation après 3 s), bon code avec F6 (✔✔ et « Bravo »), boucle infinie puis Annuler (« Vérification annulée », critères non vérifiés), F6 sans effet en mode Créer, résultat effacé en changeant de leçon et en revenant, captures d'écran contrôlées
+  - Non vérifié : lecteur d'écran réel, fenêtre très étroite, Linux et macOS
+  - À valider à la main : voir la liste de test donnée avec la sous-étape
 - ⬜ **5E** Leçon validée : état conservé pour l'étape 7
 
 ### ⬜ Étape 6 : explications d'erreurs en français
@@ -266,4 +278,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 : plan validé, 5A faite et committée, 5B faite et committée, 5C faite (résultats critère par critère, à valider par Patrick, pas encore committée). Prochaine sous-étape : 5D (bouton Vérifier et critères cochés dans le panneau de leçon).
+Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 : plan validé, 5A faite et committée, 5B faite et committée, 5C faite et committée, 5D faite (bouton Vérifier et critères cochés dans le panneau, à valider par Patrick, pas encore committée). Prochaine sous-étape : 5E (leçon validée : état conservé pour l'étape 7).
