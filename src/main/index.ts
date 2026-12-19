@@ -4,6 +4,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { guardWindowClose, registerFilesIpc } from './files/ipc'
 import { registerLanguageIpc } from './language/ipc'
+import { registerLessonsIpc } from './lessons/ipc'
 import { registerPythonIpc } from './python/ipc'
 
 function createWindow(): void {
@@ -54,6 +55,7 @@ app.whenReady().then(() => {
   const files = registerFilesIpc()
   const python = registerPythonIpc(files)
   const language = registerLanguageIpc(files, python)
+  registerLessonsIpc()
 
   createWindow()
 

@@ -7,6 +7,7 @@ import type {
   HoverInfo,
   SignatureHelpInfo
 } from '../shared/language'
+import type { LessonCatalog, LessonGetResult } from '../shared/lessons'
 import type { PythonDetection } from '../shared/python'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../shared/run'
 
@@ -59,6 +60,10 @@ const api = {
   /** Paramètres de la fonction dont on saisit les arguments. */
   signatureHelp: (query: CompletionQuery): Promise<SignatureHelpInfo | null> =>
     ipcRenderer.invoke('lang:signature', query),
+  /** Chapitres et leçons disponibles, et problèmes rencontrés dans le dossier des leçons. */
+  listLessons: (): Promise<LessonCatalog> => ipcRenderer.invoke('lessons:list'),
+  /** Une leçon (texte, code de départ, critères), par identifiant. */
+  getLesson: (id: string): Promise<LessonGetResult> => ipcRenderer.invoke('lessons:get', id),
   onRunOutput: (callback: (event: RunOutputEvent) => void) =>
     subscribe<RunOutputEvent>('python:output', callback),
   onRunExit: (callback: (event: RunExitEvent) => void) =>

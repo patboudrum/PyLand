@@ -133,6 +133,13 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Le serveur démarre à l'avance (`warmUp`), s'arrête avec PyLand, se relance seul s'il tombe.
 - Application empaquetée : `pyright` est dans `asarUnpack` (`electron-builder.yml`) ; `toUnpackedPath` (`serverPath.ts`) redirige `app.asar` vers `app.asar.unpacked`. Vérification : `npm run build:unpack`, puis lancer `dist/win-unpacked/PyLand.exe` (le dossier `dist` n'est pas versionné).
 
+## Lecture des leçons
+
+- `src/main/lessons/lessonReader.ts` (indépendant d'Electron, dossier injecté) lit `lecons/`, relu à chaque demande ; `lessonParsing.ts` : validation pure (YAML via le paquet `yaml`). Dossier : `lecons/` à la racine en dev, `process.resourcesPath/lecons` une fois installée (`src/main/lessons/ipc.ts`).
+- Canaux : `lessons:list`, `lessons:get`. Le renderer ne donne qu'un identifiant (`03-boucles/02-boucle-for`), jamais un chemin ; il n'est jamais transformé en chemin. `solution.py`, `tests.py` et le texte des indices ne vont pas au renderer avant l'étape qui en a besoin.
+- Formats : `chapitre.yaml` (`titre`, `description`) ; `indices.md` (sections `# Indice 1` à `# Indice 3`) ; `meta.yaml` comme dans le cahier des charges (`titre` et `criteres` obligatoires). Chaque `test:` d'un critère doit être une fonction de `tests.py`. Noms de dossiers : `01-nom` (minuscules sans accent).
+- Une leçon mal formée est écartée et signalée dans `problems`, sans gêner les autres.
+
 ## Exécution du code de l'élève
 
 - `src/main/python/runner.ts` : lance `python -u` sur l'exécutable détecté (pas le lanceur `py`) et renvoie la sortie en direct. Deux modes : `{ code, baseDir }` (code écrit dans un dossier temporaire, supprimé à la fin) ou `{ filePath }` (fichier de l'élève lancé à sa place, dossier courant = son dossier, jamais modifié ni supprimé). `PYTHONDONTWRITEBYTECODE=1` évite les `__pycache__`.

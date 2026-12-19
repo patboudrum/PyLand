@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 3 sur 8 terminée (3A à 3D-4 ; 3D-4 vérifiée sur l'application empaquetée, à valider) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 3 sur 8 terminées ; étape 4 en cours (4A faite) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -111,9 +111,18 @@ Plan validé : un seul document à la fois (pas d'onglets) ; Exécuter sur un fi
     - Vérifié avec `npm run build:unpack` (environ 20 s) : l'application empaquetée (`dist/win-unpacked/PyLand.exe`) lance bien `...\app.asar.unpacked\node_modules\pyright\langserver.index.js` avec son propre exécutable, et le serveur disparaît à la fermeture. Une vraie session de complétion, survol et signature avec l'exécutable empaqueté donne les mêmes résultats et les mêmes temps qu'en développement (initialisation ~115 ms, première suggestion ~340 ms)
     - Non vérifié : l'installateur lui-même (`npm run build:win`, étape « Avant de passer à la version 2 »), une machine sans l'environnement de développement, et l'affichage des suggestions dans la fenêtre empaquetée
 
-### ⬜ Étape 4 : panneau de leçon qui lit le dossier des leçons
+### 🔄 Étape 4 : panneau de leçon qui lit le dossier des leçons
 
-- ⬜ **4A** Lecteur de leçons : lit `chapitre.yaml`, `lecon.md`, `depart.py`, `meta.yaml`, `indices.md` avec validation et messages clairs si un fichier est mal formé
+Plan validé le 19 décembre 2026. Choix : `lecons/` à la racine du dépôt (copié dans les ressources de l'application par `extraResources`, en 4D) ; paquet `yaml` pour lire les fichiers de leçon ; `react-markdown` pour afficher le texte (jamais de HTML brut, images ignorées) ; mode **Apprendre** au démarrage ; panneau de largeur fixe (~400 px) ; `solution.py`, `tests.py` et le texte des indices ne sont jamais envoyés à l'interface avant leur étape.
+
+- ✅ **4A** Lecteur de leçons (`src/main/lessons/`, indépendant d'Electron)
+  - `lessonReader.ts` parcourt `lecons/` (relu à chaque demande : une leçon modifiée apparaît sans relancer PyLand) ; `lessonParsing.ts` (fonctions pures) valide les fichiers ; types dans `src/shared/lessons.ts`
+  - Canaux IPC `lessons:list` (chapitres, leçons, problèmes) et `lessons:get` (une leçon par identifiant) ; `window.api.listLessons()` / `getLesson(id)`
+  - Formats : `chapitre.yaml` = `titre` + `description` facultative ; `indices.md` = trois sections `# Indice 1`, `# Indice 2`, `# Indice 3` ; `meta.yaml` exige `titre` et `criteres` (durée, `debloque`, `lecons_liees_erreurs` facultatifs)
+  - Contrôles : champs obligatoires, YAML valide (ligne indiquée), UTF-8, 1 Mo au plus, trois indices non vides, chaque critère a sa fonction `test_...` dans `tests.py`, `tests.py` et `solution.py` présents. Les messages sont en français et nomment le fichier. Une leçon ou un chapitre mal formé est écarté et signalé, sans gêner les autres ; une leçon liée aux erreurs inexistante donne seulement un avertissement
+  - Ordre par numéro de dossier (`02-` avant `10-`). Dossiers mal nommés ignorés avec avertissement
+  - Sécurité : l'identifiant reçu n'est jamais transformé en chemin ; il est cherché parmi les leçons trouvées (essais `../`, `\`, chemins absolus refusés, testés)
+  - 38 nouveaux tests (vrais fichiers dans un dossier temporaire) ; 186 au total. Pas d'interface à valider à la main : rien ne s'affiche avant 4B
 - ⬜ **4B** Panneau de leçon : affichage du texte (Markdown), code de départ chargé dans l'éditeur, liste des chapitres et leçons
 - ⬜ **4C** Deux modes **Apprendre** / **Créer** (panneau de leçon ouvert ou non)
 - ⬜ **4D** Une leçon d'essai complète pour valider le format de bout en bout
@@ -207,4 +216,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 3 : 3A à 3D-3 validées et committées ; 3D-4 faite (Pyright emballé dans l'application, vérifié sur la version empaquetée), à valider par Patrick. Prochaine étape : 4 (panneau de leçon qui lit le dossier des leçons), après un plan validé.
+Étapes 1 à 3 terminées. Étape 4 : plan validé, 4A faite (lecteur de leçons, testé, pas encore committé). Prochaine sous-étape : 4B (panneau de leçon).
