@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { ErrorExplainResult } from '../shared/errorExplain'
 import type { FileOpenResult, FileSaveResult, UnsavedChoice } from '../shared/files'
 import type {
   CompletionDetail,
@@ -73,6 +74,9 @@ const api = {
     ipcRenderer.invoke('lessons:verify', id, code),
   /** Annule la vérification en cours. */
   cancelVerification: (): Promise<void> => ipcRenderer.invoke('lessons:verify-cancel'),
+  /** Explication en français de la dernière erreur Python trouvée dans ce texte d'erreur. */
+  explainError: (stderr: string): Promise<ErrorExplainResult> =>
+    ipcRenderer.invoke('errors:explain', stderr),
   onRunOutput: (callback: (event: RunOutputEvent) => void) =>
     subscribe<RunOutputEvent>('python:output', callback),
   onRunExit: (callback: (event: RunExitEvent) => void) =>

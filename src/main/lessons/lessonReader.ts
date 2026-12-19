@@ -5,7 +5,7 @@
 // écrit une leçon voit ses changements sans relancer PyLand. Une leçon ou un chapitre mal formé
 // est écarté et signalé (`problems`), sans empêcher les autres de fonctionner.
 
-import { readdir, readFile } from 'fs/promises'
+import { access, readdir, readFile } from 'fs/promises'
 import { join } from 'path'
 import { MAX_FILE_LENGTH } from '../../shared/files'
 import {
@@ -18,6 +18,7 @@ import {
   type LessonGetResult,
   type LessonProblem
 } from '../../shared/lessons'
+import { parseErrorGuide, type ErrorGuide, type GuideProblem } from './errorGuideParsing'
 import {
   findTestNames,
   parseChapterMeta,
@@ -38,6 +39,8 @@ export interface LessonReader {
    * Réservé au processus principal : cela ne doit jamais partir vers l'interface.
    */
   getVerification(id: string): Promise<LessonVerificationResult>
+  /** Explications d'erreurs de `erreurs.yaml` (vides si le fichier manque ou est invalide). */
+  getErrorGuide(): Promise<ErrorGuide>
 }
 
 export type LessonVerificationResult =
@@ -109,7 +112,32 @@ interface Loaded {
   problems: LessonProblem[]
 }
 
+const ERRORS_FILE = 'erreurs.yaml'
+
 export function createLessonReader(rootDir: string): LessonReader {
+  /**
+   * Lit `erreurs.yaml`. Le fichier est facultatif : sans lui, PyLand garde son texte général.
+   * Une entrée mal formée est écartée et signalée, les autres restent utilisables.
+   */
+  async function readErrorGuide(): Promise<{ guide: ErrorGuide; problems: GuideProblem[] }> {
+    const empty = new Map() as ErrorGuide
+    const path = join(rootDir, ERRORS_FILE)
+    try {
+      await access(path)
+    } catch {
+      return { guide: empty, problems: [] }
+    }
+    const fail = (messages: string[]): { guide: ErrorGuide; problems: GuideProblem[] } => ({
+      guide: empty,
+      problems: messages.map((message) => ({ level: 'erreur', message }))
+    })
+    const text = await readText(path)
+    if (!text.ok) return fail(text.messages)
+    const yaml = parseYamlText(text.value)
+    if (!yaml.ok) return fail(yaml.messages)
+    return parseErrorGuide(yaml.value)
+  }
+
   async function load(): Promise<Loaded> {
     const problems: LessonProblem[] = []
     const problem = (level: LessonProblem['level'], where: string, message: string): void => {
@@ -190,6 +218,22 @@ export function createLessonReader(rootDir: string): LessonReader {
               `« lecons_liees_erreurs » : la leçon « ${target} » (liée à ${errorName}) n’existe pas.`
             )
           }
+        }
+      }
+    }
+
+    // Explications d'erreurs : problèmes du fichier, et leçons de rappel qui doivent exister.
+    const guide = await readErrorGuide()
+    for (const p of guide.problems) problem(p.level, ERRORS_FILE, p.message)
+    for (const [name, entry] of guide.guide) {
+      const targets = new Set([entry.lesson, ...entry.cases.map((c) => c.lesson)])
+      for (const target of targets) {
+        if (target && !existingLessonIds.has(target)) {
+          problem(
+            'avertissement',
+            ERRORS_FILE,
+            `« ${name} » : la leçon « ${target} » n’existe pas.`
+          )
         }
       }
     }
@@ -302,6 +346,10 @@ export function createLessonReader(rootDir: string): LessonReader {
       const found = await find(id)
       if (!found.ok) return found
       return { ok: true, testsSource: found.lesson.testsSource, criteria: found.lesson.criteria }
+    },
+
+    async getErrorGuide() {
+      return (await readErrorGuide()).guide
     }
   }
 }

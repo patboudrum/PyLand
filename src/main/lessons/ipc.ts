@@ -1,10 +1,16 @@
 import { app, ipcMain } from 'electron'
 import { join } from 'path'
+import type { ErrorExplainResult } from '../../shared/errorExplain'
 import type { LessonCatalog, LessonGetResult } from '../../shared/lessons'
+import { parsePythonError } from '../../shared/pythonError'
 import type { VerifyStartResult } from '../../shared/verify'
 import type { PythonIpc } from '../python/ipc'
+import { explainError } from './errorExplainer'
 import { createLessonReader } from './lessonReader'
 import { createLessonVerifier } from './verifyService'
+
+/** Nombre de caractères d'erreur examinés (la dernière erreur est toujours à la fin). */
+const MAX_ERROR_TEXT = 100_000
 
 /**
  * Dossier des leçons : `lecons/` à la racine du projet en développement,
@@ -42,6 +48,15 @@ export function registerLessonsIpc(python: PythonIpc): void {
   )
 
   ipcMain.handle('lessons:verify-cancel', () => verifier.cancel())
+
+  // Explication en français d'une erreur du programme de l'élève. Le renderer ne donne que le
+  // texte d'erreur ; seule la fin compte (la dernière erreur), donc on borne sa taille.
+  ipcMain.handle('errors:explain', async (_event, stderr: unknown): Promise<ErrorExplainResult> => {
+    if (typeof stderr !== 'string') return { explained: false }
+    const error = parsePythonError(stderr.slice(-MAX_ERROR_TEXT))
+    if (!error) return { explained: false }
+    return explainError(error, await reader.getErrorGuide())
+  })
 
   // Ne jamais laisser une vérification tourner après la fermeture de PyLand.
   app.on('before-quit', () => verifier.cancel())

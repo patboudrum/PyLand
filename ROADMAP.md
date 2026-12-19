@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 5 sur 8 terminées, étape 6 en cours (6A faite) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 5 sur 8 terminées, étape 6 en cours (6A et 6B faites) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -211,7 +211,15 @@ Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront tr
   - 51 nouveaux tests (336 au total) : 18 unitaires, et 33 avec un **vrai Python 3.13** passé par le vrai `startRun` (`src/main/python/pythonErrorCorpus.test.ts`) : 26 erreurs courantes de débutants (type, message, ligne attendus), suggestion, `sys.exit`, avertissement avant l'erreur, erreur dans un module voisin (exécution ou syntaxe)
   - Pour 6B : `KeyboardInterrupt` et `SystemExit` sont analysés comme les autres ; c'est à l'explication de décider de ne pas les traiter comme une erreur. Les `ExceptionGroup` (traces avec `+ |`) donnent `null`. Les colonnes (`^^^`) ne sont pas lues : seule la ligne est utilisée
   - Pas d'interface à valider à la main
-- ⬜ **6B** `erreurs.yaml` : association type d'erreur et message fréquent → explication en français + leçon de rappel
+- ✅ **6B** `erreurs.yaml` : association type d'erreur et message fréquent → explication en français + leçon de rappel (à valider par Patrick : rien ne s'affiche encore)
+  - `lecons/erreurs.yaml` (à côté des chapitres, donc copié dans `resources/lecons` par `extraResources`, relu à chaque demande). Une entrée par type d'erreur : `titre` et `explication` (Markdown) obligatoires, `pistes` (5 au plus), `lecon` (leçon de rappel), et `cas` : des messages précis, essayés dans l'ordre, chacun avec un `motif` (expression régulière cherchée dans le message anglais de Python) et sa propre `explication` ; titre, pistes et leçon du type d'erreur sont repris s'ils manquent. Le fichier commence par un mode d'emploi en commentaires
+  - Dans un texte, `{nom}` est remplacé par ce que capte `(?<nom>...)` dans le motif (valeur nettoyée : une ligne, sans apostrophe inversée, 80 caractères au plus) ; `{type}` par le nom de l'erreur
+  - Choix de l'explication (`errorExplainer.ts`, pur) : premier cas dont le motif est trouvé, sinon l'entrée du type, sinon celle de son parent connu (`ModuleNotFoundError` → `ImportError`, `IndentationError` → `SyntaxError`, `ZeroDivisionError` → `ArithmeticError`...), sinon un **texte général** (`known: false`) écrit dans le code. `KeyboardInterrupt`, `SystemExit` et `GeneratorExit` ne sont jamais expliqués. La suggestion de Python (« Did you mean ») est transmise telle quelle à l'interface (6C)
+  - Validation (`errorGuideParsing.ts`, pur) : une entrée ou un cas mal formé est écarté et signalé (champ manquant, motif qui n'est pas une expression régulière, `{x}` non défini par le motif, trop de pistes, nom de leçon mal écrit), un champ inconnu (faute de frappe) est un avertissement, et une leçon de rappel inexistante aussi. Ces problèmes apparaissent dans la section « Problèmes dans les leçons » du panneau (`where: erreurs.yaml`). Le fichier est facultatif
+  - `LessonReader.getErrorGuide()` (lit seulement `erreurs.yaml`, pas toutes les leçons) ; canal `errors:explain` / `window.api.explainError(stderr)` : le renderer n'envoie que le texte d'erreur (les 100 000 derniers caractères sont examinés) et reçoit `{ explained: false }` ou `{ explained: true, explanation: { type, message, suggestion?, title, explanation, hints, lesson?, known } }`. Types : `src/shared/errorExplain.ts`
+  - Contenu de départ (6E complète) : `NameError` (+ cas du nom inconnu), `SyntaxError` (parenthèse jamais fermée, texte non terminé, `:` manquant, `=` au lieu de `==`), `ZeroDivisionError`, `TypeError` (texte + nombre, argument manquant)
+  - 49 nouveaux tests (385 au total) : 13 de validation du format, 13 de choix de l'explication, 8 du lecteur (fichier absent, invalide, entrée cassée, leçon inexistante, UTF-8, relecture à chaud), et 15 sur le vrai `lecons/erreurs.yaml` dont 14 avec un **vrai Python 3.13** face au vrai `lecons/erreurs.yaml` (chaque motif est vérifié contre le vrai message : un motif qui ne correspondrait pas au vrai Python ferait échouer le test). Vérifié aussi dans l'application lancée : `window.api.explainError` avec une `NameError` à suggestion, une `SyntaxError`, une erreur inconnue, du texte sans erreur, `KeyboardInterrupt` et une valeur invalide
+  - Point d'attention pour 6E : en YAML, un texte ne doit pas commencer par `` ` `` ou `'` (le mettre entre guillemets) et les pistes s'écrivent en liste avec des tirets (pas `[...]`, qui casse avec `{nom}`)
 - ⬜ **6C** Affichage dans la console, ligne fautive surlignée dans l'éditeur. Les messages Python montrent le chemin du fichier temporaire (`...\pyland-runs\<id>\main.py`) : le remplacer par un nom lisible (« ton programme »)
 - ⬜ **6D** Lien vers la leçon liée (champ `lecons_liees_erreurs`)
 - ⬜ **6E** Rédaction des explications pour les erreurs les plus courantes des débutants (`SyntaxError`, `IndentationError`, `NameError`, `TypeError`, `ZeroDivisionError`, `IndexError`, `ValueError`...)
@@ -292,4 +300,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 terminée. Étape 6 : plan validé, 6A faite (analyse des erreurs Python, pas encore committée). Prochaine sous-étape : 6B (`erreurs.yaml`).
+Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 terminée. Étape 6 : plan validé, 6A faite et committée, 6B faite (`erreurs.yaml` et choix de l'explication, pas encore committée). Prochaine sous-étape : 6C (affichage dans la console, ligne surlignée, chemins lisibles).

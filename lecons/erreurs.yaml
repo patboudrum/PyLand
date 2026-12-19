@@ -1,0 +1,102 @@
+# Explications des erreurs Python, affichées sous le message de Python quand un programme s'arrête.
+#
+# Une entrée par type d'erreur (le nom que Python écrit juste avant les deux-points) :
+#
+#   NomDeLErreur:
+#     titre: titre court                 (obligatoire)
+#     explication: |                     (obligatoire, Markdown : `code`, **gras**)
+#       Ce qui s'est passé, en mots simples.
+#     pistes:                            (facultatif, 5 au plus, de la plus simple à la plus fine)
+#       - Première chose à vérifier.
+#     lecon: 01-chapitre/02-lecon        (facultatif : leçon de rappel)
+#     cas:                               (facultatif : messages précis, essayés dans l'ordre)
+#       - motif: expression régulière cherchée dans le message de Python
+#         explication: |                 (obligatoire ; titre, pistes et lecon reprennent
+#           ...                           ceux du type d'erreur s'ils manquent)
+#
+# Dans un texte, {nom} est remplacé par ce que capte (?<nom>...) dans le motif, et {type} par le nom
+# de l'erreur. Les motifs cherchent dans le message anglais de Python (celui qui suit les deux-points).
+# Une erreur sans entrée reçoit un texte général ; une erreur proche (ModuleNotFoundError ->
+# ImportError, IndentationError -> SyntaxError...) utilise l'entrée de son « parent » si elle n'a pas la sienne.
+# Attention en YAML : un texte ne doit pas commencer par ` ou ' sans être mis entre guillemets "...".
+
+NameError:
+  titre: Python ne connaît pas ce nom
+  explication: |
+    Ton programme utilise un nom que Python ne connaît pas à cet endroit : une variable ou une fonction qui n'a pas été créée avant, ou dont le nom est mal écrit.
+  pistes:
+    - "Vérifie l'orthographe, lettre par lettre : `prenom` et `Prenom` sont deux noms différents pour Python."
+    - "La ligne qui crée la variable (`prenom = ...`) doit se trouver **avant** la ligne qui l'utilise."
+    - "Pour écrire du texte, il faut des guillemets : `print(\"Bonjour\")` et non `print(Bonjour)`."
+  cas:
+    - motif: name '(?<nom>[^']+)' is not defined
+      titre: Python ne connaît pas le nom « {nom} »
+      explication: |
+        Python ne connaît pas le nom `{nom}` à cet endroit. Soit tu ne l'as jamais créé avant cette ligne, soit il est écrit un peu différemment ailleurs.
+
+SyntaxError:
+  titre: Python ne comprend pas cette ligne
+  explication: |
+    Python lit ton programme avant de l'exécuter, et il est tombé sur une ligne qu'il ne sait pas lire : c'est une faute d'écriture, comme une faute de grammaire dans une phrase. Le programme n'a donc pas pu démarrer.
+  pistes:
+    - "Regarde la ligne indiquée, et aussi celle juste au-dessus : l'oubli est parfois sur la ligne d'avant."
+    - "Vérifie que chaque parenthèse, chaque crochet et chaque guillemet ouvert a bien son pareil pour le fermer."
+  lecon: 01-bases/01-premier-print
+  cas:
+    - motif: "'(?<signe>[({[])' was never closed"
+      titre: Une parenthèse n'a jamais été fermée
+      explication: |
+        Tu as ouvert `{signe}` mais tu ne l'as jamais refermé. La ligne indiquée est celle où il a été **ouvert** : Python ne s'en aperçoit qu'en arrivant plus loin.
+      pistes:
+        - "Compte tes parenthèses sur cette ligne et sur les suivantes : il en faut autant qui ferment que qui ouvrent."
+        - "Pense à la parenthèse de fin de `print(...)`."
+    - motif: unterminated string literal
+      titre: Un texte n'est pas terminé
+      explication: |
+        Un texte commence par un guillemet, mais il n'y a pas de guillemet pour le terminer sur la même ligne.
+      pistes:
+        - "Un texte s'écrit entre deux guillemets du même type : `\"Bonjour\"`."
+        - "Vérifie que le guillemet de fin n'a pas été oublié, ou qu'il n'est pas après la parenthèse : `print(\"Salut)` est faux."
+    - motif: expected ':'
+      titre: Il manque un deux-points
+      explication: |
+        Une ligne qui annonce un bloc (`if`, `else`, `for`, `while`, `def`...) doit se terminer par un deux-points `:`. Il manque ici.
+      pistes:
+        - "Ajoute `:` tout à la fin de la ligne indiquée, puis écris le bloc en dessous, décalé vers la droite."
+    - motif: Maybe you meant '==' or ':=' instead of '='
+      titre: Un seul « = » pour comparer
+      explication: |
+        Le signe `=` sert à **ranger** une valeur dans une variable (`age = 12`). Pour **comparer** deux valeurs, par exemple dans un `if`, il faut deux signes : `==`.
+      pistes:
+        - "Remplace `=` par `==` dans la condition : `if age == 12:`."
+
+ZeroDivisionError:
+  titre: Une division par zéro
+  explication: |
+    Ton programme essaie de diviser par 0, ce qui est impossible, même pour un ordinateur. Le programme s'arrête à cette ligne.
+  pistes:
+    - "Le nombre **après** le `/` (ou `//` ou `%`) vaut 0. Vérifie d'où vient ce nombre."
+    - "Affiche-le avec `print(...)` juste avant la division pour voir sa valeur."
+    - "Si ce nombre vient d'une réponse tapée par quelqu'un, pense qu'il peut taper 0 : un `if` peut éviter la division dans ce cas."
+
+TypeError:
+  titre: Une opération avec le mauvais type de valeur
+  explication: |
+    Ton programme essaie de faire quelque chose avec une valeur qui n'est pas du bon type : par exemple additionner un texte et un nombre, ou donner à une fonction le mauvais nombre d'arguments.
+  pistes:
+    - "Lis le message de Python : il dit quels types posent problème (`str` = texte, `int` = nombre entier, `float` = nombre à virgule)."
+    - "Regarde la ligne indiquée et demande-toi quelle valeur est un texte et laquelle est un nombre."
+  cas:
+    - motif: can only concatenate str \(not "(?<autre>\w+)"\) to str
+      titre: Impossible d'additionner un texte et un nombre
+      explication: |
+        Tu essaies de coller un texte avec une valeur de type `{autre}` en utilisant `+`. Python ne sait additionner que des textes entre eux, ou des nombres entre eux.
+      pistes:
+        - "Transforme le nombre en texte avec `str(...)` : `\"J'ai \" + str(age) + \" ans\"`."
+        - "Ou sépare les éléments par des virgules dans `print` : `print(\"J'ai\", age, \"ans\")`."
+    - motif: missing (?<nombre>\d+) required positional argument
+      titre: Il manque des valeurs à donner à la fonction
+      explication: |
+        Tu appelles une fonction sans lui donner toutes les valeurs dont elle a besoin : il en manque {nombre}.
+      pistes:
+        - "Regarde la ligne `def` de la fonction : chaque nom entre ses parenthèses est une valeur à fournir quand on l'appelle."

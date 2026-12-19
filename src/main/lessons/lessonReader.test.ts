@@ -321,3 +321,81 @@ describe('createLessonReader : get', () => {
     expect((await reader.list()).chapters[0].lessons[0].title).toBe('Autre titre')
   })
 })
+
+describe('createLessonReader : erreurs.yaml', () => {
+  const GUIDE = 'NameError:\n  titre: Nom inconnu\n  explication: Python ne connaît pas ce nom.\n'
+
+  it('lit les explications d’erreurs', async () => {
+    await putChapter('01-a')
+    await putLesson('01-a/01-x')
+    await put('erreurs.yaml', GUIDE)
+    const reader = createLessonReader(root)
+    expect((await reader.getErrorGuide()).get('NameError')?.title).toBe('Nom inconnu')
+    expect((await reader.list()).problems).toEqual([])
+  })
+
+  it('le fichier est facultatif : absent, aucune explication et aucun problème', async () => {
+    await putChapter('01-a')
+    await putLesson('01-a/01-x')
+    const reader = createLessonReader(root)
+    expect((await reader.getErrorGuide()).size).toBe(0)
+    expect((await reader.list()).problems).toEqual([])
+  })
+
+  it('même sans leçon ni chapitre, les explications restent lisibles', async () => {
+    await put('erreurs.yaml', GUIDE)
+    expect((await createLessonReader(root).getErrorGuide()).size).toBe(1)
+  })
+
+  it('signale les entrées mal formées dans les problèmes, et garde les bonnes', async () => {
+    await putChapter('01-a')
+    await putLesson('01-a/01-x')
+    await put('erreurs.yaml', `${GUIDE}Cassee:\n  titre: T\n`)
+    const reader = createLessonReader(root)
+    expect((await reader.getErrorGuide()).has('NameError')).toBe(true)
+    const { problems } = await reader.list()
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toMatchObject({ level: 'erreur', where: 'erreurs.yaml' })
+    expect(problems[0].message).toContain('« Cassee »')
+  })
+
+  it('signale un YAML invalide, sans explication', async () => {
+    await putChapter('01-a')
+    await putLesson('01-a/01-x')
+    await put('erreurs.yaml', 'NameError: [\n')
+    const reader = createLessonReader(root)
+    expect((await reader.getErrorGuide()).size).toBe(0)
+    const { problems } = await reader.list()
+    expect(problems[0]).toMatchObject({ level: 'erreur', where: 'erreurs.yaml' })
+  })
+
+  it('signale par un avertissement une leçon de rappel qui n’existe pas', async () => {
+    await putChapter('01-a')
+    await putLesson('01-a/01-x')
+    await put(
+      'erreurs.yaml',
+      `${GUIDE}  lecon: 01-a/09-absente\nTypeError:\n  titre: T\n  explication: E\n  lecon: 01-a/01-x\n`
+    )
+    const { problems } = await createLessonReader(root).list()
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toMatchObject({ level: 'avertissement', where: 'erreurs.yaml' })
+    expect(problems[0].message).toContain('01-a/09-absente')
+  })
+
+  it('refuse un fichier trop gros ou qui n’est pas en UTF-8', async () => {
+    await putChapter('01-a')
+    await putLesson('01-a/01-x')
+    await put('erreurs.yaml', Buffer.from([0x4e, 0x3a, 0xe9, 0xff]))
+    const reader = createLessonReader(root)
+    expect((await reader.getErrorGuide()).size).toBe(0)
+    expect((await reader.list()).problems[0].message).toContain('UTF-8')
+  })
+
+  it('voit les modifications faites sur le disque sans redémarrage', async () => {
+    const reader = createLessonReader(root)
+    await put('erreurs.yaml', GUIDE)
+    expect((await reader.getErrorGuide()).get('NameError')?.title).toBe('Nom inconnu')
+    await put('erreurs.yaml', GUIDE.replace('Nom inconnu', 'Autre'))
+    expect((await reader.getErrorGuide()).get('NameError')?.title).toBe('Autre')
+  })
+})

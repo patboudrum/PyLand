@@ -163,6 +163,13 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Progression de session : `useSessionProgress` (leçons réussies, en mémoire ; `markValidated` est branché sur `useVerification(lessonId, onValidated)` et sera le point d'accroche de l'enregistrement SQLite, étape 7B). Une leçon réussie le reste. Coche : `ValidatedMark` (liste et vue de la leçon).
 - Le hook n'est pas couvert par des tests automatiques (pas d'environnement DOM dans le dépôt) : en cas de changement, le vérifier en pilotant l'application (port de débogage `--remote-debugging-port`). Dans Monaco (EditContext), il faut cliquer dans l'éditeur (`Input.dispatchMouseEvent`) avant `Input.insertText`.
 
+## Explications d'erreurs
+
+- `src/shared/pythonError.ts` (pur) : `parsePythonError(stderr)` lit la **dernière** erreur d'un texte stderr (`{ type, message, suggestion?, frames[] }`, `null` s'il n'y en a pas) ; `findStudentLine(erreur, estFichierDeLEleve)` donne la ligne fautive dans le fichier de l'élève. Testé avec de vraies erreurs de Python (`src/main/python/pythonErrorCorpus.test.ts`).
+- `lecons/erreurs.yaml` (mode d'emploi en commentaires dans le fichier) : explications par type d'erreur, avec des `cas` à `motif` (expression régulière sur le message anglais de Python) et des `{nom}` captés par `(?<nom>...)`. Validation pure : `src/main/lessons/errorGuideParsing.ts` ; choix de l'explication (cas > type > parent connu > texte général) : `errorExplainer.ts`. Lu par `LessonReader.getErrorGuide()`, relu à chaque demande ; ses problèmes s'ajoutent à ceux des leçons.
+- Canal `errors:explain` / `window.api.explainError(stderr)` ; types dans `src/shared/errorExplain.ts`. Le test `repoErrorGuide.test.ts` vérifie chaque motif du vrai fichier contre le vrai Python : à relancer après toute modification de `erreurs.yaml`.
+- En YAML : mettre entre guillemets un texte qui commence par `` ` `` ou `'`, et écrire les pistes en liste à tirets (pas `[...]`).
+
 ## Exécution du code de l'élève
 
 - `src/main/python/runner.ts` : lance `python -u` sur l'exécutable détecté (pas le lanceur `py`) et renvoie la sortie en direct. Deux modes : `{ code, baseDir }` (code écrit dans un dossier temporaire, supprimé à la fin) ou `{ filePath }` (fichier de l'élève lancé à sa place, dossier courant = son dossier, jamais modifié ni supprimé). `PYTHONDONTWRITEBYTECODE=1` évite les `__pycache__`.
