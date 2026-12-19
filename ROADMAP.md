@@ -301,12 +301,15 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 - Tests : 724 au total, tous réussis (nouveaux : règles pures, vrais dossiers, gestion de la boîte, rendu des composants). Vérifié en pilotant l'application : ouverture, navigation, remplacement, Échap, enregistrement réel, enchaînement « Enregistrer ? » → Enregistrer sous, rechargement de la fenêtre boîte ouverte
 - Pas fait (non demandé) : « Nouveau dossier » dans la boîte, afficher les fichiers qui ne sont pas `.py`, thème clair
 
-### ⬜ Étape 8 : rédaction des 10 à 15 premières leçons
+### 🔄 Étape 8 : rédaction des 16 premières leçons
 
-- ⬜ **8A** Plan des chapitres (proposition à valider avec Patrick) : bases et `print`, variables, nombres et texte, `input`, conditions, boucles `for`, boucles `while`, listes, fonctions, un premier petit projet
-- ⬜ **8B** Rédaction leçon par leçon : texte, code de départ, tests, trois indices, solution, métadonnées
-- ⬜ **8C** Relecture : chaque leçon passe ses propres tests avec `solution.py` et échoue avec `depart.py`
-- ⬜ **8D** Test avec de vrais débutants et retours (principe 7 de la méthode de travail)
+- ✅ **8A** Plan validé par Patrick le 19 décembre 2026 (voir ci-dessous). Ajout demandé : une leçon sur les **commentaires** dans les bases (16 leçons au lieu de 15, au-delà de la fourchette « 10 à 15 » du départ)
+- 🔄 **8B** Rédaction chapitre par chapitre. Chaque leçon : `lecon.md` (100 à 150 mots, un exemple, « À toi de jouer »), `depart.py` commenté, `tests.py` (2 à 3 critères, message pour l'élève dans chaque `assert`), `indices.md` (piste, notion, exemple proche), `solution.py`, `meta.yaml`. Une seule notion nouvelle par leçon ; les tests jugent le résultat, pas la forme (sauf quand la forme est l'objectif : `for`, `while`, `def`, contrôlés avec `ast`) ; les leçons avec `input()` sont testées avec au moins deux jeux de réponses ; pas de `random`. **Arrêt après chaque chapitre** pour que Patrick teste
+  - ✅ **8B0** Contrôle automatique de toutes les leçons du dépôt (voir ci-dessous)
+
+**Leçons à ajouter plus tard** (hors de l'étape 8, à planifier après les retours des premiers testeurs) : dictionnaires, **bases de données SQLite** (`sqlite3`), lecture et écriture de fichiers, modules et `import` (dont `random`, pour une version aléatoire du nombre secret), gestion des exceptions (`try` / `except`), classes et objets, puis les interfaces graphiques (Tkinter en version 3, PySide6 en version 4). Liste ouverte : d'autres sujets pourront s'y ajouter.
+
+**8B0 (fait)** : `src/main/lessons/repoLessonsSolutions.test.ts` (vrai Python et vrai pytest, installé sans internet dans un environnement jetable ; ignoré sans Python ou sans `wheels/`). Pour **chaque leçon du dépôt**, trois tests séparés (un échec nomme la leçon et le critère fautif) : la solution réussit tous les critères ; le code de départ n'en réussit pas au moins un ; chaque `assert` de `tests.py` porte un message pour l'élève (détecté avec le module `ast` de Python). Il remplace la boucle unique « leçons du dépôt » de `verifier.test.ts` (qui s'arrêtait à la première leçon fautive). 3 tests par leçon d'ici là : 6 pour les 2 leçons actuelles, plus 1 test « contient des leçons ». Vérifié que la détection d'un `assert` sans message fonctionne sur un cas fautif. À relancer après chaque leçon écrite : `npx vitest run src/main/lessons/repoLessonsSolutions.test.ts` (PowerShell)
 
 ### Avant de passer à la version 2
 
@@ -349,6 +352,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 
 - **pytest hors ligne** : les fichiers d'installation de pytest sont embarqués avec PyLand (`wheels/`, non versionné, téléchargé par `npm run fetch:wheels` au build) ; l'installation dans l'environnement virtuel se fait sans internet
 - **Tests de leçon** : fixtures `code`, `run(entrees)` et `output` fournies par un plugin pytest de PyLand (API validée avant l'étape 8)
+- **Plan de l'étape 8** (validé) : 16 leçons en 8 chapitres, dont une leçon sur les commentaires ; recommandations adoptées par défaut : nombre secret fixé à 7 (sans `random`), licence des leçons CC BY-SA 4.0 (à confirmer avant publication), arrêt après chaque chapitre
 - **Leçons** : `lecons/` à la racine du dépôt, copié dans `resources/lecons` de l'application (`extraResources`) ; `chapitre.yaml` = `titre` + `description` ; `indices.md` = sections `# Indice 1` à `# Indice 3` ; titre affiché pris dans `meta.yaml` (pas de titre `#` dans `lecon.md`) ; mode Apprendre au démarrage
 
 **18 décembre 2026**
@@ -366,7 +370,8 @@ Points à trancher avant l'étape concernée.
 | Question | Avant l'étape | Pistes |
 | --- | --- | --- |
 | **Licence des leçons** : quelle variante Creative Commons ? | fin de la version 1 | CC BY-SA (partage dans les mêmes conditions) est cohérente avec un projet libre ; CC BY est plus permissive |
-| **Plan des 10 à 15 leçons** | 8 | À rédiger avec Patrick (voir 8A) |
+| ~~Plan des premières leçons~~ | 8 | Tranché le 19 décembre 2026 : 16 leçons (voir 8A) |
+| **Leçons à ajouter plus tard** : dictionnaires, SQLite, fichiers, `import`, exceptions, classes… | après 8D | Ordre et contenu à décider d'après les retours des testeurs |
 
 ## Dernière mise à jour
 

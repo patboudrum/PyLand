@@ -100,36 +100,6 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
     }
   }
 
-  describe('leçons du dépôt', () => {
-    it(
-      'chaque solution réussit tous ses tests et chaque code de départ en échoue',
-      async () => {
-        const reader = createLessonReader(lessonsDir)
-        const catalog = await reader.list()
-        const ids = catalog.chapters.flatMap((c) => c.lessons.map((l) => l.id))
-        expect(ids.length).toBeGreaterThan(0)
-        for (const id of ids) {
-          const lesson = await reader.getVerification(id)
-          if (!lesson.ok) throw new Error(lesson.message)
-          const folder = join(lessonsDir, ...id.split('/'))
-          const solution = await readFile(join(folder, 'solution.py'), 'utf8')
-          const start = await readFile(join(folder, 'depart.py'), 'utf8')
-
-          const good = await verify(solution, lesson.testsSource)
-          expect(good.status, id).toBe('termine')
-          expect(names(good, 'passed').sort(), id).toEqual(
-            lesson.criteria.map((c) => c.test).sort()
-          )
-
-          const bad = await verify(start, lesson.testsSource)
-          expect(bad.status, id).toBe('termine')
-          expect(names(bad, 'failed').length, id).toBeGreaterThan(0)
-        }
-      },
-      T
-    )
-  })
-
   describe('résultats', () => {
     it(
       'sépare les tests réussis et échoués, avec le message de l’auteur de la leçon',
