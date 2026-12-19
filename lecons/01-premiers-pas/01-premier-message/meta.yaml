@@ -1,0 +1,7 @@
+titre: Afficher un message
+duree_minutes: 5
+criteres:
+  - texte: Le programme affiche un message
+    test: test_affiche_un_message
+  - texte: Le message est « Bonjour »
+    test: test_affiche_bonjour

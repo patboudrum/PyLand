@@ -123,7 +123,14 @@ Plan validé le 19 décembre 2026. Choix : `lecons/` à la racine du dépôt (co
   - Ordre par numéro de dossier (`02-` avant `10-`). Dossiers mal nommés ignorés avec avertissement
   - Sécurité : l'identifiant reçu n'est jamais transformé en chemin ; il est cherché parmi les leçons trouvées (essais `../`, `\`, chemins absolus refusés, testés)
   - 38 nouveaux tests (vrais fichiers dans un dossier temporaire) ; 186 au total. Pas d'interface à valider à la main : rien ne s'affiche avant 4B
-- ⬜ **4B** Panneau de leçon : affichage du texte (Markdown), code de départ chargé dans l'éditeur, liste des chapitres et leçons
+- ✅ **4B** Panneau de leçon (à valider à la main)
+  - Colonne de 400 px à gauche de l'éditeur. Deux vues : la **liste** des chapitres et leçons (durée affichée, leçon en cours encadrée, bouton ↻ pour relire le dossier) et la **leçon** (chapitre, titre, durée, texte Markdown, critères « À réussir » non cochés, bouton « ‹ Toutes les leçons »)
+  - Choisir une leçon charge `depart.py` dans l'éditeur comme **nouveau document sans fichier** (`useDocument().startFromText` : « Enregistrer ? » si le document est modifié, fichier courant oublié pour qu'Exécuter et Enregistrer ne touchent pas l'ancien fichier). La leçon n'est « en cours » qu'une fois son code réellement chargé : si l'élève annule, rien ne change. Recliquer la leçon en cours ne remet pas le code de départ
+  - Texte de leçon affiché par `react-markdown` (`LessonMarkdown.tsx`) : HTML brut ignoré, liens non cliquables (un clic ne doit jamais faire quitter la page de PyLand), images ignorées. Le titre vient de `meta.yaml` : `lecon.md` ne doit donc pas commencer par un titre `#`
+  - Problèmes de leçons : section repliée « Problèmes dans les leçons (2 erreurs, 1 avertissement) » en bas de la liste ; erreur d'ouverture en rouge en haut
+  - Contenu **provisoire** pour pouvoir tester : `lecons/01-premiers-pas/` (2 leçons, `tests.py` en brouillon). 4D les remplace par la vraie leçon d'essai
+  - Nouveaux tests : 6 (affichage du Markdown dont HTML, script, liens `javascript:`, images ; durées ; résumé des problèmes) + 2 (le dossier `lecons/` du dépôt est valide) ; 194 au total
+  - À valider à la main : voir la liste de test donnée avec la sous-étape
 - ⬜ **4C** Deux modes **Apprendre** / **Créer** (panneau de leçon ouvert ou non)
 - ⬜ **4D** Une leçon d'essai complète pour valider le format de bout en bout
 
@@ -216,4 +223,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 4 : plan validé, 4A faite (lecteur de leçons, testé, pas encore committé). Prochaine sous-étape : 4B (panneau de leçon).
+Étapes 1 à 3 terminées. Étape 4 : plan validé, 4A faite et committée, 4B faite (panneau de leçon, à valider par Patrick). Prochaine sous-étape : 4C (modes Apprendre / Créer).

@@ -22,6 +22,11 @@ export interface DocumentApi {
   markSaved: (code: string, fileName: string) => void
   newFile: () => Promise<void>
   openFile: () => Promise<void>
+  /**
+   * Remplace le document par un nouveau document sans fichier (code de départ d'une leçon).
+   * Demande d'abord « Enregistrer ? » si besoin. Renvoie false si l'élève annule.
+   */
+  startFromText: (content: string) => Promise<boolean>
   saveFile: () => Promise<void>
   saveFileAs: () => Promise<void>
   /** Vrai pendant qu'une boîte de dialogue ou une lecture/écriture est en cours. */
@@ -125,6 +130,21 @@ export function useDocument(): DocumentApi {
     [guarded, ensureSaved, startDocument]
   )
 
+  const startFromText = useCallback(
+    async (content: string): Promise<boolean> => {
+      let started = false
+      await guarded(async () => {
+        if (!(await ensureSaved())) return
+        // Le fichier courant est oublié : Exécuter et Enregistrer ne doivent pas toucher l'ancien fichier.
+        await window.api.newFile()
+        startDocument(content, null)
+        started = true
+      })
+      return started
+    },
+    [guarded, ensureSaved, startDocument]
+  )
+
   const saveFile = useCallback(
     () => guarded(async () => void (await write(window.api.saveFile))),
     [guarded, write]
@@ -187,6 +207,7 @@ export function useDocument(): DocumentApi {
     markSaved,
     newFile,
     openFile,
+    startFromText,
     saveFile,
     saveFileAs,
     busy,

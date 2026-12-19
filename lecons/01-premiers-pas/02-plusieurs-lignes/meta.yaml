@@ -1,0 +1,7 @@
+titre: Afficher plusieurs lignes
+duree_minutes: 5
+criteres:
+  - texte: Le programme affiche deux lignes
+    test: test_deux_lignes
+  - texte: La première ligne est « Bonjour » et la seconde « PyLand »
+    test: test_contenu

@@ -1,0 +1,128 @@
+import { useState } from 'react'
+import { describeProblems, formatDuration } from '../../../shared/lessonDisplay'
+import type { LessonsApi } from '../hooks/useLessons'
+import LessonMarkdown from './LessonMarkdown'
+
+/** Panneau de gauche : liste des chapitres et leçons, ou texte de la leçon en cours. */
+function LessonPanel({ lessons }: { lessons: LessonsApi }): React.JSX.Element {
+  const { catalog, current, error, opening, refresh, open } = lessons
+  // La liste est visible tant qu'aucune leçon n'est ouverte, ou quand l'élève revient dessus.
+  const [listOpen, setListOpen] = useState(true)
+  const showList = listOpen || current === null
+
+  const choose = async (id: string): Promise<void> => {
+    if (current?.id === id) {
+      setListOpen(false) // déjà dans l'éditeur : on ne remet pas le code de départ
+      return
+    }
+    if (await open(id)) setListOpen(false)
+  }
+
+  return (
+    <aside className="lesson-panel" aria-label="Leçons">
+      {showList ? (
+        <>
+          <div className="lesson-panel-header">
+            <span>Leçons</span>
+            <button
+              type="button"
+              className="lesson-refresh"
+              title="Relire le dossier des leçons"
+              aria-label="Relire le dossier des leçons"
+              onClick={() => void refresh()}
+            >
+              ↻
+            </button>
+          </div>
+          <div className="lesson-panel-body">
+            {error && (
+              <p className="lesson-error" role="alert">
+                {error}
+              </p>
+            )}
+            {catalog === null && !error && <p className="lesson-muted">Chargement…</p>}
+            {catalog?.chapters.length === 0 && (
+              <p className="lesson-muted">Aucune leçon n’est disponible pour le moment.</p>
+            )}
+            {catalog?.chapters.map((chapter) => (
+              <section key={chapter.id} className="lesson-chapter">
+                <h2>{chapter.title}</h2>
+                {chapter.description && <p className="lesson-muted">{chapter.description}</p>}
+                <ul>
+                  {chapter.lessons.map((lesson) => (
+                    <li key={lesson.id}>
+                      <button
+                        type="button"
+                        className={
+                          lesson.id === current?.id
+                            ? 'lesson-item lesson-item-current'
+                            : 'lesson-item'
+                        }
+                        disabled={opening}
+                        onClick={() => void choose(lesson.id)}
+                      >
+                        <span>{lesson.title}</span>
+                        {lesson.durationMinutes !== null && (
+                          <span className="lesson-duration">
+                            {formatDuration(lesson.durationMinutes)}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {catalog && catalog.problems.length > 0 && (
+              <details className="lesson-problems">
+                <summary>Problèmes dans les leçons ({describeProblems(catalog.problems)})</summary>
+                <ul>
+                  {catalog.problems.map((problem, index) => (
+                    <li key={index}>
+                      <strong>
+                        {problem.level === 'erreur' ? 'Erreur' : 'Avertissement'}
+                        {problem.where && ` — ${problem.where}`}
+                      </strong>
+                      <br />
+                      {problem.message}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
+        </>
+      ) : (
+        current && (
+          <>
+            <div className="lesson-panel-header">
+              <button type="button" className="lesson-back" onClick={() => setListOpen(true)}>
+                ‹ Toutes les leçons
+              </button>
+            </div>
+            <div className="lesson-panel-body">
+              <p className="lesson-chapter-name">{current.chapterTitle}</p>
+              <h1 className="lesson-title">{current.title}</h1>
+              {current.durationMinutes !== null && (
+                <p className="lesson-muted">
+                  Durée : environ {formatDuration(current.durationMinutes)}
+                </p>
+              )}
+              <LessonMarkdown text={current.text} />
+              <h2 className="lesson-criteria-title">À réussir</h2>
+              <ul className="lesson-criteria">
+                {current.criteria.map((criterion, index) => (
+                  <li key={index}>
+                    <span aria-hidden="true">☐</span> {criterion.text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
+        )
+      )}
+    </aside>
+  )
+}
+
+export default LessonPanel

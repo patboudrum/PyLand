@@ -1,14 +1,17 @@
 import { useCallback, useEffect } from 'react'
 import CodeEditor from './components/CodeEditor'
+import LessonPanel from './components/LessonPanel'
 import Console from './components/Console'
 import { displayName } from '../../shared/document'
 import { PythonBadge, PythonInstallGuide } from './components/PythonStatus'
 import { usePythonDetection } from './hooks/usePythonDetection'
 import { useDocument } from './hooks/useDocument'
+import { useLessons } from './hooks/useLessons'
 import { useRun } from './hooks/useRun'
 
 function App(): React.JSX.Element {
   const doc = useDocument()
+  const lessons = useLessons(doc.startFromText)
   const { state, recheck } = usePythonDetection()
   const { state: runState, run, stop, sendInput, clear } = useRun()
 
@@ -90,10 +93,15 @@ function App(): React.JSX.Element {
           </button>
         </div>
       )}
-      <div className="app-editor">
-        <CodeEditor value={doc.code} onChange={doc.setCode} documentId={doc.documentId} />
+      <div className="app-body">
+        <LessonPanel lessons={lessons} />
+        <div className="app-main">
+          <div className="app-editor">
+            <CodeEditor value={doc.code} onChange={doc.setCode} documentId={doc.documentId} />
+          </div>
+          <Console state={runState} onClear={clear} onInput={sendInput} />
+        </div>
       </div>
-      <Console state={runState} onClear={clear} onInput={sendInput} />
       {needsInstall && <PythonInstallGuide detection={state.detection} onRecheck={recheck} />}
     </div>
   )
