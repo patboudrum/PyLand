@@ -1,7 +1,13 @@
 // Conversions entre les suggestions du protocole de langage (Pyright) et celles de Monaco.
 // Fonctions pures, sans dépendance à Monaco : on leur passe ce dont elles ont besoin.
 
-import type { CompletionSuggestion, TextRange } from '../../shared/language'
+import type {
+  CompletionDetail,
+  CompletionSuggestion,
+  HoverInfo,
+  SignatureHelpInfo,
+  TextRange
+} from '../../shared/language'
 
 /** Les genres de suggestion de Monaco (`monaco.languages.CompletionItemKind`), par nom. */
 export type MonacoKinds = Record<string, number>
@@ -58,6 +64,8 @@ export function toMonacoRange(range: TextRange): MonacoRange {
 }
 
 export interface MonacoSuggestion {
+  /** Numéro de la suggestion chez PyLand, pour en demander le détail quand elle est sélectionnée. */
+  pylandId: number
   label: string
   kind: number
   insertText: string
@@ -73,11 +81,68 @@ export function toMonacoSuggestion(
   defaultRange: MonacoRange
 ): MonacoSuggestion {
   return {
+    pylandId: suggestion.id,
     label: suggestion.label,
     kind: toMonacoKind(suggestion.kind, kinds),
     insertText: suggestion.insertText,
     range: suggestion.range ? toMonacoRange(suggestion.range) : defaultRange,
     ...(suggestion.sortText && { sortText: suggestion.sortText }),
     ...(suggestion.filterText && { filterText: suggestion.filterText })
+  }
+}
+
+export interface MonacoMarkdown {
+  value: string
+}
+
+/** Détail d'une suggestion (type + explication) au format Monaco. */
+export function toMonacoDetail(detail: CompletionDetail): {
+  detail?: string
+  documentation?: MonacoMarkdown
+} {
+  return {
+    ...(detail.detail && { detail: detail.detail }),
+    ...(detail.documentation && { documentation: { value: detail.documentation } })
+  }
+}
+
+/** Infobulle au format Monaco. */
+export function toMonacoHover(info: HoverInfo): {
+  range?: MonacoRange
+  contents: MonacoMarkdown[]
+} {
+  return {
+    ...(info.range && { range: toMonacoRange(info.range) }),
+    contents: [{ value: info.markdown }]
+  }
+}
+
+export interface MonacoSignatureHelp {
+  signatures: {
+    label: string
+    documentation?: MonacoMarkdown
+    parameters: { label: string | [number, number]; documentation?: MonacoMarkdown }[]
+    activeParameter?: number
+  }[]
+  activeSignature: number
+  activeParameter: number
+}
+
+/** Aide à la signature au format Monaco. */
+export function toMonacoSignatureHelp(help: SignatureHelpInfo): MonacoSignatureHelp {
+  return {
+    signatures: help.signatures.map((signature) => ({
+      label: signature.label,
+      ...(signature.documentation && { documentation: { value: signature.documentation } }),
+      parameters: signature.parameters.map((parameter) => ({
+        label: parameter.label,
+        ...(parameter.documentation && { documentation: { value: parameter.documentation } })
+      })),
+      ...(signature.activeParameter !== undefined && {
+        activeParameter: signature.activeParameter
+      })
+    })),
+    activeSignature: help.activeSignature,
+    activeParameter: help.activeParameter
   }
 }

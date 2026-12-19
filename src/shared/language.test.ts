@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isHiddenName, parseCompletionQuery, typedPrefix } from './language'
+import { isHiddenName, parseCompletionQuery, parseSuggestionId, typedPrefix } from './language'
 
 describe('typedPrefix', () => {
   const text = 'import math\nx = math.sq\nprint(élève_1'
@@ -60,5 +60,20 @@ describe('parseCompletionQuery', () => {
     expect(parseCompletionQuery({ text: '', line: 0, column: 1.5 })).toBeNull()
     expect(parseCompletionQuery({ text: '', line: 0 })).toBeNull()
     expect(parseCompletionQuery({ text: 'a'.repeat(1_000_001), line: 0, column: 0 })).toBeNull()
+  })
+})
+
+describe('parseSuggestionId', () => {
+  it('accepte un numéro de suggestion valide', () => {
+    expect(parseSuggestionId(0)).toBe(0)
+    expect(parseSuggestionId(199)).toBe(199)
+  })
+
+  it('refuse le reste', () => {
+    expect(parseSuggestionId(-1)).toBeNull()
+    expect(parseSuggestionId(200)).toBeNull()
+    expect(parseSuggestionId(1.5)).toBeNull()
+    expect(parseSuggestionId('3')).toBeNull()
+    expect(parseSuggestionId(null)).toBeNull()
   })
 })

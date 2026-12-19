@@ -4,7 +4,7 @@ import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { detectPython } from '../python/detector'
 import type { CompletionSuggestion } from '../../shared/language'
-import { createLanguageService, type LanguageService } from './pyrightService'
+import { createLanguageService, type DocumentQuery, type LanguageService } from './pyrightService'
 
 // Ces tests lancent le vrai serveur Pyright (avec Node) et le vrai Python de la machine.
 const detection = await detectPython(process.platform)
@@ -134,6 +134,85 @@ describe('service de langage Pyright (avec le vrai Pyright)', () => {
     const result = await complete('print(')
     expect(result.length).toBeLessThanOrEqual(200)
     expect(result.length).toBeGreaterThan(10)
+  })
+})
+
+describe('survol, signature et détail des suggestions (avec le vrai Pyright)', () => {
+  let service: LanguageService
+  const file = (): string => join(dir, 'essai2.py')
+
+  beforeAll(async () => {
+    service = makeService()
+    await writeFile(
+      join(dir, 'formes.py'),
+      'def aire(largeur, hauteur):\n    """Calcule l\u2019aire d\u2019un rectangle."""\n    return largeur * hauteur\n'
+    )
+  })
+
+  const at = (text: string, line: number, column: number): DocumentQuery => ({
+    documentPath: file(),
+    text,
+    line,
+    column
+  })
+
+  it('survol : un module', async () => {
+    const info = await service.hover(at('import math\nx = math.sqrt(4)', 1, 6))
+    expect(info?.markdown).toContain('math')
+  })
+
+  it('survol : une fonction de l\u2019élève, avec sa signature et sa description', async () => {
+    const text = 'from formes import aire\nr = aire(2, 3)'
+    const info = await service.hover(at(text, 1, 5))
+    expect(info?.markdown).toContain('aire')
+    expect(info?.markdown).toContain('largeur')
+    expect(info?.markdown).toContain('aire d\u2019un rectangle')
+    // La zone du mot survolé est donnée (numérotation à partir de 0).
+    expect(info?.range).toEqual({ startLine: 1, startColumn: 4, endLine: 1, endColumn: 8 })
+  })
+
+  it('survol : rien à dire sur un espace vide', async () => {
+    expect(await service.hover(at('x = 1\n\n', 1, 0))).toBeNull()
+  })
+
+  it('signature : print( montre ses paramètres', async () => {
+    const help = await service.signatureHelp(at('print(', 0, 6))
+    expect(help?.signatures[0].label).toContain('sep')
+    expect(help?.signatures[0].parameters.length).toBeGreaterThan(1)
+    expect(help?.activeParameter).toBe(0)
+  })
+
+  it('signature : le paramètre actif avance avec les virgules', async () => {
+    const first = await service.signatureHelp(at('from formes import aire\naire(', 1, 5))
+    expect(first?.signatures[0].label).toContain('largeur')
+    expect(first?.signatures[0].parameters).toHaveLength(2)
+    expect(first?.activeParameter).toBe(0)
+    const second = await service.signatureHelp(at('from formes import aire\naire(3, ', 1, 8))
+    expect(second?.activeParameter).toBe(1)
+  })
+
+  it('signature : rien en dehors d\u2019un appel de fonction', async () => {
+    expect(await service.signatureHelp(at('x = 1\n', 0, 3))).toBeNull()
+  })
+
+  it('détail : le type et l\u2019explication d\u2019une suggestion sélectionnée', async () => {
+    const text = 'import math\nmath.'
+    const list = await service.complete(at(text, 1, 5))
+    const sqrt = list.find((s) => s.label === 'sqrt')
+    expect(sqrt).toBeDefined()
+    const detail = await service.resolve(sqrt!.id)
+    expect(detail).not.toBeNull()
+    const text2 = JSON.stringify(detail).toLowerCase()
+    expect(text2).toContain('sqrt')
+  })
+
+  it('détail : null pour un numéro inconnu', async () => {
+    expect(await service.resolve(99999)).toBeNull()
+  })
+
+  it('les numéros de suggestion sont ceux de la dernière liste', async () => {
+    const list = await service.complete(at('import math\nmath.', 1, 5))
+    expect(list.map((s) => s.id)).toEqual(list.map((_, index) => index))
   })
 })
 

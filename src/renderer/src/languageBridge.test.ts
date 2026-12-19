@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { toMonacoKind, toMonacoRange, toMonacoSuggestion } from './languageBridge'
+import {
+  toMonacoDetail,
+  toMonacoHover,
+  toMonacoKind,
+  toMonacoRange,
+  toMonacoSignatureHelp,
+  toMonacoSuggestion
+} from './languageBridge'
 
 // Numéros fictifs : le code doit passer par les noms, pas supposer les numéros de Monaco.
 const kinds = { Text: 100, Function: 101, Variable: 102, Module: 103, Keyword: 104, Class: 105 }
@@ -35,16 +42,23 @@ describe('toMonacoSuggestion', () => {
 
   it('utilise le mot en cours de frappe quand aucune zone n’est précisée', () => {
     const result = toMonacoSuggestion(
-      { label: 'sqrt', kind: 3, insertText: 'sqrt' },
+      { id: 7, label: 'sqrt', kind: 3, insertText: 'sqrt' },
       kinds,
       defaultRange
     )
-    expect(result).toEqual({ label: 'sqrt', kind: 101, insertText: 'sqrt', range: defaultRange })
+    expect(result).toEqual({
+      pylandId: 7,
+      label: 'sqrt',
+      kind: 101,
+      insertText: 'sqrt',
+      range: defaultRange
+    })
   })
 
   it('utilise la zone de Pyright quand elle existe, et garde les clés de tri', () => {
     const result = toMonacoSuggestion(
       {
+        id: 8,
         label: 'sep=',
         kind: 6,
         insertText: 'sep=',
@@ -63,5 +77,70 @@ describe('toMonacoSuggestion', () => {
     })
     expect(result.sortText).toBe('05.sep')
     expect(result.filterText).toBe('sep')
+  })
+})
+
+describe('toMonacoDetail', () => {
+  it('met la documentation en Markdown et garde le type', () => {
+    expect(
+      toMonacoDetail({ detail: '(x: float) -> float', documentation: 'Racine carrée.' })
+    ).toEqual({
+      detail: '(x: float) -> float',
+      documentation: { value: 'Racine carrée.' }
+    })
+  })
+
+  it('n\u2019invente rien quand le détail est vide', () => {
+    expect(toMonacoDetail({})).toEqual({})
+  })
+})
+
+describe('toMonacoHover', () => {
+  it('convertit le contenu et la zone', () => {
+    expect(
+      toMonacoHover({
+        markdown: '```python\n(module) math\n```',
+        range: { startLine: 3, startColumn: 4, endLine: 3, endColumn: 8 }
+      })
+    ).toEqual({
+      range: { startLineNumber: 4, startColumn: 5, endLineNumber: 4, endColumn: 9 },
+      contents: [{ value: '```python\n(module) math\n```' }]
+    })
+  })
+
+  it('fonctionne sans zone', () => {
+    expect(toMonacoHover({ markdown: 'texte' })).toEqual({ contents: [{ value: 'texte' }] })
+  })
+})
+
+describe('toMonacoSignatureHelp', () => {
+  it('convertit les signatures, les paramètres et le paramètre actif', () => {
+    const result = toMonacoSignatureHelp({
+      signatures: [
+        {
+          label: '(largeur, hauteur)',
+          documentation: 'Aire.',
+          parameters: [{ label: 'largeur' }, { label: [10, 16], documentation: 'La hauteur.' }],
+          activeParameter: 1
+        }
+      ],
+      activeSignature: 0,
+      activeParameter: 1
+    })
+    expect(result).toEqual({
+      signatures: [
+        {
+          label: '(largeur, hauteur)',
+          documentation: { value: 'Aire.' },
+          parameters: [
+            { label: 'largeur' },
+            { label: [10, 16], documentation: { value: 'La hauteur.' } }
+          ],
+          activeParameter: 1
+        }
+      ],
+      activeSignature: 0,
+      activeParameter: 1
+    })
   })
 })

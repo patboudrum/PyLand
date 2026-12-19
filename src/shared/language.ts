@@ -19,6 +19,8 @@ export interface TextRange {
 
 /** Une suggestion d'autocomplétion, simplifiée pour l'interface. */
 export interface CompletionSuggestion {
+  /** Numéro de la suggestion dans la dernière liste reçue : sert à demander son détail (`lang:resolve`). */
+  id: number
   /** Texte affiché dans la liste. */
   label: string
   /** Genre de suggestion, numéroté comme le `CompletionItemKind` du protocole de langage. */
@@ -29,6 +31,42 @@ export interface CompletionSuggestion {
   filterText?: string
   /** Zone à remplacer ; absente = le mot en cours de frappe. */
   range?: TextRange
+}
+
+/** Détail d'une suggestion, demandé quand elle est sélectionnée dans la liste. */
+export interface CompletionDetail {
+  /** Type ou signature, sur une ligne (ex. `(x: float) -> float`). */
+  detail?: string
+  /** Explication, en Markdown. */
+  documentation?: string
+}
+
+/** Infobulle sur un nom (survol). */
+export interface HoverInfo {
+  /** Contenu en Markdown. */
+  markdown: string
+  range?: TextRange
+}
+
+export interface SignatureParameter {
+  /** Texte du paramètre, ou sa place [début, fin] dans le texte de la signature. */
+  label: string | [number, number]
+  documentation?: string
+}
+
+export interface SignatureInfo {
+  /** La signature complète, par ex. `(nom: str) -> str`. */
+  label: string
+  documentation?: string
+  parameters: SignatureParameter[]
+  activeParameter?: number
+}
+
+/** Aide à la signature : les paramètres d'une fonction pendant la saisie de ses arguments. */
+export interface SignatureHelpInfo {
+  signatures: SignatureInfo[]
+  activeSignature: number
+  activeParameter: number
 }
 
 /** Nombre maximal de suggestions renvoyées (la liste reste lisible et légère à transmettre). */
@@ -47,6 +85,11 @@ export function typedPrefix(text: string, line: number, column: number): string 
  */
 export function isHiddenName(label: string, prefix: string): boolean {
   return label.startsWith('_') && !prefix.startsWith('_')
+}
+
+/** Vérifie le numéro d'une suggestion venu de l'interface. */
+export function parseSuggestionId(value: unknown): number | null {
+  return isNonNegativeInteger(value) && value < MAX_COMPLETIONS ? value : null
 }
 
 function isNonNegativeInteger(value: unknown): value is number {

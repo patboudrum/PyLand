@@ -4,23 +4,33 @@ import { pathToFileURL } from 'url'
 import {
   CancellationTokenSource,
   CompletionRequest,
+  CompletionResolveRequest,
   DidChangeTextDocumentNotification,
   DidCloseTextDocumentNotification,
   DidOpenTextDocumentNotification,
   InitializeRequest,
+  HoverRequest,
   InitializedNotification,
+  SignatureHelpRequest,
   StreamMessageReader,
   StreamMessageWriter,
   createProtocolConnection,
+  type CancellationToken,
   type CompletionItem,
+  type Hover,
+  type MarkupContent,
+  type SignatureHelp,
   type ProtocolConnection
 } from 'vscode-languageserver-protocol/node'
 import {
   MAX_COMPLETIONS,
   isHiddenName,
   typedPrefix,
+  type CompletionDetail,
   type CompletionQuery,
-  type CompletionSuggestion
+  type CompletionSuggestion,
+  type HoverInfo,
+  type SignatureHelpInfo
 } from '../../shared/language'
 
 export interface LanguageServiceOptions {
@@ -49,6 +59,12 @@ export interface DocumentQuery extends CompletionQuery {
 
 export interface LanguageService {
   complete: (query: DocumentQuery) => Promise<CompletionSuggestion[]>
+  /** Détail (type, explication) d'une suggestion de la dernière liste renvoyée par `complete`. */
+  resolve: (id: number) => Promise<CompletionDetail | null>
+  /** Infobulle du nom situé à la position donnée (null s'il n'y a rien à dire). */
+  hover: (query: DocumentQuery) => Promise<HoverInfo | null>
+  /** Paramètres de la fonction dont l'élève est en train de saisir les arguments. */
+  signatureHelp: (query: DocumentQuery) => Promise<SignatureHelpInfo | null>
   /** Démarre le serveur à l'avance, pour que la première suggestion soit rapide. */
   warmUp: (documentPath: string) => Promise<void>
   /** Arrête le serveur. Il redémarrera tout seul si on le redemande. */
@@ -99,6 +115,66 @@ function settingsFor(
   }
 }
 
+/** Texte (ou Markdown) d'une documentation du protocole de langage. */
+function markupToString(value: string | MarkupContent | undefined): string | undefined {
+  const text = typeof value === 'string' ? value : value?.value
+  return text?.trim() ? text : undefined
+}
+
+function toHoverInfo(hover: Hover | null): HoverInfo | null {
+  if (!hover) return null
+  const contents = hover.contents
+  // Le contenu peut être un texte, un bloc de code `{ language, value }`, ou une liste de ces éléments.
+  const parts = Array.isArray(contents) ? contents : [contents]
+  const markdown = parts
+    .map((part) =>
+      typeof part === 'string'
+        ? part
+        : 'language' in part
+          ? '```' + part.language + '\n' + part.value + '\n```'
+          : part.value
+    )
+    .filter((text) => text.trim())
+    .join('\n\n')
+  if (!markdown) return null
+  const range = hover.range
+  return {
+    markdown,
+    ...(range && {
+      range: {
+        startLine: range.start.line,
+        startColumn: range.start.character,
+        endLine: range.end.line,
+        endColumn: range.end.character
+      }
+    })
+  }
+}
+
+function toSignatureHelpInfo(help: SignatureHelp | null): SignatureHelpInfo | null {
+  if (!help || help.signatures.length === 0) return null
+  const activeSignature = help.activeSignature ?? 0
+  return {
+    signatures: help.signatures.map((signature) => ({
+      label: signature.label,
+      ...(markupToString(signature.documentation) && {
+        documentation: markupToString(signature.documentation)
+      }),
+      parameters: (signature.parameters ?? []).map((parameter) => ({
+        label: parameter.label,
+        ...(markupToString(parameter.documentation) && {
+          documentation: markupToString(parameter.documentation)
+        })
+      })),
+      ...(signature.activeParameter != null && { activeParameter: signature.activeParameter })
+    })),
+    activeSignature,
+    // Selon le protocole, le paramètre actif de la signature l'emporte sur celui de l'ensemble
+    // (Pyright met dans ce dernier un nombre sans signification).
+    activeParameter: help.signatures[activeSignature]?.activeParameter ?? help.activeParameter ?? 0
+  }
+}
+
 export function createLanguageService(options: LanguageServiceOptions): LanguageService {
   const timeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS
   let session: Session | null = null
@@ -106,6 +182,8 @@ export function createLanguageService(options: LanguageServiceOptions): Language
   let crashes: number[] = []
   let pausedUntil = 0
   let consecutiveTimeouts = 0
+  /** Les suggestions de la dernière liste, telles que Pyright les a envoyées (pour en demander le détail). */
+  const lastItems = new Map<number, CompletionItem>()
 
   function recordCrash(): void {
     const now = Date.now()
@@ -177,7 +255,20 @@ export function createLanguageService(options: LanguageServiceOptions): Language
         capabilities: {
           workspace: { configuration: true },
           textDocument: {
-            completion: { completionItem: { snippetSupport: false } }
+            completion: {
+              completionItem: {
+                snippetSupport: false,
+                documentationFormat: ['markdown', 'plaintext']
+              }
+            },
+            hover: { contentFormat: ['markdown', 'plaintext'] },
+            signatureHelp: {
+              signatureInformation: {
+                documentationFormat: ['markdown', 'plaintext'],
+                parameterInformation: { labelOffsetSupport: true },
+                activeParameterSupport: true
+              }
+            }
           }
         }
       })
@@ -252,11 +343,15 @@ export function createLanguageService(options: LanguageServiceOptions): Language
   ): CompletionSuggestion[] {
     const items = Array.isArray(result) ? result : (result?.items ?? [])
     const suggestions: CompletionSuggestion[] = []
+    lastItems.clear()
     for (const item of items) {
       if (isHiddenName(item.label, prefix)) continue
       const edit = item.textEdit
       const range = edit && 'range' in edit ? edit.range : undefined
+      const id = suggestions.length
+      lastItems.set(id, item)
       suggestions.push({
+        id,
         label: item.label,
         kind: item.kind ?? 1,
         insertText: edit?.newText ?? item.insertText ?? item.label,
@@ -276,9 +371,17 @@ export function createLanguageService(options: LanguageServiceOptions): Language
     return suggestions
   }
 
-  async function complete(query: DocumentQuery): Promise<CompletionSuggestion[]> {
+  /**
+   * Envoie une requête sur le document de l'élève. Toute défaillance (serveur absent, trop lent,
+   * erreur) donne `empty` : l'éditeur ne doit jamais attendre ni afficher d'erreur à cause de Pyright.
+   */
+  async function request<T>(
+    query: DocumentQuery,
+    empty: T,
+    send: (connection: ProtocolConnection, uri: string, token: CancellationToken) => Promise<T>
+  ): Promise<T> {
     const target = await ensureSession(dirname(query.documentPath))
-    if (!target) return []
+    if (!target) return empty
 
     // Pas d'attente entre la synchronisation et la requête (voir syncDocument).
     const uri = syncDocument(target, query.documentPath, query.text)
@@ -289,19 +392,78 @@ export function createLanguageService(options: LanguageServiceOptions): Language
       cancellation.cancel()
     }, timeoutMs)
     try {
-      const result = await target.connection.sendRequest(
-        CompletionRequest.type,
-        { textDocument: { uri }, position: { line: query.line, character: query.column } },
-        cancellation.token
-      )
+      const result = await send(target.connection, uri, cancellation.token)
       consecutiveTimeouts = 0
-      return toSuggestions(result, typedPrefix(query.text, query.line, query.column))
+      return result
     } catch {
       if (timedOut && ++consecutiveTimeouts >= MAX_CONSECUTIVE_TIMEOUTS) {
         consecutiveTimeouts = 0
         kill(target) // serveur bloqué : on repart d'un serveur neuf à la requête suivante
       }
-      return []
+      return empty
+    } finally {
+      clearTimeout(timer)
+      cancellation.dispose()
+    }
+  }
+
+  const positionOf = (query: DocumentQuery): { line: number; character: number } => ({
+    line: query.line,
+    character: query.column
+  })
+
+  function complete(query: DocumentQuery): Promise<CompletionSuggestion[]> {
+    return request<CompletionSuggestion[]>(query, [], async (connection, uri, token) => {
+      const result = await connection.sendRequest(
+        CompletionRequest.type,
+        { textDocument: { uri }, position: positionOf(query) },
+        token
+      )
+      return toSuggestions(result, typedPrefix(query.text, query.line, query.column))
+    })
+  }
+
+  function hover(query: DocumentQuery): Promise<HoverInfo | null> {
+    return request<HoverInfo | null>(query, null, async (connection, uri, token) => {
+      const result = await connection.sendRequest(
+        HoverRequest.type,
+        { textDocument: { uri }, position: positionOf(query) },
+        token
+      )
+      return toHoverInfo(result)
+    })
+  }
+
+  function signatureHelp(query: DocumentQuery): Promise<SignatureHelpInfo | null> {
+    return request<SignatureHelpInfo | null>(query, null, async (connection, uri, token) => {
+      const result = await connection.sendRequest(
+        SignatureHelpRequest.type,
+        { textDocument: { uri }, position: positionOf(query) },
+        token
+      )
+      return toSignatureHelpInfo(result)
+    })
+  }
+
+  async function resolve(id: number): Promise<CompletionDetail | null> {
+    const item = lastItems.get(id)
+    const target = session
+    if (!item || !target) return null
+    const cancellation = new CancellationTokenSource()
+    const timer = setTimeout(() => cancellation.cancel(), timeoutMs)
+    try {
+      const resolved = await target.connection.sendRequest(
+        CompletionResolveRequest.type,
+        item,
+        cancellation.token
+      )
+      const documentation = markupToString(resolved.documentation)
+      return {
+        ...(resolved.detail && { detail: resolved.detail }),
+        ...(documentation && { documentation })
+      }
+    } catch {
+      return null
     } finally {
       clearTimeout(timer)
       cancellation.dispose()
@@ -310,6 +472,9 @@ export function createLanguageService(options: LanguageServiceOptions): Language
 
   return {
     complete,
+    resolve,
+    hover,
+    signatureHelp,
 
     async warmUp(documentPath) {
       // Une vraie requête : la première analyse (modules standard) est la plus longue.

@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 3 sur 8 (3A à 3C validées, 3D-1 + 3D-2 faites (à valider à la main)) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 3 sur 8 (3A à 3D-2 validées, 3D-3 faite (à valider à la main)) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -99,7 +99,13 @@ Plan validé : un seul document à la fois (pas d'onglets) ; Exécuter sur un fi
     - Pont Monaco : `src/renderer/src/python-language.ts` + conversions pures `languageBridge.ts`. Fenêtre de suggestions automatique en tapant et après `.`, Ctrl+Espace aussi ; suggestions « mots du document » désactivées
     - 35 nouveaux tests ; 132 au total. Vérifié aussi : dans l'application lancée en développement, le serveur Pyright démarre (processus Electron en mode Node) et disparaît avec l'application
     - Interface à valider à la main : voir la liste de test donnée avec la sous-étape
-  - ⬜ **3D-3** Survol (info-bulle sur un nom) et aide à la signature (paramètres de `print(` pendant la saisie), docs et types des suggestions, finitions
+  - ✅ **3D-3** Survol, aide à la signature et détail des suggestions
+    - Survol : info-bulle sur un nom (type ou signature, et description tirée de la docstring, y compris pour les fonctions de l'élève importées d'un fichier voisin). Canal `lang:hover`
+    - Aide à la signature : en tapant `(` ou `,`, les paramètres de la fonction s'affichent avec le paramètre en cours en évidence ; `)` la rafraîchit. Canal `lang:signature`. Le paramètre actif est celui de la signature (celui de l'ensemble, envoyé par Pyright, n'a pas de sens)
+    - Détail des suggestions : le type et l'explication de la suggestion sélectionnée dans la liste sont demandés à ce moment seulement (`lang:resolve`, par numéro de suggestion ; le service garde la dernière liste). Un seul traitement commun (`request`) pour les trois requêtes : délai, relance, synchronisation du texte
+    - 13 nouveaux tests (survol d'un module et d'une fonction de l'élève, zone survolée, rien sur un espace vide, signature de `print(`, avancement du paramètre actif, rien hors d'un appel, détail d'une suggestion, numéros inconnus, conversions Monaco) ; 148 au total
+    - À décider plus tard (cahier des charges, principe 3) : Pyright affiche des types qui déroutent un débutant (`Unknown`, `(function) def`, `str | None`) et en anglais. Pistes : simplifier ou traduire ces textes ; pas fait ici
+    - Interface à valider à la main : voir la liste de test donnée avec la sous-étape
   - ⬜ **3D-4** Emballage : `pyright` dans `asarUnpack` de `electron-builder.yml`, vérification avec `npm run build:unpack` que l'application empaquetée trouve Pyright (+29 Mo environ)
 
 ### ⬜ Étape 4 : panneau de leçon qui lit le dossier des leçons
@@ -198,4 +204,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étape 1 terminée (1A, 1B, 1C), étape 2 terminée (2A à 2D), 3A validée et committée, 3A à 3C validées et committées, 3D-1 + 3D-2 faites (service Pyright et autocomplétion dans l'éditeur), à valider à la main par Patrick. Prochaine sous-étape : 3D-3 (survol et aide à la signature).
+Étape 1 terminée (1A, 1B, 1C), étape 2 terminée (2A à 2D), 3A validée et committée, 3A à 3D-2 validées et committées, 3D-3 faite (survol, aide à la signature, détail des suggestions), à valider à la main par Patrick. Prochaine sous-étape : 3D-4 (emballage de Pyright dans l'application installée).

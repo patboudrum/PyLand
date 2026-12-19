@@ -3,7 +3,14 @@ import { createLanguageService, type LanguageService } from './pyrightService'
 import { toUnpackedPath } from './serverPath'
 import type { FileService } from '../files/fileService'
 import type { PythonIpc } from '../python/ipc'
-import { parseCompletionQuery, type CompletionSuggestion } from '../../shared/language'
+import {
+  parseCompletionQuery,
+  parseSuggestionId,
+  type CompletionDetail,
+  type CompletionSuggestion,
+  type HoverInfo,
+  type SignatureHelpInfo
+} from '../../shared/language'
 
 /** Branche l'aide à la saisie (autocomplétion) sur les canaux IPC. */
 export function registerLanguageIpc(files: FileService, python: PythonIpc): LanguageService {
@@ -22,6 +29,26 @@ export function registerLanguageIpc(files: FileService, python: PythonIpc): Lang
       const parsed = parseCompletionQuery(query)
       if (!parsed) return []
       return service.complete({ ...parsed, documentPath: files.getDocumentPath() })
+    }
+  )
+
+  ipcMain.handle('lang:resolve', async (_event, id: unknown): Promise<CompletionDetail | null> => {
+    const parsed = parseSuggestionId(id)
+    return parsed === null ? null : service.resolve(parsed)
+  })
+
+  ipcMain.handle('lang:hover', async (_event, query: unknown): Promise<HoverInfo | null> => {
+    const parsed = parseCompletionQuery(query)
+    if (!parsed) return null
+    return service.hover({ ...parsed, documentPath: files.getDocumentPath() })
+  })
+
+  ipcMain.handle(
+    'lang:signature',
+    async (_event, query: unknown): Promise<SignatureHelpInfo | null> => {
+      const parsed = parseCompletionQuery(query)
+      if (!parsed) return null
+      return service.signatureHelp({ ...parsed, documentPath: files.getDocumentPath() })
     }
   )
 

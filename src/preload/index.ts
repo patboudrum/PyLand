@@ -1,6 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { FileOpenResult, FileSaveResult, UnsavedChoice } from '../shared/files'
-import type { CompletionQuery, CompletionSuggestion } from '../shared/language'
+import type {
+  CompletionDetail,
+  CompletionQuery,
+  CompletionSuggestion,
+  HoverInfo,
+  SignatureHelpInfo
+} from '../shared/language'
 import type { PythonDetection } from '../shared/python'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../shared/run'
 
@@ -44,6 +50,15 @@ const api = {
   /** Suggestions d'autocomplétion à la position du curseur (Pyright). */
   complete: (query: CompletionQuery): Promise<CompletionSuggestion[]> =>
     ipcRenderer.invoke('lang:complete', query),
+  /** Type et explication d'une suggestion de la dernière liste reçue. */
+  resolveCompletion: (id: number): Promise<CompletionDetail | null> =>
+    ipcRenderer.invoke('lang:resolve', id),
+  /** Infobulle du nom situé à la position donnée. */
+  hover: (query: CompletionQuery): Promise<HoverInfo | null> =>
+    ipcRenderer.invoke('lang:hover', query),
+  /** Paramètres de la fonction dont on saisit les arguments. */
+  signatureHelp: (query: CompletionQuery): Promise<SignatureHelpInfo | null> =>
+    ipcRenderer.invoke('lang:signature', query),
   onRunOutput: (callback: (event: RunOutputEvent) => void) =>
     subscribe<RunOutputEvent>('python:output', callback),
   onRunExit: (callback: (event: RunExitEvent) => void) =>
