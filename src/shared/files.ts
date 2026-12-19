@@ -1,7 +1,7 @@
 // Types partagés pour l'ouverture et l'enregistrement de fichiers.
 //
-// Le renderer ne fournit jamais de chemin : c'est le processus principal qui ouvre les boîtes
-// de dialogue et qui retient le fichier courant. Les chemins ci-dessous ne servent qu'à l'affichage.
+// Le renderer ne fournit jamais de chemin : c'est le processus principal qui retient le dossier
+// affiché dans la boîte « Ouvrir / Enregistrer » (voir fileDialog.ts) et le fichier courant. Les chemins ci-dessous ne servent qu'à l'affichage.
 
 export type FileFailure =
   { ok: false; reason: 'annule' } | { ok: false; reason: 'erreur'; message: string }

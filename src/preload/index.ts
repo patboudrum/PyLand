@@ -1,6 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ErrorExplainResult } from '../shared/errorExplain'
-import type { FileOpenResult, FileSaveResult, UnsavedChoice } from '../shared/files'
+import type {
+  FileDialogConfirmResult,
+  FileDialogRequest,
+  FolderAction,
+  FolderView
+} from '../shared/fileDialog'
+import type { FileOpenResult, FileSaveResult } from '../shared/files'
 import type {
   CompletionDetail,
   CompletionQuery,
@@ -37,7 +43,7 @@ const api = {
   sendInput: (text: string): Promise<boolean> => ipcRenderer.invoke('python:input', text),
   /** Arrête le programme en cours (et ses sous-processus). */
   stopCode: (): Promise<void> => ipcRenderer.invoke('python:stop'),
-  /** Ouvre un fichier choisi par l'élève (boîte de dialogue du système). */
+  /** Ouvre un fichier choisi par l'élève (boîte « Ouvrir » de PyLand). */
   openFile: (): Promise<FileOpenResult> => ipcRenderer.invoke('file:open'),
   /** Enregistre le code dans le fichier courant (demande un emplacement s'il n'y en a pas). */
   saveFile: (content: string): Promise<FileSaveResult> => ipcRenderer.invoke('file:save', content),
@@ -46,9 +52,19 @@ const api = {
     ipcRenderer.invoke('file:save-as', content),
   /** Repart d'un document sans nom (le fichier courant est oublié). */
   newFile: (): Promise<void> => ipcRenderer.invoke('file:new'),
-  /** Demande « Enregistrer les modifications ? » (boîte de dialogue du système). */
-  confirmUnsaved: (name: string): Promise<UnsavedChoice> =>
-    ipcRenderer.invoke('file:confirm-unsaved', name),
+  /** Le processus principal demande d'afficher la boîte « Ouvrir / Enregistrer ». */
+  onFileDialogOpen: (callback: (request: FileDialogRequest) => void) =>
+    subscribe<FileDialogRequest>('file-dialog:open', callback),
+  /** Contenu du dossier affiché dans la boîte (`null` : aucune boîte ouverte). */
+  fileDialogView: (): Promise<FolderView | null> => ipcRenderer.invoke('file-dialog:view'),
+  /** Entrer dans un dossier, remonter, ou aller à un raccourci : jamais de chemin. */
+  fileDialogNavigate: (action: FolderAction): Promise<FolderView | null> =>
+    ipcRenderer.invoke('file-dialog:navigate', action),
+  /** Valide le nom choisi (`overwrite` : l'élève a accepté de remplacer un fichier existant). */
+  fileDialogConfirm: (name: string, overwrite: boolean): Promise<FileDialogConfirmResult> =>
+    ipcRenderer.invoke('file-dialog:confirm', name, overwrite),
+  /** L'élève ferme la boîte sans choisir. */
+  fileDialogCancel: (): Promise<void> => ipcRenderer.invoke('file-dialog:cancel'),
   /** Indique si le document a des modifications non enregistrées. */
   setDirty: (dirty: boolean): Promise<void> => ipcRenderer.invoke('window:set-dirty', dirty),
   /** L'élève a réglé la question : fermer la fenêtre. */

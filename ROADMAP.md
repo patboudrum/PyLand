@@ -291,6 +291,16 @@ Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront tr
 
 **Fin d'étape 7** : l'élève ouvre les indices un à un, la solution n'arrive qu'en dernier recours ; sa progression, son code et son mode survivent à la fermeture de PyLand et il reprend où il s'était arrêté.
 
+### ✅ Interlude : interface au thème de PyLand (décembre 2026, hors étapes)
+
+Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes de dialogue du système ne suivaient pas le thème sombre.
+
+- ✅ Barres de défilement sombres partout (mêmes teintes que Monaco)
+- ✅ Boîtes **Ouvrir** et **Enregistrer sous** dessinées dans l'interface : raccourcis (Mes programmes, Documents, Bureau, Dossier personnel, disques), dossier courant, liste (dossiers puis `.py`), champ de nom, `.py` ajouté si absent, confirmation « Remplacer ? », noms refusés expliqués (caractères interdits, noms réservés Windows). Le processus principal retient le dossier affiché : l'interface n'envoie jamais de chemin
+- ✅ Boîte « Enregistrer les modifications ? » dessinée dans l'interface (plus de `dialog.showMessageBox`)
+- Tests : 724 au total, tous réussis (nouveaux : règles pures, vrais dossiers, gestion de la boîte, rendu des composants). Vérifié en pilotant l'application : ouverture, navigation, remplacement, Échap, enregistrement réel, enchaînement « Enregistrer ? » → Enregistrer sous, rechargement de la fenêtre boîte ouverte
+- Pas fait (non demandé) : « Nouveau dossier » dans la boîte, afficher les fichiers qui ne sont pas `.py`, thème clair
+
 ### ⬜ Étape 8 : rédaction des 10 à 15 premières leçons
 
 - ⬜ **8A** Plan des chapitres (proposition à valider avec Patrick) : bases et `print`, variables, nombres et texte, `input`, conditions, boucles `for`, boucles `while`, listes, fonctions, un premier petit projet
@@ -360,4 +370,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 7 terminées : 7A et 7B committées, **7C faite** (reprise au lancement, mode mémorisé, brouillon du code, bouton Recommencer ; à valider par Patrick, pas encore committée). Prochaine étape : 8 (rédaction des 10 à 15 premières leçons), après un plan validé (8A).
+Étapes 1 à 7 terminées : 7A et 7B committées, **7C faite** (reprise au lancement, mode mémorisé, brouillon du code, bouton Recommencer ; à valider par Patrick, pas encore committée). Interlude du 19 décembre 2026 : barres de défilement et boîtes Ouvrir / Enregistrer / « Enregistrer ? » au thème de PyLand (à valider par Patrick, pas encore committé). Prochaine étape : 8 (rédaction des 10 à 15 premières leçons), après un plan validé (8A).

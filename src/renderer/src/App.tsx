@@ -3,6 +3,8 @@ import CodeEditor, { type CodeEditorHandle } from './components/CodeEditor'
 import LessonPanel from './components/LessonPanel'
 import ModeSwitch from './components/ModeSwitch'
 import Console from './components/Console'
+import FileDialog from './components/FileDialog'
+import UnsavedDialog from './components/UnsavedDialog'
 import { displayName } from '../../shared/document'
 import { NO_LESSON_PROGRESS } from '../../shared/progress'
 import { showsLessonPanel, type AppMode } from '../../shared/mode'
@@ -250,6 +252,10 @@ function App(): React.JSX.Element {
           />
         </div>
       </div>
+      {doc.unsavedName !== null && (
+        <UnsavedDialog name={doc.unsavedName} onAnswer={doc.answerUnsaved} />
+      )}
+      <FileDialog />
       {needsInstall && <PythonInstallGuide detection={state.detection} onRecheck={recheck} />}
     </div>
   )

@@ -77,6 +77,11 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Code, noms de variables et de fichiers de l'IDE : en anglais, TypeScript en mode strict. (Le dossier de contenu `lecons/` garde son nom français.)
 - Dépôt : https://github.com/patboudrum/PyLand.git (branche `main`).
 
+## Thème de l'interface
+
+- Thème sombre uniquement, couleurs dans `src/renderer/src/assets/main.css` (fond `#1e1e1e`, cartes `#252526`, accent `#0e639c`). Barres de défilement : `::-webkit-scrollbar` global, mêmes teintes que Monaco (`vs-dark`) pour que l'éditeur et le reste soient identiques.
+- Boîtes de dialogue : toujours via `Modal` (classes `modal-*`), jamais celles du système.
+
 ## Monaco : points d'attention
 
 - Chargé en local (jamais de CDN), via `src/renderer/src/monaco-setup.ts` ; seuls le cœur de l'éditeur, ses fonctionnalités et le langage Python sont importés (pas TypeScript/CSS/HTML/JSON, trop lourds).
@@ -119,8 +124,11 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 ## Fichiers
 
 - `src/main/files/fileService.ts` : ouvre et enregistre des `.py` (UTF-8, 1 Mo maximum), mémorise le fichier courant. Indépendant d'Electron (dialogues injectés), testé avec de vrais fichiers. `src/main/files/ipc.ts` : canaux `file:open`, `file:save`, dossier de départ des dialogues `Documents\PyLand`.
-- Sécurité : le renderer ne passe jamais de chemin ; seul le processus principal sait quel fichier est ouvert. Canaux : `file:open`, `file:save`, `file:save-as`, `file:new`, `file:confirm-unsaved`, `window:set-dirty`, `window:close-confirmed` (+ événement `window:close-requested`).
-- Un seul document à la fois. Côté interface, le hook `useDocument` possède le contenu, le nom et le dernier contenu enregistré (« modifié » = différent ; logique pure dans `src/shared/document.ts`) et offre Nouveau / Ouvrir / Enregistrer / Enregistrer sous (Ctrl+N / O / S / Maj+S). Toute action qui ferait perdre des modifications passe par `ensureSaved()` (boîte « Enregistrer ? » du système).
+- Sécurité : le renderer ne passe jamais de chemin ; seul le processus principal sait quel fichier est ouvert. Canaux : `file:open`, `file:save`, `file:save-as`, `file:new`, `window:set-dirty`, `window:close-confirmed` (+ événement `window:close-requested`).
+- **Aucune boîte de dialogue du système** : Ouvrir, Enregistrer sous et « Enregistrer les modifications ? » sont dessinées dans l'interface (thème sombre). Ne pas réintroduire `dialog.show*` d'Electron (boîtes blanches, non stylables).
+- Ouvrir / Enregistrer sous : `src/shared/fileDialog.ts` (types, `checkFileName`, `nameWithPyExtension`, `moveSelection`, purs) ; `src/main/files/folderBrowser.ts` (parcourt les dossiers, **retient le dossier affiché** : l'interface envoie seulement « entrer dans le dossier `nom` du dossier affiché », « remonter », l'`id` d'un raccourci, puis un nom de fichier, jamais un chemin) ; `fileDialogHost.ts` (une boîte à la fois ; remplace les dialogues injectés de `fileService`, annulée si la fenêtre se recharge ou se ferme). Canaux : événement `file-dialog:open`, `file-dialog:view`, `file-dialog:navigate`, `file-dialog:confirm` (nom + `overwrite`), `file-dialog:cancel`. Seuls les dossiers et les `.py` sont listés (fichiers `.` cachés exclus, 2000 éléments au plus). Composants `FileDialog` (+ `FileDialogView` sans état, testé par rendu statique), `UnsavedDialog`, `Modal` (focus gardé dans la boîte, Échap, les touches ne sortent pas : F5/Ctrl+S inactifs tant qu'elle est ouverte).
+- « Enregistrer les modifications ? » : `useDocument` expose `unsavedName` / `answerUnsaved` ; `ensureSaved()` attend la réponse de `UnsavedDialog` (rendu par `App`).
+- Un seul document à la fois. Côté interface, le hook `useDocument` possède le contenu, le nom et le dernier contenu enregistré (« modifié » = différent ; logique pure dans `src/shared/document.ts`) et offre Nouveau / Ouvrir / Enregistrer / Enregistrer sous (Ctrl+N / O / S / Maj+S). Toute action qui ferait perdre des modifications passe par `ensureSaved()` (boîte « Enregistrer ? » de PyLand).
 - Fermeture de la fenêtre : `src/main/files/closeGuard.ts` + `guardWindowClose()` interceptent `close` si le document est modifié et demandent à l'interface de trancher.
 - Éditeur : `CodeEditor` reçoit `documentId` (propriété `path` de Monaco) ; chaque nouveau document ou fichier ouvert crée un nouveau texte, donc un historique Ctrl+Z vierge.
 

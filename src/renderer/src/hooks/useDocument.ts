@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { displayName, documentTitle, isDirty } from '../../../shared/document'
-import type { FileSaveResult } from '../../../shared/files'
+import type { FileSaveResult, UnsavedChoice } from '../../../shared/files'
 
 const STARTER_CODE = 'print("Bonjour PyLand")\n'
 
@@ -30,6 +30,10 @@ export interface DocumentApi {
   startFromText: (content: string) => Promise<number | null>
   saveFile: () => Promise<void>
   saveFileAs: () => Promise<void>
+  /** Nom à afficher dans « Enregistrer les modifications ? » tant que la question est posée, sinon null. */
+  unsavedName: string | null
+  /** Réponse de l'élève à « Enregistrer les modifications ? ». */
+  answerUnsaved: (choice: UnsavedChoice) => void
   /** Vrai pendant qu'une boîte de dialogue ou une lecture/écriture est en cours. */
   busy: boolean
   /** Dernier message d'erreur (ouverture ou enregistrement), à afficher à l'élève. */
@@ -90,15 +94,42 @@ export function useDocument(): DocumentApi {
     return false
   }, [])
 
+  // « Enregistrer les modifications ? » : la question s'affiche dans l'interface (UnsavedDialog) ;
+  // l'action en cours attend la réponse.
+  const [unsavedName, setUnsavedName] = useState<string | null>(null)
+  const unsavedResolver = useRef<((choice: UnsavedChoice) => void) | null>(null)
+  const askUnsaved = useCallback(
+    (fileName: string): Promise<UnsavedChoice> =>
+      new Promise((resolve) => {
+        unsavedResolver.current = resolve
+        setUnsavedName(fileName)
+      }),
+    []
+  )
+  const answerUnsaved = useCallback((choice: UnsavedChoice): void => {
+    const resolve = unsavedResolver.current
+    unsavedResolver.current = null
+    setUnsavedName(null)
+    resolve?.(choice)
+  }, [])
+  // Si la question est encore posée quand l'interface disparaît, l'action est annulée.
+  useEffect(
+    () => () => {
+      unsavedResolver.current?.('annuler')
+      unsavedResolver.current = null
+    },
+    []
+  )
+
   /** Si des modifications risquent d'être perdues, demande quoi faire. Renvoie false pour annuler l'action. */
   const ensureSaved = useCallback(async (): Promise<boolean> => {
     const current = latest.current
     if (!isDirty(current.code, current.savedCode)) return true
-    const choice = await window.api.confirmUnsaved(displayName(current.name))
+    const choice = await askUnsaved(displayName(current.name))
     if (choice === 'annuler') return false
     if (choice === 'ne-pas-enregistrer') return true
     return write(window.api.saveFile)
-  }, [write])
+  }, [write, askUnsaved])
 
   const markSaved = useCallback((savedContent: string, fileName: string) => {
     setSavedCode(savedContent)
@@ -214,6 +245,8 @@ export function useDocument(): DocumentApi {
     startFromText,
     saveFile,
     saveFileAs,
+    unsavedName,
+    answerUnsaved,
     busy,
     error,
     clearError

@@ -7,7 +7,7 @@ import {
   type FileSaveResult
 } from '../../shared/files'
 
-/** Boîtes de dialogue du système. Injectées pour pouvoir tester le service sans Electron. */
+/** Boîtes « Ouvrir » et « Enregistrer ». Injectées pour pouvoir tester le service sans Electron. */
 export interface FileDialogs {
   /** Renvoie le chemin choisi, ou null si l'élève annule. */
   chooseFileToOpen: (defaultDir: string) => Promise<string | null>
