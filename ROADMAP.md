@@ -131,7 +131,12 @@ Plan validé le 19 décembre 2026. Choix : `lecons/` à la racine du dépôt (co
   - Contenu **provisoire** pour pouvoir tester : `lecons/01-premiers-pas/` (2 leçons, `tests.py` en brouillon). 4D les remplace par la vraie leçon d'essai
   - Nouveaux tests : 6 (affichage du Markdown dont HTML, script, liens `javascript:`, images ; durées ; résumé des problèmes) + 2 (le dossier `lecons/` du dépôt est valide) ; 194 au total
   - À valider à la main : voir la liste de test donnée avec la sous-étape
-- ⬜ **4C** Deux modes **Apprendre** / **Créer** (panneau de leçon ouvert ou non)
+- ✅ **4C** Deux modes **Apprendre** / **Créer** (à valider à la main)
+  - Sélecteur à deux boutons dans l'en-tête, à droite du nom « PyLand ». Apprendre (mode au démarrage) : panneau de leçon visible. Créer : panneau masqué, l'éditeur et la console prennent toute la largeur (Monaco se redimensionne seul)
+  - Changer de mode ne touche ni au document, ni au code, ni à la leçon en cours : le panneau est seulement masqué (il reste monté), donc en revenant en Apprendre on retrouve la même vue (même leçon, même position dans la liste)
+  - Logique dans `src/shared/mode.ts` (`AppMode`, `DEFAULT_MODE`, `showsLessonPanel`) ; composant `ModeSwitch`. Le mode n'est pas mémorisé d'un lancement à l'autre (prévu avec l'étape 7C)
+  - 3 nouveaux tests ; 197 au total
+  - À valider à la main : démarrage en Apprendre ; passer en Créer masque le panneau et élargit l'éditeur ; revenir en Apprendre retrouve la leçon ouverte et le code tapé ; Exécuter, F5 et les raccourcis de fichiers fonctionnent dans les deux modes
 - ⬜ **4D** Une leçon d'essai complète pour valider le format de bout en bout
 
 ### ⬜ Étape 5 : bouton Vérifier et correction avec pytest
@@ -223,4 +228,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 4 : plan validé, 4A faite et committée, 4B faite (panneau de leçon, à valider par Patrick). Prochaine sous-étape : 4C (modes Apprendre / Créer).
+Étapes 1 à 3 terminées. Étape 4 : plan validé, 4A faite et committée, 4B faite et committée, 4C faite (modes Apprendre / Créer, à valider par Patrick). Prochaine sous-étape : 4D (leçon d'essai complète).

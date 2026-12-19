@@ -4,7 +4,14 @@ import type { LessonsApi } from '../hooks/useLessons'
 import LessonMarkdown from './LessonMarkdown'
 
 /** Panneau de gauche : liste des chapitres et leçons, ou texte de la leçon en cours. */
-function LessonPanel({ lessons }: { lessons: LessonsApi }): React.JSX.Element {
+function LessonPanel({
+  lessons,
+  visible
+}: {
+  lessons: LessonsApi
+  /** Faux en mode Créer : le panneau est masqué mais reste monté (la vue en cours est conservée). */
+  visible: boolean
+}): React.JSX.Element {
   const { catalog, current, error, opening, refresh, open } = lessons
   // La liste est visible tant qu'aucune leçon n'est ouverte, ou quand l'élève revient dessus.
   const [listOpen, setListOpen] = useState(true)
@@ -19,7 +26,10 @@ function LessonPanel({ lessons }: { lessons: LessonsApi }): React.JSX.Element {
   }
 
   return (
-    <aside className="lesson-panel" aria-label="Leçons">
+    <aside
+      className={visible ? 'lesson-panel' : 'lesson-panel lesson-panel-hidden'}
+      aria-label="Leçons"
+    >
       {showList ? (
         <>
           <div className="lesson-panel-header">

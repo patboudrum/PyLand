@@ -502,3 +502,35 @@ body {
   margin-bottom: 4px;
   color: #ccc;
 }
+
+/* Sélecteur de mode Apprendre / Créer. */
+.mode-switch {
+  display: flex;
+  background: #1e1e1e;
+  border: 1px solid #3c3c3c;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.mode-button {
+  padding: 3px 14px;
+  font-size: 13px;
+  color: #aaa;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.mode-button:hover:not(.mode-button-active) {
+  background: #2d2d2d;
+}
+
+.mode-button-active {
+  color: #fff;
+  background: #0e639c;
+  cursor: default;
+}
+
+.lesson-panel-hidden {
+  display: none;
+}

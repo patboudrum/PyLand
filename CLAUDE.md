@@ -140,6 +140,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Formats : `chapitre.yaml` (`titre`, `description`) ; `indices.md` (sections `# Indice 1` à `# Indice 3`) ; `meta.yaml` comme dans le cahier des charges (`titre` et `criteres` obligatoires). Chaque `test:` d'un critère doit être une fonction de `tests.py`. Noms de dossiers : `01-nom` (minuscules sans accent).
 - Une leçon mal formée est écartée et signalée dans `problems`, sans gêner les autres.
 - Interface : hook `useLessons` (liste, leçon en cours, ouverture) + `LessonPanel` (liste ou texte) + `LessonMarkdown` (`react-markdown` : HTML brut ignoré, liens non cliquables, images ignorées). Ouvrir une leçon = `useDocument().startFromText(depart.py)` (nouveau document sans fichier, « Enregistrer ? » si modifié). Le titre affiché vient de `meta.yaml` : `lecon.md` ne commence pas par un titre `#`.
+- Modes : `src/shared/mode.ts` + `ModeSwitch` (état dans `App`, Apprendre au démarrage). En Créer, `LessonPanel` est masqué (`visible={false}`) mais reste monté pour garder sa vue ; le document n'est jamais touché par un changement de mode.
 
 ## Exécution du code de l'élève
 

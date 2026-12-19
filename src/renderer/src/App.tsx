@@ -1,8 +1,10 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import CodeEditor from './components/CodeEditor'
 import LessonPanel from './components/LessonPanel'
+import ModeSwitch from './components/ModeSwitch'
 import Console from './components/Console'
 import { displayName } from '../../shared/document'
+import { DEFAULT_MODE, showsLessonPanel, type AppMode } from '../../shared/mode'
 import { PythonBadge, PythonInstallGuide } from './components/PythonStatus'
 import { usePythonDetection } from './hooks/usePythonDetection'
 import { useDocument } from './hooks/useDocument'
@@ -12,6 +14,7 @@ import { useRun } from './hooks/useRun'
 function App(): React.JSX.Element {
   const doc = useDocument()
   const lessons = useLessons(doc.startFromText)
+  const [mode, setMode] = useState<AppMode>(DEFAULT_MODE)
   const { state, recheck } = usePythonDetection()
   const { state: runState, run, stop, sendInput, clear } = useRun()
 
@@ -48,6 +51,7 @@ function App(): React.JSX.Element {
       <header className="app-header">
         <div className="app-title">
           <span>PyLand</span>
+          <ModeSwitch mode={mode} onChange={setMode} />
           <span
             className="doc-name"
             title={doc.dirty ? 'Modifications non enregistrées' : undefined}
@@ -94,7 +98,7 @@ function App(): React.JSX.Element {
         </div>
       )}
       <div className="app-body">
-        <LessonPanel lessons={lessons} />
+        <LessonPanel lessons={lessons} visible={showsLessonPanel(mode)} />
         <div className="app-main">
           <div className="app-editor">
             <CodeEditor value={doc.code} onChange={doc.setCode} documentId={doc.documentId} />
