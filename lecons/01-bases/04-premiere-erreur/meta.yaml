@@ -1,0 +1,11 @@
+titre: Ma première erreur
+duree_minutes: 5
+criteres:
+  - texte: Le programme s'exécute sans erreur
+    test: test_sans_erreur
+  - texte: Le programme affiche « Bonjour » puis « Au revoir »
+    test: test_affichage
+debloque: []
+# Un guillemet oublié est l'erreur de départ de cette leçon : on renvoie à la première leçon.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print

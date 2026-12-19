@@ -1,0 +1,13 @@
+titre: Les commentaires
+duree_minutes: 5
+criteres:
+  - texte: Le programme contient un commentaire qui l'explique
+    test: test_commentaire_explicatif
+  - texte: La ligne « Message secret » est désactivée, mais toujours dans le programme
+    test: test_ligne_desactivee
+  - texte: Le programme affiche « Bonjour » puis « Au revoir »
+    test: test_affichage
+debloque: []
+# Si l'élève oublie un guillemet ou une parenthèse, on le renvoie à la première leçon.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
