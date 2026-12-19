@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 2 sur 8 (2A à 2D faites, à valider à la main) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 3 sur 8 (3A faite, à valider à la main) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -60,9 +60,17 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 **Fin d'étape** : un élève peut écrire `name = input()` + `print(...)`, lancer, répondre, arrêter une boucle infinie, et ouvrir une fenêtre Tkinter.
 
-### ⬜ Étape 3 : ouverture et enregistrement de fichiers
+### 🔄 Étape 3 : ouverture et enregistrement de fichiers
 
-- ⬜ **3A** Ouvrir un fichier `.py` et enregistrer (boîtes de dialogue système, lecture/écriture côté processus principal)
+Plan validé : un seul document à la fois (pas d'onglets) ; Exécuter sur un fichier nommé l'enregistre automatiquement avant de le lancer (3C) ; boîtes de dialogue ouvertes dans `Documents\PyLand` (créé au besoin).
+
+- ✅ **3A** Ouvrir un fichier `.py` et enregistrer
+  - Le renderer ne fournit jamais de chemin : le processus principal ouvre les boîtes de dialogue et retient le fichier courant (`src/main/files/fileService.ts`, indépendant d'Electron, dialogues injectables). Canaux IPC `file:open` et `file:save`, `window.api.openFile()` / `saveFile(code)`
+  - Enregistrer demande l'emplacement la première fois (`.py` ajouté si absent), puis réécrit au même endroit sans redemander
+  - UTF-8 : BOM retiré à la lecture, écriture sans BOM ; fichier non UTF-8 ou de plus de 1 Mo refusé avec un message clair ; erreurs système (fichier disparu, droits, disque plein, fichier occupé) traduites en français
+  - Interface : boutons Ouvrir / Enregistrer dans l'en-tête, raccourcis Ctrl+O / Ctrl+S, bandeau rouge pour les erreurs, un seul dialogue à la fois (hook `useFiles`)
+  - 16 nouveaux tests (vrais fichiers dans un dossier temporaire, dialogues simulés) ; 73 au total
+  - Interface à valider à la main : boîtes de dialogue, Ctrl+O / Ctrl+S, ouvrir un fichier accentué, enregistrer deux fois de suite (une seule boîte de dialogue), annuler. Le nom du fichier n'est pas encore affiché : c'est 3B
 - ⬜ **3B** Nouveau fichier, Enregistrer sous, nom du fichier affiché, indicateur « modifié », confirmation avant de fermer avec des changements non enregistrés
 - ⬜ **3C** Exécuter le fichier enregistré à sa vraie place (les chemins relatifs et les `import` entre fichiers fonctionnent)
 - ⬜ **3D** Autocomplétion avec Pyright (décidé : ici, une fois les fichiers gérés). Pyright tourne sous Node.js : il faudra l'embarquer avec l'application et le brancher à Monaco
@@ -163,4 +171,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étape 1 terminée (1A, 1B, 1C), étape 2 terminée (2A à 2D). Prochaine étape : 3 (ouverture et enregistrement de fichiers), à commencer après validation de 2D par Patrick.
+Étape 1 terminée (1A, 1B, 1C), étape 2 terminée (2A à 2D), 3A terminée (ouvrir et enregistrer). Prochaine sous-étape : 3B (nouveau fichier, Enregistrer sous, nom affiché, indicateur « modifié », confirmation avant de fermer), après validation de 3A par Patrick.

@@ -115,6 +115,11 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - `src/main/python/detector.ts` : essaie `py -3`, `python`, `python3` (Windows) ou `python3`, `python` (autres) ; version minimale 3.13 (`src/shared/python.ts`) ; vérifie aussi `import tkinter` (avertissement seulement).
 - Résultat : `ok` / `trop-ancien` / `absent`, exposé à l'interface par IPC (`python:detect`) via `window.api.detectPython()`.
 
+## Fichiers
+
+- `src/main/files/fileService.ts` : ouvre et enregistre des `.py` (UTF-8, 1 Mo maximum), mémorise le fichier courant. Indépendant d'Electron (dialogues injectés), testé avec de vrais fichiers. `src/main/files/ipc.ts` : canaux `file:open`, `file:save`, dossier de départ des dialogues `Documents\PyLand`.
+- Sécurité : le renderer ne passe jamais de chemin ; seul le processus principal sait quel fichier est ouvert. Côté interface : `window.api.openFile / saveFile`, hook `useFiles` (Ctrl+O, Ctrl+S).
+
 ## Exécution du code de l'élève
 
 - `src/main/python/runner.ts` : écrit le code dans un dossier temporaire, lance `python -u` sur l'exécutable détecté (pas le lanceur `py`), renvoie la sortie en direct, supprime le dossier à la fin. Indépendant d'Electron, testé avec un vrai Python.

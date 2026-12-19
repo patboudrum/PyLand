@@ -127,6 +127,52 @@ body {
   background: #b33a3a;
 }
 
+.app-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-button {
+  padding: 4px 12px;
+  font-size: 13px;
+  color: #ddd;
+  background: #3a3a3a;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.file-button:hover:not(:disabled) {
+  background: #4a4a4a;
+}
+
+.file-button:disabled {
+  color: #888;
+  cursor: default;
+}
+
+.file-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 16px;
+  font-size: 13px;
+  color: #f19a9a;
+  background: #4a2323;
+  border-bottom: 1px solid #5c2d2d;
+}
+
+.file-error button {
+  color: inherit;
+  background: none;
+  border: none;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
 .console {
   height: 200px;
   display: flex;

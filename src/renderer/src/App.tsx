@@ -1,14 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import CodeEditor from './components/CodeEditor'
 import Console from './components/Console'
 import { PythonBadge, PythonInstallGuide } from './components/PythonStatus'
 import { usePythonDetection } from './hooks/usePythonDetection'
+import { useFiles } from './hooks/useFiles'
 import { useRun } from './hooks/useRun'
 
 const CODE_DE_DEPART = 'print("Bonjour PyLand")\n'
 
 function App(): React.JSX.Element {
   const [code, setCode] = useState(CODE_DE_DEPART)
+  const codeRef = useRef(code)
+  useEffect(() => {
+    codeRef.current = code
+  }, [code])
+  const getCode = useCallback(() => codeRef.current, [])
+  const files = useFiles(getCode, setCode)
   const { state, recheck } = usePythonDetection()
   const { state: runState, run, stop, sendInput, clear } = useRun()
 
@@ -38,16 +45,42 @@ function App(): React.JSX.Element {
     <div className="app">
       <header className="app-header">
         <span>PyLand</span>
-        <button
-          type="button"
-          className={runState.running ? 'run-button run-button-stop' : 'run-button'}
-          disabled={!runState.running && !canRun}
-          onClick={toggleRun}
-        >
-          {runState.running ? '■ Arrêter' : '▶ Exécuter'}
-        </button>
+        <div className="app-actions">
+          <button
+            type="button"
+            className="file-button"
+            disabled={files.busy}
+            onClick={files.openFile}
+          >
+            Ouvrir
+          </button>
+          <button
+            type="button"
+            className="file-button"
+            disabled={files.busy}
+            onClick={files.saveFile}
+          >
+            Enregistrer
+          </button>
+          <button
+            type="button"
+            className={runState.running ? 'run-button run-button-stop' : 'run-button'}
+            disabled={!runState.running && !canRun}
+            onClick={toggleRun}
+          >
+            {runState.running ? '■ Arrêter' : '▶ Exécuter'}
+          </button>
+        </div>
         <PythonBadge state={state} />
       </header>
+      {files.error && (
+        <div className="file-error" role="alert">
+          <span>{files.error}</span>
+          <button type="button" onClick={files.clearError} aria-label="Fermer le message">
+            ×
+          </button>
+        </div>
+      )}
       <div className="app-editor">
         <CodeEditor value={code} onChange={setCode} />
       </div>

@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { FileOpenResult, FileSaveResult } from '../shared/files'
 import type { PythonDetection } from '../shared/python'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../shared/run'
 
@@ -21,6 +22,10 @@ const api = {
   sendInput: (text: string): Promise<boolean> => ipcRenderer.invoke('python:input', text),
   /** Arrête le programme en cours (et ses sous-processus). */
   stopCode: (): Promise<void> => ipcRenderer.invoke('python:stop'),
+  /** Ouvre un fichier choisi par l'élève (boîte de dialogue du système). */
+  openFile: (): Promise<FileOpenResult> => ipcRenderer.invoke('file:open'),
+  /** Enregistre le code dans le fichier courant (demande un emplacement s'il n'y en a pas). */
+  saveFile: (content: string): Promise<FileSaveResult> => ipcRenderer.invoke('file:save', content),
   onRunOutput: (callback: (event: RunOutputEvent) => void) =>
     subscribe<RunOutputEvent>('python:output', callback),
   onRunExit: (callback: (event: RunExitEvent) => void) =>
