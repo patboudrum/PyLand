@@ -151,6 +151,12 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - `wheels/` (non versionné) : `npm run fetch:wheels` (version de pytest fixée dans `scripts/fetch-wheels.mjs`). En dev : `wheels/` à la racine ; installée : `resources/wheels` (`extraResources`).
 - Canal `pytest:ensure` / `window.api.ensurePytestEnv()` (le chemin du Python de l'environnement ne quitte pas le processus principal) ; `PythonIpc.ensurePytestEnv()` pour les autres modules du processus principal. Types et messages d'échec : `src/shared/pytestEnv.ts`.
 
+## Vérification des leçons (Vérifier)
+
+- `src/main/lessons/verifier.ts` (indépendant d'Electron) : `startVerification` lance `python -m pytest -p pyland_plugin tests.py` avec le Python de l'environnement de pytest, dans un dossier temporaire supprimé à la fin ; limite globale de 30 s (arbre de processus arrêté), annulable. `verifyService.ts` enchaîne lecture des tests → environnement → vérification, une seule à la fois. Canaux `lessons:verify` / `lessons:verify-cancel`. Types : `src/shared/verify.ts`.
+- Plugin `src/main/lessons/plugin/pyland_plugin.py` (importé avec `?raw`, type dans `src/main/raw.d.ts`). Fixtures pour `tests.py` : `code` (texte du code de l'élève), `run(entrees=None, delai=None)` (exécute le programme de l'élève dans un sous-processus à part, 5 s par défaut ; renvoie sa sortie avec `.erreurs`, `.code_retour`, `.ok` ; `entrees` alimente `input()`), `output` (= `run()`). Une exécution identique n'est faite qu'une fois. Les résultats sont écrits au fur et à mesure dans `results.jsonl` (`parseResults`), jamais lus dans l'affichage de pytest.
+- Dans `tests.py`, mettre un message pour l'élève dans les `assert` (`assert x == 2, "Il faut afficher 2."`). `LessonReader.getVerification(id)` donne `tests.py` et les critères : réservé au processus principal.
+
 ## Exécution du code de l'élève
 
 - `src/main/python/runner.ts` : lance `python -u` sur l'exécutable détecté (pas le lanceur `py`) et renvoie la sortie en direct. Deux modes : `{ code, baseDir }` (code écrit dans un dossier temporaire, supprimé à la fin) ou `{ filePath }` (fichier de l'élève lancé à sa place, dossier courant = son dossier, jamais modifié ni supprimé). `PYTHONDONTWRITEBYTECODE=1` évite les `__pycache__`.

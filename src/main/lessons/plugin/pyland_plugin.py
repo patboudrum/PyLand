@@ -1,0 +1,224 @@
+"""Plugin pytest de PyLand : donne aux tests d'une leçon accès au code de l'élève.
+
+Fixtures fournies aux fonctions de test :
+
+- ``code``   : le texte du code de l'élève (pour vérifier qu'il utilise ``for``, ``if``...).
+- ``run(entrees=None, delai=None)`` : exécute le code de l'élève dans un processus à part et
+  renvoie ce qu'il a affiché. ``entrees`` est la liste des réponses données à ``input()``.
+  ``delai`` : secondes avant d'abandonner (5 par défaut). Le texte renvoyé a aussi les
+  attributs ``.erreurs`` (ce que Python a affiché en cas de plantage), ``.code_retour`` et ``.ok``.
+- ``output`` : raccourci pour ``run()`` (le programme est lancé sans réponse à ``input()``).
+
+Une même exécution (mêmes ``entrees`` et ``delai``) n'est faite qu'une fois, même si plusieurs
+tests la demandent. Un programme qui ne s'arrête pas fait échouer les tests qui en ont besoin,
+avec un message clair, sans jamais bloquer pytest.
+
+Chaque résultat de test est écrit dans le fichier ``PYLAND_RESULTS_FILE`` (une ligne JSON par
+résultat), au fur et à mesure : si pytest est arrêté en route, ce qui avait fini reste lisible.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import threading
+
+import pytest
+
+MAX_OUTPUT_BYTES = 1_000_000  # au-delà, la suite de la sortie est jetée (boucle d'affichage infinie)
+DEFAULT_RUN_TIMEOUT = 5.0
+CREATE_NO_WINDOW = 0x08000000  # Windows : pas de fenêtre noire pour le programme de l'élève
+
+
+class Sortie(str):
+    """Ce que le programme de l'élève a affiché, plus quelques détails."""
+
+    erreurs: str = ""
+    code_retour: int = 0
+
+    @property
+    def ok(self):
+        """Vrai si le programme s'est terminé sans erreur."""
+        return self.code_retour == 0
+
+
+class _TooLong:
+    def __init__(self, seconds):
+        self.seconds = seconds
+
+
+_executions = {}
+
+
+def _student_file():
+    return os.environ["PYLAND_STUDENT_FILE"]
+
+
+def _default_timeout():
+    try:
+        return float(os.environ.get("PYLAND_RUN_TIMEOUT", DEFAULT_RUN_TIMEOUT))
+    except ValueError:
+        return DEFAULT_RUN_TIMEOUT
+
+
+def _kill_tree(process):
+    """Arrête le programme de l'élève et tout ce qu'il a lancé."""
+    try:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                capture_output=True,
+                creationflags=CREATE_NO_WINDOW,
+            )
+        else:
+            import signal
+
+            os.killpg(process.pid, signal.SIGKILL)
+    except Exception:
+        pass
+    try:
+        process.kill()
+    except Exception:
+        pass
+
+
+def _pump(stream, chunks):
+    """Lit un flux jusqu'à sa fin en gardant au plus MAX_OUTPUT_BYTES."""
+    kept = 0
+    try:
+        while True:
+            data = stream.read1(65536)
+            if not data:
+                break
+            if kept < MAX_OUTPUT_BYTES:
+                chunks.append(data[: MAX_OUTPUT_BYTES - kept])
+                kept += len(data)
+    except (OSError, ValueError):
+        pass
+
+
+def _text(chunks):
+    return b"".join(chunks).decode("utf-8", errors="replace").replace("\r\n", "\n")
+
+
+def _execute(entrees, delai):
+    seconds = _default_timeout() if delai is None else delai
+    student = _student_file()
+    env = dict(os.environ)
+    env.update(PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1")
+    options = {}
+    if os.name == "nt":
+        options["creationflags"] = CREATE_NO_WINDOW
+    else:
+        options["start_new_session"] = True  # son propre groupe : on peut l'arrêter d'un coup
+
+    process = subprocess.Popen(
+        [sys.executable, "-u", student],
+        cwd=os.path.dirname(student),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=env,
+        **options,
+    )
+    out_chunks, err_chunks = [], []
+    readers = [
+        threading.Thread(target=_pump, args=(process.stdout, out_chunks), daemon=True),
+        threading.Thread(target=_pump, args=(process.stderr, err_chunks), daemon=True),
+    ]
+    for reader in readers:
+        reader.start()
+
+    # Les réponses à input() : une par ligne, puis l'entrée est fermée (input() de trop = EOFError).
+    answers = "" if not entrees else "\n".join(str(e) for e in entrees) + "\n"
+    try:
+        process.stdin.write(answers.encode("utf-8"))
+        process.stdin.close()
+    except OSError:
+        pass  # le programme s'est déjà terminé
+
+    try:
+        process.wait(timeout=seconds)
+    except subprocess.TimeoutExpired:
+        _kill_tree(process)
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        return _TooLong(seconds)
+
+    for reader in readers:
+        reader.join(timeout=2)
+    result = Sortie(_text(out_chunks))
+    result.erreurs = _text(err_chunks)
+    result.code_retour = process.returncode
+    return result
+
+
+@pytest.fixture(scope="session")
+def code():
+    with open(_student_file(), encoding="utf-8") as f:
+        return f.read()
+
+
+@pytest.fixture
+def run():
+    def _run(entrees=None, delai=None):
+        key = (tuple(entrees) if entrees is not None else None, delai)
+        if key not in _executions:
+            _executions[key] = _execute(entrees, delai)
+        outcome = _executions[key]
+        if isinstance(outcome, _TooLong):
+            seconds = int(outcome.seconds) if outcome.seconds == int(outcome.seconds) else outcome.seconds
+            pytest.fail(
+                f"Ton programme ne s'est pas arrêté après {seconds} secondes. "
+                "Y a-t-il une boucle qui ne se termine jamais ?",
+                pytrace=False,
+            )
+        return outcome
+
+    return _run
+
+
+@pytest.fixture
+def output(run):
+    return run()
+
+
+# --- Écriture des résultats -------------------------------------------------------------------
+
+
+def _emit(record):
+    with open(os.environ["PYLAND_RESULTS_FILE"], "a", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def _message(report):
+    """Raison de l'échec : le message de l'assertion ou de ``pytest.fail``, sans l'habillage."""
+    longrepr = report.longrepr
+    crash = getattr(longrepr, "reprcrash", None)
+    text = crash.message if crash is not None else str(longrepr)
+    if text.startswith("Failed: "):
+        text = text[len("Failed: ") :]
+    return text.strip()[:1000]
+
+
+def pytest_runtest_logreport(report):
+    name = report.nodeid.split("::")[-1]
+    if report.when == "call":
+        outcome = "passed" if report.passed else "skipped" if report.skipped else "failed"
+    elif report.failed:
+        outcome = "error"  # échec avant le test lui-même (fixture, par exemple)
+    elif report.skipped:
+        outcome = "skipped"
+    else:
+        return
+    record = {"name": name, "outcome": outcome}
+    if outcome in ("failed", "error"):
+        record["message"] = _message(report)
+    _emit(record)
+
+
+def pytest_collectreport(report):
+    if report.failed:
+        _emit({"collect_error": _message(report)})

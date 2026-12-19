@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 4 sur 8 terminées (étape 5 en cours : 5A à valider par Patrick) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 4 sur 8 terminées (étape 5 en cours : 5B à valider par Patrick) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -158,7 +158,18 @@ Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront tr
   - 16 nouveaux tests + 1 (guide Linux) ; 213 au total. 12 tests simulés (messages, délais, refus de supprimer un dossier étranger, réessai, appels simultanés) et 4 avec un **vrai Python et un vrai pytest** (création et vrai test pytest réussi dans l'environnement, réutilisation en 0,3 s, réparation après désinstallation de pytest, recréation quand la version de Python change). Vérifié aussi dans l'application lancée en développement : 1er appel 10 s (`created: true`), 2e appel 0,3 s (`created: false`)
   - Note : ici `py -3` désigne Python 3.14, qui n'a pas pip chez lui ; la création de l'environnement fonctionne quand même, car `venv` fournit son propre pip
   - Non vérifié : coupure réelle d'internet pendant l'installation (`--no-index` l'interdit, mais je n'ai pas débranché le réseau), Linux et macOS, application empaquetée (wheels dans `resources/wheels`) : à voir avec `build:unpack` en fin d'étape
-- ⬜ **5B** Lancer `tests.py` sur le code de l'élève avec le Python de cet environnement, dans un processus séparé, avec limite de temps (boucle infinie = échec propre, pas de blocage)
+- ✅ **5B** Lancer `tests.py` sur le code de l'élève (à valider à la main)
+  - `src/main/lessons/verifier.ts` (indépendant d'Electron) : `startVerification({ pythonPath, testsSource, studentCode, baseDir })` crée un dossier temporaire (`tests.py`, plugin, `pytest.ini` vide pour que pytest ne remonte pas chercher une configuration, code de l'élève dans `work/main.py`), lance `python -m pytest` avec le Python de l'environnement de 5A, puis supprime le dossier dans tous les cas. Renvoie `{ cancel, result }`
+  - Plugin pytest de PyLand : `src/main/lessons/plugin/pyland_plugin.py`, un vrai fichier Python intégré au code compilé (`import ... ?raw`) et recopié dans le dossier temporaire. Fixtures : `code`, `run(entrees=None, delai=None)`, `output`. En plus du plan : le texte renvoyé par `run` / `output` porte les attributs `.erreurs` (affichage d'erreur de Python), `.code_retour` et `.ok`. Une même exécution n'est faite qu'une fois même si plusieurs tests la demandent (3 tests sur une boucle infinie = une seule attente)
+  - Le code de l'élève tourne dans **son propre sous-processus**, jamais dans pytest : délai de 5 s par exécution (arbre de processus arrêté), sortie gardée à 1 Mo au plus (un affichage sans fin ne remplit pas la mémoire), `input()` alimenté par la liste `entrees` puis entrée fermée (une saisie de trop donne `EOFError`), pas de fenêtre noire sous Windows
+  - Limite de temps **globale** de 30 s : au-delà, tout l'arbre de processus est arrêté (statut `delai`, avec les résultats déjà obtenus). Annulation possible à tout moment (`annule`), y compris pendant la préparation de l'environnement
+  - Les résultats sont écrits par le plugin au fur et à mesure (`results.jsonl`) et lus par `parseResults` : lecture indépendante de l'affichage de pytest. Statuts (`src/shared/verify.ts`) : `termine`, `delai`, `annule`, `erreur-de-lecon` (`tests.py` cassé : erreur de syntaxe, import impossible), `erreur` (pytest ne fonctionne pas, ou `tests.py` sans aucun test)
+  - `src/main/lessons/verifyService.ts` : enchaînement lecture des tests (`reader.getVerification`, nouvelle méthode réservée au processus principal) → environnement de 5A → vérification. Une seule vérification à la fois (`deja-en-cours`). Canaux `lessons:verify` (identifiant + code) et `lessons:verify-cancel` ; `window.api.verifyLesson(id, code)` / `cancelVerification()`. Le résultat est encore **brut** (test par test, messages tels que donnés par pytest) : le tri par critère et le nettoyage des messages viennent en 5C
+  - `tests.py` des deux leçons d'essai réécrits avec les fixtures et des messages pour l'élève (« Ton programme affiche « Salut » au lieu de « Bonjour » »)
+  - 26 nouveaux tests (239 au total), la plupart avec un **vrai Python et un vrai pytest** : solutions des leçons du dépôt réussies et codes de départ échoués, messages d'échec, `code`, accents, `input()`, erreur de syntaxe de l'élève, `tests.py` cassé ou vide, boucle infinie (une seule exécution, plus aucun processus ensuite), affichage sans fin, limite globale (test lent arrêté, processus disparu), annulation (en cours, avant le départ, pendant la préparation), dossier temporaire supprimé, refus d'un second Vérifier, identifiants en forme de chemin refusés. Vérifié aussi dans l'application compilée : bon code, mauvais code (message d'échec reçu), boucle infinie (5,9 s), leçon inconnue, deux appels simultanés (le second refusé) ; aucun processus Python ne reste
+  - Points laissés à 5C : un test qui échoue pendant la préparation de la fixture (`output`, par exemple boucle infinie) est signalé `error` et non `failed` : les deux comptent comme « critère non réussi » ; le message brut contient `AssertionError: ...` et le détail de la comparaison de pytest, à nettoyer avant l'affichage
+  - Non vérifié : Linux et macOS, application empaquetée (le plugin est intégré au code compilé, donc ne devrait rien demander de plus que `wheels`)
+  - À valider à la main : voir la liste de test donnée avec la sous-étape
 - ⬜ **5C** Lire les résultats test par test (quel critère est réussi ou échoué)
 - ⬜ **5D** Critères cochés au fur et à mesure dans le panneau de leçon, message quand tout est réussi
 - ⬜ **5E** Leçon validée : état conservé pour l'étape 7
@@ -247,4 +258,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 : plan validé, 5A faite (environnement virtuel avec pytest hors ligne, à valider par Patrick, pas encore committée). Prochaine sous-étape : 5B (lancer `tests.py` sur le code de l'élève).
+Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 : plan validé, 5A faite et committée, 5B faite (lancement de `tests.py` sur le code de l'élève, à valider par Patrick, pas encore committée). Prochaine sous-étape : 5C (lire les résultats critère par critère).

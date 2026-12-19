@@ -1,0 +1,545 @@
+import { existsSync } from 'fs'
+import { mkdtemp, readdir, readFile, rm } from 'fs/promises'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { detectPython } from '../python/detector'
+import { createPytestEnv } from '../python/pytestEnv'
+import type { PythonOk } from '../python/runner'
+import type { PytestEnvOutcome } from '../python/pytestEnv'
+import type { RawVerification } from '../../shared/verify'
+import { createLessonReader } from './lessonReader'
+import { parseResults, startVerification, type VerifyOptions } from './verifier'
+import { createLessonVerifier } from './verifyService'
+
+// Ces tests lancent un vrai Python et un vrai pytest (installé sans internet dans un environnement
+// jetable) : ils sont ignorés sans Python compatible ou sans les fichiers de `npm run fetch:wheels`.
+const wheelsDir = join(process.cwd(), 'wheels')
+const detection = await detectPython(process.platform)
+const python: PythonOk | null = detection.status === 'ok' ? detection : null
+const canRunReal = python !== null && existsSync(wheelsDir)
+const lessonsDir = join(process.cwd(), 'lecons')
+
+const T = 90_000
+
+describe('parseResults', () => {
+  it('lit un résultat par ligne et ignore les lignes illisibles', () => {
+    const text = [
+      '{"name": "test_a", "outcome": "passed"}',
+      'pas du json',
+      '{"name": "test_b", "outcome": "failed", "message": "Pas encore"}',
+      '{"name": "test_c", "outcome": "inconnu"}',
+      '{"name": 3, "outcome": "passed"}',
+      '',
+      '{"name": "test_d", "outcome": "skipped"}'
+    ].join('\n')
+    expect(parseResults(text)).toEqual({
+      tests: [
+        { name: 'test_a', outcome: 'passed' },
+        { name: 'test_b', outcome: 'failed', message: 'Pas encore' },
+        { name: 'test_d', outcome: 'skipped' }
+      ]
+    })
+  })
+
+  it('repère une erreur de collecte (tests.py cassé)', () => {
+    const parsed = parseResults('{"collect_error": "SyntaxError: invalid syntax"}\n')
+    expect(parsed.tests).toEqual([])
+    expect(parsed.collectError).toBe('SyntaxError: invalid syntax')
+  })
+
+  it('accepte un fichier vide', () => {
+    expect(parseResults('')).toEqual({ tests: [] })
+  })
+})
+
+describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
+  let base: string
+  let pythonPath: string
+  let env: PytestEnvOutcome
+
+  beforeAll(async () => {
+    base = await mkdtemp(join(tmpdir(), 'pyland-verify-test-'))
+    env = await createPytestEnv({
+      venvDir: join(base, 'pytest-env'),
+      wheelsDir
+    }).ensure(python as PythonOk)
+    if (!env.ok) throw new Error(`Environnement de pytest impossible : ${env.message}`)
+    pythonPath = env.python
+  }, 180_000)
+
+  afterAll(async () => {
+    await rm(base, { recursive: true, force: true })
+  })
+
+  const workDir = (): string => join(base, 'verifs')
+
+  function verify(
+    studentCode: string,
+    testsSource: string,
+    extra: Partial<VerifyOptions> = {}
+  ): Promise<RawVerification> {
+    return startVerification({
+      pythonPath,
+      testsSource,
+      studentCode,
+      baseDir: workDir(),
+      ...extra
+    }).result
+  }
+
+  const names = (result: RawVerification, outcome: string): string[] =>
+    'tests' in result ? result.tests.filter((t) => t.outcome === outcome).map((t) => t.name) : []
+
+  const isAlive = (pid: number): boolean => {
+    try {
+      process.kill(pid, 0)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  describe('leçons du dépôt', () => {
+    it(
+      'chaque solution réussit tous ses tests et chaque code de départ en échoue',
+      async () => {
+        const reader = createLessonReader(lessonsDir)
+        const catalog = await reader.list()
+        const ids = catalog.chapters.flatMap((c) => c.lessons.map((l) => l.id))
+        expect(ids.length).toBeGreaterThan(0)
+        for (const id of ids) {
+          const lesson = await reader.getVerification(id)
+          if (!lesson.ok) throw new Error(lesson.message)
+          const folder = join(lessonsDir, ...id.split('/'))
+          const solution = await readFile(join(folder, 'solution.py'), 'utf8')
+          const start = await readFile(join(folder, 'depart.py'), 'utf8')
+
+          const good = await verify(solution, lesson.testsSource)
+          expect(good.status, id).toBe('termine')
+          expect(names(good, 'passed').sort(), id).toEqual(
+            lesson.criteria.map((c) => c.test).sort()
+          )
+
+          const bad = await verify(start, lesson.testsSource)
+          expect(bad.status, id).toBe('termine')
+          expect(names(bad, 'failed').length, id).toBeGreaterThan(0)
+        }
+      },
+      T
+    )
+  })
+
+  describe('résultats', () => {
+    it(
+      'sépare les tests réussis et échoués, avec le message de l’auteur de la leçon',
+      async () => {
+        const tests = [
+          'def test_un(output):',
+          '    assert output.strip() == "1"',
+          'def test_deux(output):',
+          '    assert output.strip() == "2", "Il faut afficher 2."',
+          ''
+        ].join('\n')
+        const result = await verify('print(1)', tests)
+        expect(result.status).toBe('termine')
+        if (result.status !== 'termine') return
+        expect(result.tests).toEqual([
+          { name: 'test_un', outcome: 'passed' },
+          {
+            name: 'test_deux',
+            outcome: 'failed',
+            message: expect.stringContaining('Il faut afficher 2.')
+          }
+        ])
+      },
+      T
+    )
+
+    it(
+      'fournit `code` et gère accents et fins de ligne',
+      async () => {
+        const tests = [
+          'def test_code(code):',
+          '    assert "for " in code',
+          'def test_sortie(output):',
+          '    assert output == "é à ñ\\n1\\n2\\n"',
+          ''
+        ].join('\n')
+        const result = await verify('print("é à ñ")\nfor i in (1, 2):\n    print(i)\n', tests)
+        expect(names(result, 'passed')).toEqual(['test_code', 'test_sortie'])
+      },
+      T
+    )
+
+    it(
+      'alimente input() avec les réponses données à run()',
+      async () => {
+        const tests = [
+          'def test_prenom(run):',
+          '    assert run(["Zoé"]).strip() == "Salut Zoé"',
+          'def test_autre(run):',
+          '    assert run(["Léa"]).strip() == "Salut Léa"',
+          ''
+        ].join('\n')
+        const result = await verify('nom = input()\nprint("Salut", nom)\n', tests)
+        expect(names(result, 'passed')).toEqual(['test_prenom', 'test_autre'])
+      },
+      T
+    )
+
+    it(
+      'rend visibles l’erreur du programme (`erreurs`, `ok`) et une saisie de trop (EOFError)',
+      async () => {
+        const tests = [
+          'def test_plantage(output):',
+          '    assert not output.ok',
+          '    assert "EOFError" in output.erreurs',
+          'def test_syntaxe(run):',
+          '    assert run(["x"]).code_retour != 0',
+          ''
+        ].join('\n')
+        const result = await verify('x = input()\n', tests)
+        // Sans réponse, input() lève EOFError ; avec une réponse, ce programme réussit : le 2e test échoue.
+        expect(names(result, 'passed')).toEqual(['test_plantage'])
+        expect(names(result, 'failed')).toEqual(['test_syntaxe'])
+      },
+      T
+    )
+
+    it(
+      'une erreur de syntaxe de l’élève fait échouer les tests, sans casser la vérification',
+      async () => {
+        const tests = 'def test_x(output):\n    assert output.ok, output.erreurs\n'
+        const result = await verify('print("Bonjour\n', tests)
+        expect(result.status).toBe('termine')
+        if (result.status !== 'termine') return
+        expect(result.tests[0]).toMatchObject({ name: 'test_x', outcome: 'failed' })
+        expect(result.tests[0].message).toContain('SyntaxError')
+      },
+      T
+    )
+
+    it(
+      'un tests.py cassé est signalé comme problème de leçon',
+      async () => {
+        const result = await verify('print(1)', 'def test_x(:\n    pass\n')
+        expect(result.status).toBe('erreur-de-lecon')
+      },
+      T
+    )
+
+    it(
+      'un tests.py sans aucun test est un problème technique, pas une réussite',
+      async () => {
+        const result = await verify('print(1)', '# rien\n')
+        expect(result.status).toBe('erreur')
+      },
+      T
+    )
+  })
+
+  describe('robustesse face au code de l’élève', () => {
+    it(
+      'une boucle infinie échoue proprement, ne s’exécute qu’une fois et ne laisse aucun processus',
+      async () => {
+        const pidFile = join(base, 'pid.txt')
+        const countFile = join(base, 'count.txt')
+        const student = [
+          'import os',
+          `open(r"${pidFile}", "w").write(str(os.getpid()))`,
+          `open(r"${countFile}", "a").write("x")`,
+          'while True:',
+          '    pass',
+          ''
+        ].join('\n')
+        const tests = [
+          'def test_a(output):',
+          '    assert output',
+          'def test_b(output):',
+          '    assert output',
+          'def test_c(output):',
+          '    assert output',
+          ''
+        ].join('\n')
+        const started = Date.now()
+        const result = await verify(student, tests, { runTimeoutSeconds: 1 })
+        const elapsed = Date.now() - started
+
+        expect(result.status).toBe('termine')
+        if (result.status !== 'termine') return
+        expect(result.tests).toHaveLength(3)
+        for (const t of result.tests) {
+          expect(['failed', 'error']).toContain(t.outcome)
+          expect(t.message).toContain("ne s'est pas arrêté")
+        }
+        // Le programme n'a été lancé qu'une fois (une seule attente d'une seconde pour les 3 tests).
+        expect(await readFile(countFile, 'utf8')).toBe('x')
+        expect(elapsed).toBeLessThan(15_000)
+        // Et il n'en reste rien.
+        const pid = parseInt(await readFile(pidFile, 'utf8'), 10)
+        await new Promise((r) => setTimeout(r, 500))
+        expect(isAlive(pid)).toBe(false)
+      },
+      T
+    )
+
+    it(
+      'un affichage sans fin est coupé et ne fait pas exploser la mémoire',
+      async () => {
+        const result = await verify(
+          'while True:\n    print("x" * 200)\n',
+          'def test_a(output):\n    assert output\n',
+          { runTimeoutSeconds: 2 }
+        )
+        expect(result.status).toBe('termine')
+        expect(names(result, 'passed')).toEqual([])
+      },
+      T
+    )
+
+    it(
+      'la limite globale arrête tout et garde les résultats déjà obtenus',
+      async () => {
+        const pidFile = join(base, 'pid-global.txt')
+        const tests = [
+          'import os, time',
+          'def test_rapide():',
+          '    assert True',
+          'def test_lent():',
+          `    open(r"${pidFile}", "w").write(str(os.getpid()))`,
+          '    time.sleep(120)',
+          ''
+        ].join('\n')
+        const started = Date.now()
+        const result = await verify('print(1)', tests, { timeoutMs: 4000 })
+        expect(Date.now() - started).toBeLessThan(15_000)
+        expect(result.status).toBe('delai')
+        if (result.status !== 'delai') return
+        expect(result.tests).toEqual([{ name: 'test_rapide', outcome: 'passed' }])
+        const pid = parseInt(await readFile(pidFile, 'utf8'), 10)
+        await new Promise((r) => setTimeout(r, 500))
+        expect(isAlive(pid)).toBe(false)
+      },
+      T
+    )
+
+    it(
+      'peut être annulée en cours de route',
+      async () => {
+        const tests = 'import time\ndef test_lent():\n    time.sleep(120)\n'
+        const handle = startVerification({
+          pythonPath,
+          testsSource: tests,
+          studentCode: 'print(1)',
+          baseDir: workDir()
+        })
+        setTimeout(() => handle.cancel(), 1500)
+        const started = Date.now()
+        const result = await handle.result
+        expect(result.status).toBe('annule')
+        expect(Date.now() - started).toBeLessThan(15_000)
+      },
+      T
+    )
+
+    it(
+      'peut être annulée avant même le démarrage',
+      async () => {
+        const handle = startVerification({
+          pythonPath,
+          testsSource: 'def test_a():\n    pass\n',
+          studentCode: 'print(1)',
+          baseDir: workDir()
+        })
+        handle.cancel()
+        expect((await handle.result).status).toBe('annule')
+      },
+      T
+    )
+
+    it(
+      'supprime son dossier temporaire dans tous les cas',
+      async () => {
+        await verify('print(1)', 'def test_a():\n    pass\n')
+        await verify('print(1)', 'def test_x(:\n')
+        await verify('while True: pass', 'def test_a(output):\n    assert output\n', {
+          runTimeoutSeconds: 1
+        })
+        expect(await readdir(workDir())).toEqual([])
+      },
+      T
+    )
+
+    it(
+      'ne touche pas aux fichiers de l’élève : le code tourne dans un dossier jetable',
+      async () => {
+        const result = await verify(
+          'import os\nprint(os.path.basename(os.getcwd()))\n',
+          'def test_a(output):\n    assert output.strip() == "work"\n'
+        )
+        expect(names(result, 'passed')).toEqual(['test_a'])
+      },
+      T
+    )
+  })
+
+  describe('createLessonVerifier (enchaînement complet)', () => {
+    const reader = createLessonReader(lessonsDir)
+    const okEnv = (): Promise<PytestEnvOutcome> => Promise.resolve(env)
+
+    it(
+      'vérifie une vraie leçon par son identifiant',
+      async () => {
+        const verifier = createLessonVerifier({
+          reader,
+          ensurePytestEnv: okEnv,
+          baseDir: workDir()
+        })
+        const good = await verifier.verify('01-bases/01-premier-print', 'print("Bonjour")\n')
+        expect(good).toMatchObject({ ok: true, result: { status: 'termine' } })
+        const bad = await verifier.verify('01-bases/01-premier-print', 'print("Salut")\n')
+        expect(bad.ok && bad.result.status === 'termine' && bad.result.tests).toEqual([
+          { name: 'test_affiche_un_message', outcome: 'passed' },
+          {
+            name: 'test_affiche_bonjour',
+            outcome: 'failed',
+            message: expect.stringContaining('Salut')
+          }
+        ])
+      },
+      T
+    )
+
+    it(
+      'refuse un second Vérifier pendant le premier, puis accepte à nouveau',
+      async () => {
+        const verifier = createLessonVerifier({
+          reader,
+          ensurePytestEnv: okEnv,
+          baseDir: workDir()
+        })
+        const first = verifier.verify('01-bases/01-premier-print', 'print("Bonjour")')
+        const second = await verifier.verify('01-bases/01-premier-print', 'print("Bonjour")')
+        expect(second).toMatchObject({ ok: false, reason: 'deja-en-cours' })
+        expect((await first).ok).toBe(true)
+        expect((await verifier.verify('01-bases/01-premier-print', 'print(1)')).ok).toBe(true)
+      },
+      T
+    )
+
+    it(
+      'annuler pendant la préparation de l’environnement donne « annulé »',
+      async () => {
+        let release: () => void = () => undefined
+        const slowEnv = (): Promise<PytestEnvOutcome> =>
+          new Promise((resolve) => {
+            release = () => resolve(env)
+          })
+        const verifier = createLessonVerifier({
+          reader,
+          ensurePytestEnv: slowEnv,
+          baseDir: workDir()
+        })
+        const pending = verifier.verify('01-bases/01-premier-print', 'print("Bonjour")')
+        await new Promise((r) => setTimeout(r, 200))
+        verifier.cancel()
+        release()
+        expect(await pending).toEqual({ ok: true, result: { status: 'annule', tests: [] } })
+      },
+      T
+    )
+  })
+})
+
+// Ces cas n'ont besoin ni de Python ni de pytest.
+describe('createLessonVerifier (cas d’erreur simulés)', () => {
+  const reader = createLessonReader(lessonsDir)
+  const neverCalled = (): Promise<PytestEnvOutcome> => {
+    throw new Error('ne devrait pas être appelé')
+  }
+
+  it('signale une leçon inconnue sans préparer l’environnement', async () => {
+    const verifier = createLessonVerifier({
+      reader,
+      ensurePytestEnv: neverCalled,
+      baseDir: tmpdir()
+    })
+    expect(await verifier.verify('01-bases/nexiste-pas', 'print(1)')).toMatchObject({
+      ok: false,
+      reason: 'lecon'
+    })
+    // Un identifiant qui ressemble à un chemin n'est jamais suivi.
+    expect(await verifier.verify('../../etc/passwd', 'print(1)')).toMatchObject({
+      ok: false,
+      reason: 'lecon'
+    })
+  })
+
+  it('refuse un code invalide ou trop long', async () => {
+    const verifier = createLessonVerifier({
+      reader,
+      ensurePytestEnv: neverCalled,
+      baseDir: tmpdir()
+    })
+    expect(
+      await verifier.verify('01-bases/01-premier-print', 42 as unknown as string)
+    ).toMatchObject({ ok: false, reason: 'erreur' })
+    expect(await verifier.verify('01-bases/01-premier-print', 'x'.repeat(1_000_001))).toMatchObject(
+      { ok: false, reason: 'erreur' }
+    )
+  })
+
+  it('transmet l’échec de l’environnement avec son détail', async () => {
+    const verifier = createLessonVerifier({
+      reader,
+      ensurePytestEnv: async () => ({
+        ok: false,
+        reason: 'venv-indisponible',
+        message: 'Il manque python3-venv.',
+        detail: 'ensurepip is not available'
+      }),
+      baseDir: tmpdir()
+    })
+    expect(await verifier.verify('01-bases/01-premier-print', 'print(1)')).toEqual({
+      ok: false,
+      reason: 'environnement',
+      message: 'Il manque python3-venv.',
+      detail: 'ensurepip is not available'
+    })
+  })
+
+  it('distingue l’absence de Python', async () => {
+    const verifier = createLessonVerifier({
+      reader,
+      ensurePytestEnv: async () => ({
+        ok: false,
+        reason: 'python-absent',
+        message: 'Pas de Python.'
+      }),
+      baseDir: tmpdir()
+    })
+    expect(await verifier.verify('01-bases/01-premier-print', 'print(1)')).toMatchObject({
+      ok: false,
+      reason: 'python-absent'
+    })
+  })
+
+  it('libère le verrou après un échec (on peut réessayer)', async () => {
+    let fail = true
+    const verifier = createLessonVerifier({
+      reader,
+      ensurePytestEnv: async () =>
+        fail
+          ? { ok: false, reason: 'echec', message: 'Raté.' }
+          : { ok: false, reason: 'echec', message: 'Raté encore.' },
+      baseDir: tmpdir()
+    })
+    expect((await verifier.verify('01-bases/01-premier-print', 'print(1)')).ok).toBe(false)
+    fail = false
+    expect(await verifier.verify('01-bases/01-premier-print', 'print(1)')).toMatchObject({
+      reason: 'environnement',
+      message: 'Raté encore.'
+    })
+  })
+})

@@ -1,10 +1,10 @@
-# BROUILLON : la façon dont les tests reçoivent le code de l'élève sera fixée à l'étape 5B.
-# Ici, `output` est ce que le programme de l'élève a affiché.
+# `output` : ce que le programme de l'élève a affiché (fourni par PyLand).
 
 
 def test_affiche_un_message(output):
-    assert output.strip() != ""
+    assert output.strip() != "", "Ton programme n'affiche rien pour l'instant."
 
 
 def test_affiche_bonjour(output):
-    assert output.strip() == "Bonjour"
+    affiche = output.strip()
+    assert affiche == "Bonjour", f"Ton programme affiche « {affiche} » au lieu de « Bonjour »."

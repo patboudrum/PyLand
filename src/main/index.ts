@@ -55,7 +55,7 @@ app.whenReady().then(() => {
   const files = registerFilesIpc()
   const python = registerPythonIpc(files)
   const language = registerLanguageIpc(files, python)
-  registerLessonsIpc()
+  registerLessonsIpc(python)
 
   createWindow()
 

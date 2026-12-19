@@ -139,7 +139,7 @@ export async function startRun(options: StartRunOptions): Promise<RunHandle> {
  * Arrête un processus et tous ses descendants.
  * `child.kill()` ne suffit pas : sous Windows il laisse les sous-processus en vie.
  */
-function killProcessTree(pid: number | undefined): void {
+export function killProcessTree(pid: number | undefined): void {
   if (pid === undefined) return
   try {
     if (process.platform === 'win32') {

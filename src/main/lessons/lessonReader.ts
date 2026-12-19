@@ -24,6 +24,7 @@ import {
   parseHints,
   parseLessonMeta,
   parseYamlText,
+  type Criterion,
   type Parsed
 } from './lessonParsing'
 
@@ -32,7 +33,15 @@ export interface LessonReader {
   list(): Promise<LessonCatalog>
   /** Une leçon, par identifiant (« 03-boucles/02-boucle-for »). Jamais de chemin. */
   get(id: string): Promise<LessonGetResult>
+  /**
+   * De quoi vérifier une leçon : `tests.py` et les critères avec leur fonction de test.
+   * Réservé au processus principal : cela ne doit jamais partir vers l'interface.
+   */
+  getVerification(id: string): Promise<LessonVerificationResult>
 }
+
+export type LessonVerificationResult =
+  { ok: true; testsSource: string; criteria: Criterion[] } | { ok: false; message: string }
 
 /** Explique une erreur du système de fichiers à la personne qui écrit les leçons. */
 function describeReadError(error: unknown): string {
@@ -90,6 +99,9 @@ const BAD_FOLDER_NAME =
 interface LoadedLesson {
   content: LessonContent
   links: Record<string, string>
+  /** Pour la vérification (jamais envoyé à l'interface). */
+  testsSource: string
+  criteria: Criterion[]
 }
 
 interface Loaded {
@@ -223,7 +235,16 @@ export function createLessonReader(rootDir: string): LessonReader {
       }
 
       const broken = problems.slice(before).some((p) => p.level === 'erreur')
-      if (broken || !meta || text === null || startCode === null || solution === null) return null
+      if (
+        broken ||
+        !meta ||
+        text === null ||
+        startCode === null ||
+        solution === null ||
+        testsSource === null
+      ) {
+        return null
+      }
       return {
         content: {
           id,
@@ -237,9 +258,33 @@ export function createLessonReader(rootDir: string): LessonReader {
           hintCount,
           unlocks: meta.unlocks
         },
-        links: meta.linkedLessons
+        links: meta.linkedLessons,
+        testsSource,
+        criteria: meta.criteria
       }
     }
+  }
+
+  /** Cherche une leçon par identifiant. L'identifiant n'est jamais transformé en chemin : on le cherche parmi les leçons trouvées. */
+  async function find(
+    id: string
+  ): Promise<{ ok: true; lesson: LoadedLesson } | { ok: false; message: string }> {
+    if (typeof id !== 'string' || !LESSON_ID_PATTERN.test(id)) {
+      return { ok: false, message: 'Leçon introuvable.' }
+    }
+    const { chapters, problems } = await load()
+    for (const chapter of chapters) {
+      const found = chapter.lessons.find((l) => l.content.id === id)
+      if (found) return { ok: true, lesson: found }
+    }
+    const own = problems.filter((p) => p.level === 'erreur' && p.where.startsWith(`${id}/`))
+    if (own.length > 0) {
+      return {
+        ok: false,
+        message: `Cette leçon contient des erreurs : ${own.map((p) => p.message).join(' ')}`
+      }
+    }
+    return { ok: false, message: 'Leçon introuvable.' }
   }
 
   return {
@@ -249,23 +294,14 @@ export function createLessonReader(rootDir: string): LessonReader {
     },
 
     async get(id) {
-      // L'identifiant n'est jamais transformé en chemin : on le cherche parmi les leçons trouvées.
-      if (typeof id !== 'string' || !LESSON_ID_PATTERN.test(id)) {
-        return { ok: false, message: 'Leçon introuvable.' }
-      }
-      const { chapters, problems } = await load()
-      for (const chapter of chapters) {
-        const found = chapter.lessons.find((l) => l.content.id === id)
-        if (found) return { ok: true, lesson: found.content }
-      }
-      const own = problems.filter((p) => p.level === 'erreur' && p.where.startsWith(`${id}/`))
-      if (own.length > 0) {
-        return {
-          ok: false,
-          message: `Cette leçon contient des erreurs : ${own.map((p) => p.message).join(' ')}`
-        }
-      }
-      return { ok: false, message: 'Leçon introuvable.' }
+      const found = await find(id)
+      return found.ok ? { ok: true, lesson: found.lesson.content } : found
+    },
+
+    async getVerification(id) {
+      const found = await find(id)
+      if (!found.ok) return found
+      return { ok: true, testsSource: found.lesson.testsSource, criteria: found.lesson.criteria }
     }
   }
 }

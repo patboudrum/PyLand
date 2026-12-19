@@ -11,6 +11,7 @@ import type { LessonCatalog, LessonGetResult } from '../shared/lessons'
 import type { PythonDetection } from '../shared/python'
 import type { PytestEnvResult } from '../shared/pytestEnv'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../shared/run'
+import type { VerifyStartResult } from '../shared/verify'
 
 /** Écoute un canal du processus principal. Renvoie la fonction qui arrête l'écoute. */
 function subscribe<T>(channel: string, callback: (payload: T) => void): () => void {
@@ -67,6 +68,11 @@ const api = {
   listLessons: (): Promise<LessonCatalog> => ipcRenderer.invoke('lessons:list'),
   /** Une leçon (texte, code de départ, critères), par identifiant. */
   getLesson: (id: string): Promise<LessonGetResult> => ipcRenderer.invoke('lessons:get', id),
+  /** Vérifie le code avec les tests de la leçon (résultat brut de pytest ; le tri par critère vient en 5C). */
+  verifyLesson: (id: string, code: string): Promise<VerifyStartResult> =>
+    ipcRenderer.invoke('lessons:verify', id, code),
+  /** Annule la vérification en cours. */
+  cancelVerification: (): Promise<void> => ipcRenderer.invoke('lessons:verify-cancel'),
   onRunOutput: (callback: (event: RunOutputEvent) => void) =>
     subscribe<RunOutputEvent>('python:output', callback),
   onRunExit: (callback: (event: RunExitEvent) => void) =>

@@ -1,9 +1,11 @@
-# BROUILLON : la façon dont les tests reçoivent le code de l'élève sera fixée à l'étape 5B.
+# `output` : ce que le programme de l'élève a affiché (fourni par PyLand).
 
 
 def test_deux_lignes(output):
-    assert len(output.strip().splitlines()) == 2
+    lignes = output.strip().splitlines()
+    assert len(lignes) == 2, f"Ton programme affiche {len(lignes)} ligne(s) : il en faut 2."
 
 
 def test_contenu(output):
-    assert output.strip().splitlines() == ["Bonjour", "PyLand"]
+    lignes = output.strip().splitlines()
+    assert lignes == ["Bonjour", "PyLand"], "Les lignes doivent être « Bonjour » puis « PyLand »."
