@@ -1,0 +1,14 @@
+titre: Les listes
+duree_minutes: 12
+criteres:
+  - texte: Le kiwi est ajouté à la fin de la liste avec append
+    test: test_ajoute_kiwi
+  - texte: Le deuxième fruit (banane) est affiché avec son indice
+    test: test_deuxieme_fruit
+  - texte: Tous les fruits sont affichés avec une boucle for, puis leur nombre avec len
+    test: test_boucle_et_nombre
+debloque: []
+# Un `:` oublié, un guillemet ou un crochet manquant, un nom de variable mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  NameError: 02-variables/01-variables

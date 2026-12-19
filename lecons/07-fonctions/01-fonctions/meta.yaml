@@ -1,0 +1,14 @@
+titre: Les fonctions
+duree_minutes: 12
+criteres:
+  - texte: La fonction carre est définie avec un paramètre et un return
+    test: test_definit_carre
+  - texte: carre renvoie le bon résultat (5, 12, -3 et 0)
+    test: test_carre_renvoie
+  - texte: Le programme appelle carre pour afficher le carré de 8
+    test: test_affiche_carre_de_8
+debloque: []
+# Un `:` oublié, un nom mal écrit, une ligne mal décalée.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  NameError: 02-variables/01-variables

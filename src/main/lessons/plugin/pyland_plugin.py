@@ -3,13 +3,16 @@
 Fixtures fournies aux fonctions de test :
 
 - ``code``   : le texte du code de l'élève (pour vérifier qu'il utilise ``for``, ``if``...).
-- ``run(entrees=None, delai=None)`` : exécute le code de l'élève dans un processus à part et
-  renvoie ce qu'il a affiché. ``entrees`` est la liste des réponses données à ``input()``.
-  ``delai`` : secondes avant d'abandonner (5 par défaut). Le texte renvoyé a aussi les
-  attributs ``.erreurs`` (ce que Python a affiché en cas de plantage), ``.code_retour`` et ``.ok``.
+- ``run(entrees=None, delai=None, ajout=None)`` : exécute le code de l'élève dans un processus à
+  part et renvoie ce qu'il a affiché. ``entrees`` est la liste des réponses données à ``input()``.
+  ``delai`` : secondes avant d'abandonner (5 par défaut). ``ajout`` : lignes de Python ajoutées
+  à la fin du programme de l'élève et exécutées dans le même processus (par exemple
+  ``ajout="print(carre(5))"`` pour essayer une fonction que l'élève a écrite) ; l'élève ne voit
+  jamais cet ajout. Le texte renvoyé a aussi les attributs ``.erreurs`` (ce que Python a
+  affiché en cas de plantage), ``.code_retour`` et ``.ok``.
 - ``output`` : raccourci pour ``run()`` (le programme est lancé sans réponse à ``input()``).
 
-Une même exécution (mêmes ``entrees`` et ``delai``) n'est faite qu'une fois, même si plusieurs
+Une même exécution (mêmes ``entrees``, ``delai`` et ``ajout``) n'est faite qu'une fois, même si plusieurs
 tests la demandent. Un programme qui ne s'arrête pas fait échouer les tests qui en ont besoin,
 avec un message clair, sans jamais bloquer pytest.
 
@@ -101,9 +104,23 @@ def _text(chunks):
     return b"".join(chunks).decode("utf-8", errors="replace").replace("\r\n", "\n")
 
 
-def _execute(entrees, delai):
-    seconds = _default_timeout() if delai is None else delai
+def _program_file(ajout):
+    """Le fichier à lancer : celui de l'élève, ou une copie avec l'ajout du test à la fin."""
     student = _student_file()
+    if not ajout:
+        return student
+    with open(student, encoding="utf-8") as f:
+        text = f.read()
+    # Un retour à la ligne puis l'ajout à gauche : il termine un bloc resté ouvert (`def`, `if`...).
+    combined = os.path.join(os.path.dirname(student), f"_pyland_essai_{len(_executions)}.py")
+    with open(combined, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text + "\n" + ajout + "\n")
+    return combined
+
+
+def _execute(entrees, delai, ajout=None):
+    seconds = _default_timeout() if delai is None else delai
+    student = _program_file(ajout)
     env = dict(os.environ)
     env.update(PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1")
     options = {}
@@ -163,10 +180,10 @@ def code():
 
 @pytest.fixture
 def run():
-    def _run(entrees=None, delai=None):
-        key = (tuple(entrees) if entrees is not None else None, delai)
+    def _run(entrees=None, delai=None, ajout=None):
+        key = (tuple(entrees) if entrees is not None else None, delai, ajout)
         if key not in _executions:
-            _executions[key] = _execute(entrees, delai)
+            _executions[key] = _execute(entrees, delai, ajout)
         outcome = _executions[key]
         if isinstance(outcome, _TooLong):
             seconds = int(outcome.seconds) if outcome.seconds == int(outcome.seconds) else outcome.seconds

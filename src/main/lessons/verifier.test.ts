@@ -209,6 +209,89 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
     )
   })
 
+  describe('run(ajout=...) : essayer une fonction de l’élève', () => {
+    it(
+      'exécute l’ajout à la fin du programme, dans le même processus, après son affichage',
+      async () => {
+        // Le programme se termine par un bloc ouvert, sans retour à la ligne final.
+        const student = 'nom = input("Nom ? ")\nprint("debut")\ndef carre(n):\n    return n * n'
+        const tests = [
+          'def test_ajout(run):',
+          '    sortie = run(["Léa"], ajout="print(carre(5))")',
+          '    assert sortie.ok, sortie.erreurs',
+          '    assert sortie.strip().splitlines()[-1] == "25"',
+          '    assert "debut" in sortie',
+          'def test_ajout_plusieurs_lignes(run):',
+          '    assert run(["Léa"], ajout="x = carre(3)\\nprint(x + 1)").strip().endswith("10")',
+          'def test_code_sans_ajout(code, run):',
+          '    run(["Léa"], ajout="print(carre(5))")',
+          '    assert "carre(5)" not in code',
+          ''
+        ].join('\n')
+        const result = await verify(student, tests)
+        expect(names(result, 'passed')).toEqual([
+          'test_ajout',
+          'test_ajout_plusieurs_lignes',
+          'test_code_sans_ajout'
+        ])
+      },
+      T
+    )
+
+    it(
+      'signale une fonction absente (NameError) sans planter pytest, et le programme seul reste possible',
+      async () => {
+        const tests = [
+          'def test_absente(run):',
+          '    sortie = run(ajout="print(carre(5))")',
+          '    assert not sortie.ok',
+          '    assert "NameError" in sortie.erreurs',
+          'def test_seul(run):',
+          '    assert run().strip() == "bonjour"',
+          ''
+        ].join('\n')
+        const result = await verify('print("bonjour")\n', tests)
+        expect(names(result, 'passed')).toEqual(['test_absente', 'test_seul'])
+      },
+      T
+    )
+
+    it(
+      'ne lance une même exécution qu’une fois, mais relance quand l’ajout change',
+      async () => {
+        const countFile = join(base, 'count-ajout.txt')
+        const student = `open(r"${countFile}", "a").write("x")\ndef f():\n    return 1\n`
+        const tests = [
+          'def test_a(run):',
+          '    assert run(ajout="print(f())").strip() == "1"',
+          'def test_b(run):',
+          '    assert run(ajout="print(f())").strip() == "1"',
+          'def test_c(run):',
+          '    assert run(ajout="print(f() + 1)").strip() == "2"',
+          ''
+        ].join('\n')
+        const result = await verify(student, tests)
+        expect(names(result, 'passed')).toHaveLength(3)
+        expect(await readFile(countFile, 'utf8')).toBe('xx')
+      },
+      T
+    )
+
+    it(
+      'une boucle infinie dans la fonction essayée échoue avec le message habituel',
+      async () => {
+        const tests = 'def test_a(run):\n    run(ajout="boucle()", delai=1)\n'
+        const student = 'def boucle():\n    while True:\n        pass\n'
+        const result = await verify(student, tests)
+        expect(result.status).toBe('termine')
+        if (result.status !== 'termine') return
+        expect(result.tests[0].outcome).toBe('failed')
+        expect(result.tests[0].message).toContain("ne s'est pas arrêté")
+      },
+      T
+    )
+  })
+
   describe('robustesse face au code de l’élève', () => {
     it(
       'une boucle infinie échoue proprement, ne s’exécute qu’une fois et ne laisse aucun processus',
