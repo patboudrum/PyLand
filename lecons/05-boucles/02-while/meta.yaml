@@ -1,0 +1,14 @@
+titre: while
+duree_minutes: 12
+criteres:
+  - texte: Le programme utilise une boucle while
+    test: test_utilise_while
+  - texte: Avec les réponses 3, 4, 5 puis 0, le total affiché est 12
+    test: test_total_3_4_5
+  - texte: Avec d'autres réponses (0 seul, nombres négatifs, longue série), le total est juste
+    test: test_autres_series
+debloque: []
+# Un `:` oublié ou une faute de frappe, un nom de variable mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  NameError: 02-variables/01-variables

@@ -1,0 +1,14 @@
+titre: for et range
+duree_minutes: 12
+criteres:
+  - texte: Le programme utilise une boucle for avec range
+    test: test_utilise_for_range
+  - texte: La table de 7 est affichée, de 7 x 1 à 7 x 10
+    test: test_table_de_7
+  - texte: D'autres tables (3 et 12) sont justes aussi
+    test: test_autres_tables
+debloque: []
+# Un `:` oublié ou une faute de frappe, un nom de variable mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  NameError: 02-variables/01-variables
