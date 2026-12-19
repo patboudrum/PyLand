@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm } from 'fs/promises'
+import { mkdtemp, readdir, realpath, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -429,5 +429,109 @@ describe('startRun (Python introuvable)', () => {
     const r = await run('print(1)', fake)
     expect(r.exit.error).toBeTruthy()
     expect(r.exit.exitCode).toBeNull()
+  })
+})
+
+/** Lance un fichier existant à sa vraie place (comme Exécuter sur un document enregistré). */
+async function runFile(filePath: string, py: PythonOk): Promise<Result> {
+  return new Promise((resolve, reject) => {
+    let stdout = ''
+    let stderr = ''
+    startRun({
+      python: py,
+      filePath,
+      events: {
+        onOutput: (stream: OutputStream, text: string) => {
+          if (stream === 'stdout') stdout += text
+          else stderr += text
+        },
+        onExit: (exit) => resolve({ stdout, stderr, exit })
+      }
+    }).catch(reject)
+  })
+}
+
+describe.skipIf(!python)('startRun d’un fichier enregistré (avec un vrai Python)', () => {
+  let dir: string
+
+  beforeAll(async () => {
+    // realpath : évite les écarts entre noms courts et longs de Windows (PATRIC~1).
+    dir = await realpath(await mkdtemp(join(tmpdir(), 'pyland-files-run-')))
+  })
+
+  afterAll(async () => {
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('lance le fichier dans son propre dossier (dossier courant et __file__)', async () => {
+    const file = join(dir, 'ici.py')
+    await writeFile(
+      file,
+      'import os\nprint(os.path.realpath(os.getcwd()))\nprint(os.path.realpath(__file__))\n'
+    )
+    const r = await runFile(file, python!)
+    expect(r.exit.exitCode).toBe(0)
+    const [cwd, script] = r.stdout.trim().split('\n')
+    expect(cwd).toBe(dir)
+    expect(script).toBe(file)
+  })
+
+  it('permet les import entre fichiers du même dossier', async () => {
+    await writeFile(join(dir, 'outils.py'), 'def salue(nom):\n    return "Salut " + nom\n')
+    const main = join(dir, 'principal.py')
+    await writeFile(main, 'from outils import salue\nprint(salue("Léa"))\n')
+    const r = await runFile(main, python!)
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe('Salut Léa')
+  })
+
+  it('permet de lire un fichier voisin avec un chemin relatif', async () => {
+    await writeFile(join(dir, 'notes.txt'), 'bonjour du fichier\n')
+    const main = join(dir, 'lecture.py')
+    await writeFile(main, 'print(open("notes.txt", encoding="utf-8").read().strip())\n')
+    const r = await runFile(main, python!)
+    expect(r.stdout.trim()).toBe('bonjour du fichier')
+  })
+
+  it('ne supprime pas le fichier et ne crée pas de __pycache__ dans le dossier', async () => {
+    const main = join(dir, 'propre.py')
+    await writeFile(join(dir, 'module_propre.py'), 'X = 1\n')
+    await writeFile(main, 'import module_propre\nprint(module_propre.X)\n')
+    await runFile(main, python!)
+    const names = await readdir(dir)
+    expect(names).toContain('propre.py')
+    expect(names).not.toContain('__pycache__')
+  })
+
+  it('les erreurs indiquent le vrai fichier de l’élève', async () => {
+    const main = join(dir, 'erreur.py')
+    await writeFile(main, 'print(inconnue)\n')
+    const r = await runFile(main, python!)
+    expect(r.exit.exitCode).toBe(1)
+    expect(r.stderr).toContain('erreur.py')
+    expect(r.stderr).toContain('NameError')
+  })
+
+  it('le fichier reste arrêtable (Arrêter)', async () => {
+    const main = join(dir, 'boucle.py')
+    await writeFile(main, 'while True:\n    pass\n')
+    const result = await new Promise<Omit<RunExitEvent, 'runId'>>((resolve, reject) => {
+      startRun({
+        python: python!,
+        filePath: main,
+        events: { onOutput: () => undefined, onExit: resolve }
+      })
+        .then((handle) => setTimeout(() => handle.kill(), 300))
+        .catch(reject)
+    })
+    expect(result.stopped).toBe(true)
+    expect(await readdir(dir)).toContain('boucle.py')
+  })
+
+  it('un programme sans nom reste lancé depuis un dossier temporaire supprimé ensuite', async () => {
+    const r = await run('import os\nprint(os.getcwd())', python!)
+    const cwd = r.stdout.trim()
+    expect(cwd).toContain('pyland-test-')
+    await expect(readdir(cwd)).rejects.toThrow()
   })
 })

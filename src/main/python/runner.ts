@@ -1,7 +1,7 @@
 import { spawn } from 'child_process'
 import { randomUUID } from 'crypto'
 import { mkdir, rm, writeFile } from 'fs/promises'
-import { join } from 'path'
+import { dirname, join } from 'path'
 import type { PythonDetection } from '../../shared/python'
 import { createNewlineNormalizer } from '../../shared/newlines'
 import type { OutputStream, RunExitEvent } from '../../shared/run'
@@ -21,41 +21,68 @@ export interface RunHandle {
   write: (text: string) => boolean
 }
 
-export interface StartRunOptions {
+interface CommonRunOptions {
   python: PythonOk
-  code: string
-  /** Dossier où créer le dossier temporaire de l'exécution. */
-  baseDir: string
   events: RunEvents
 }
 
+/** Programme sans fichier : le code est écrit dans un dossier temporaire, supprimé à la fin. */
+interface TempRunOptions extends CommonRunOptions {
+  code: string
+  /** Dossier où créer le dossier temporaire de l'exécution. */
+  baseDir: string
+}
+
 /**
- * Écrit le code de l'élève dans un fichier temporaire et le lance avec Python,
- * dans un processus séparé. La sortie arrive en direct via `events`.
+ * Fichier enregistré de l'élève, lancé à sa vraie place (dossier courant = son dossier,
+ * `import` entre fichiers possibles). Le fichier doit déjà contenir le code à exécuter ;
+ * il n'est ni modifié ni supprimé.
  */
-export async function startRun({
-  python,
-  code,
-  baseDir,
-  events
-}: StartRunOptions): Promise<RunHandle> {
+interface FileRunOptions extends CommonRunOptions {
+  filePath: string
+}
+
+export type StartRunOptions = TempRunOptions | FileRunOptions
+
+/**
+ * Lance le programme de l'élève avec Python, dans un processus séparé.
+ * La sortie arrive en direct via `events`.
+ */
+export async function startRun(options: StartRunOptions): Promise<RunHandle> {
+  const { python, events } = options
   const runId = randomUUID()
-  const runDir = join(baseDir, runId)
-  const scriptPath = join(runDir, 'main.py')
-  await mkdir(runDir, { recursive: true })
-  await writeFile(scriptPath, code, 'utf8')
+
+  let scriptPath: string
+  let workDir: string
+  let tempDir: string | null = null
+  if ('filePath' in options) {
+    scriptPath = options.filePath
+    workDir = dirname(options.filePath)
+  } else {
+    tempDir = join(options.baseDir, runId)
+    scriptPath = join(tempDir, 'main.py')
+    workDir = tempDir
+    await mkdir(tempDir, { recursive: true })
+    await writeFile(scriptPath, options.code, 'utf8')
+  }
 
   // On lance directement l'exécutable de Python (et non le lanceur `py`) :
   // le processus qu'on contrôle est alors bien celui qui exécute le programme.
   // `-u` : sortie sans tampon, pour afficher les résultats en direct.
   const child = spawn(python.executable, ['-u', scriptPath], {
-    cwd: runDir,
+    cwd: workDir,
     windowsHide: true,
     // Hors Windows : le programme forme son propre groupe de processus,
     // ce qui permet d'arrêter d'un coup lui et ses enfants.
     detached: process.platform !== 'win32',
     stdio: ['pipe', 'pipe', 'pipe'],
-    env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUNBUFFERED: '1' }
+    env: {
+      ...process.env,
+      PYTHONIOENCODING: 'utf-8',
+      PYTHONUNBUFFERED: '1',
+      // Évite de remplir le dossier de l'élève de dossiers `__pycache__`.
+      PYTHONDONTWRITEBYTECODE: '1'
+    }
   })
 
   // Si le programme se termine (ou n'a pas d'entrée), écrire dans le tuyau échoue : sans gravité.
@@ -79,10 +106,10 @@ export async function startRun({
   const finish = (event: Omit<RunExitEvent, 'runId'>): void => {
     if (finished) return
     finished = true
-    // Le dossier temporaire est supprimé une fois le programme terminé.
-    rm(runDir, { recursive: true, force: true })
-      .catch(() => undefined)
-      .finally(() => events.onExit(event))
+    // Le dossier temporaire (s'il y en a un) est supprimé une fois le programme terminé.
+    // Le fichier de l'élève, lui, n'est jamais touché.
+    const cleanup = tempDir ? rm(tempDir, { recursive: true, force: true }) : Promise.resolve()
+    cleanup.catch(() => undefined).finally(() => events.onExit(event))
   }
 
   child.on('error', (error) => finish({ exitCode: null, signal: null, error: error.message }))

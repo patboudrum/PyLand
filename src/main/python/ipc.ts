@@ -1,7 +1,9 @@
 import { app, ipcMain } from 'electron'
 import { join } from 'path'
 import { detectPython } from './detector'
+import type { FileService } from '../files/fileService'
 import { createOutputBatcher } from './outputBatcher'
+import { resolveRunTarget } from './runTarget'
 import { startRun, type PythonOk, type RunHandle } from './runner'
 import type { PythonDetection } from '../../shared/python'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../../shared/run'
@@ -10,7 +12,7 @@ const MAX_CODE_LENGTH = 1_000_000
 const MAX_INPUT_LENGTH = 100_000
 
 /** Branche la détection de Python et l'exécution de code sur les canaux IPC. */
-export function registerPythonIpc(): void {
+export function registerPythonIpc(files: FileService): void {
   let lastOk: PythonOk | null = null
   let current: RunHandle | null = null
   let busy = false
@@ -43,6 +45,14 @@ export function registerPythonIpc(): void {
         return { ok: false, reason: 'python-absent' }
       }
 
+      // Document enregistré : on l'enregistre puis on lance le fichier à sa vraie place.
+      // Document sans nom : fichier temporaire.
+      const target = await resolveRunTarget(files, code)
+      if (target.kind === 'error') {
+        busy = false
+        return { ok: false, reason: 'erreur', message: target.message }
+      }
+
       const sender = event.sender
       const send = (channel: string, payload: RunOutputEvent | RunExitEvent): void => {
         if (!sender.isDestroyed()) sender.send(channel, payload)
@@ -56,8 +66,9 @@ export function registerPythonIpc(): void {
       )
       const handle = await startRun({
         python: lastOk,
-        code,
-        baseDir: join(app.getPath('temp'), 'pyland-runs'),
+        ...(target.kind === 'file'
+          ? { filePath: target.path }
+          : { code, baseDir: join(app.getPath('temp'), 'pyland-runs') }),
         events: {
           onOutput: (stream, text) => batcher.push(stream, text),
           onExit: (exit) => {
@@ -71,7 +82,7 @@ export function registerPythonIpc(): void {
       })
       runId = handle.runId
       if (!exited) current = handle
-      return { ok: true, runId }
+      return { ok: true, runId, ...(target.kind === 'file' && { file: { name: target.name } }) }
     } catch (error) {
       current = null
       busy = false

@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { join } from 'path'
 import { createCloseGuard } from './closeGuard'
-import { createFileService, type FileDialogs } from './fileService'
+import { createFileService, type FileDialogs, type FileService } from './fileService'
 import {
   MAX_FILE_LENGTH,
   type FileOpenResult,
@@ -63,7 +63,7 @@ export function guardWindowClose(window: BrowserWindow): void {
 }
 
 /** Branche les fichiers (ouvrir, enregistrer, nouveau) et la confirmation sur les canaux IPC. */
-export function registerFilesIpc(): void {
+export function registerFilesIpc(): FileService {
   const service = createFileService({
     dialogs: electronDialogs,
     defaultDir: join(app.getPath('documents'), 'PyLand')
@@ -119,4 +119,6 @@ export function registerFilesIpc(): void {
     closeGuard.confirm(event.sender.id)
     BrowserWindow.fromWebContents(event.sender)?.close()
   })
+
+  return service
 }

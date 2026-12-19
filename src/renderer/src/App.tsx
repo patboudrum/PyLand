@@ -17,10 +17,16 @@ function App(): React.JSX.Element {
     (state.detection.status === 'absent' || state.detection.status === 'trop-ancien')
 
   const canRun = !state.loading
+  const { code, markSaved } = doc
   const toggleRun = useCallback((): void => {
     if (runState.running) stop()
-    else if (canRun) run(doc.code)
-  }, [runState.running, canRun, doc.code, run, stop])
+    else if (canRun) {
+      // Si le document a un fichier, le lancement l'enregistre d'abord (enregistrement automatique).
+      void run(code).then((result) => {
+        if (result?.ok && result.file) markSaved(code, result.file.name)
+      })
+    }
+  }, [runState.running, canRun, code, markSaved, run, stop])
 
   // F5 : Exécuter, ou Arrêter si un programme tourne.
   useEffect(() => {

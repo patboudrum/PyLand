@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { appendOutput, type OutputChunk } from '../../../shared/output'
-import type { RunExitEvent } from '../../../shared/run'
+import type { RunExitEvent, RunStartResult } from '../../../shared/run'
 
 export type { OutputChunk }
 
@@ -30,7 +30,8 @@ function addOutput(state: RunState, chunk: OutputChunk): RunState {
 /** Lance du code Python et suit sa sortie en direct. */
 export function useRun(): {
   state: RunState
-  run: (code: string) => void
+  /** Lance le programme. Renvoie le résultat du lancement (null si l'appel a échoué). */
+  run: (code: string) => Promise<RunStartResult | null>
   stop: () => void
   sendInput: (text: string) => void
   clear: () => void
@@ -50,19 +51,21 @@ export function useRun(): {
     }
   }, [])
 
-  const run = useCallback((code: string) => {
+  const run = useCallback(async (code: string): Promise<RunStartResult | null> => {
     setState({ ...INITIAL, running: true })
-    window.api
-      .runCode(code)
-      .then((result) => {
-        if (!result.ok) {
-          setState({
-            ...INITIAL,
-            startError: result.message ?? `Impossible de lancer le programme (${result.reason}).`
-          })
-        }
-      })
-      .catch((error) => setState({ ...INITIAL, startError: String(error) }))
+    try {
+      const result = await window.api.runCode(code)
+      if (!result.ok) {
+        setState({
+          ...INITIAL,
+          startError: result.message ?? `Impossible de lancer le programme (${result.reason}).`
+        })
+      }
+      return result
+    } catch (error) {
+      setState({ ...INITIAL, startError: String(error) })
+      return null
+    }
   }, [])
 
   const stop = useCallback(() => {

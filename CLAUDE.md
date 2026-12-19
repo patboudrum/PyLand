@@ -125,7 +125,8 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 
 ## Exécution du code de l'élève
 
-- `src/main/python/runner.ts` : écrit le code dans un dossier temporaire, lance `python -u` sur l'exécutable détecté (pas le lanceur `py`), renvoie la sortie en direct, supprime le dossier à la fin. Indépendant d'Electron, testé avec un vrai Python.
+- `src/main/python/runner.ts` : lance `python -u` sur l'exécutable détecté (pas le lanceur `py`) et renvoie la sortie en direct. Deux modes : `{ code, baseDir }` (code écrit dans un dossier temporaire, supprimé à la fin) ou `{ filePath }` (fichier de l'élève lancé à sa place, dossier courant = son dossier, jamais modifié ni supprimé). `PYTHONDONTWRITEBYTECODE=1` évite les `__pycache__`.
+- `src/main/python/runTarget.ts` : si le document a un fichier, Exécuter l'enregistre d'abord (enregistrement automatique) puis lance ce fichier ; sinon fichier temporaire. En cas d'échec d'enregistrement, rien n'est lancé. Le résultat de `python:run` porte `file: { name }` quand un fichier a été enregistré (l'interface retire alors le « modifié »). Indépendant d'Electron, testé avec un vrai Python.
 - `src/main/python/ipc.ts` : canaux `python:detect`, `python:run` (invoke) et `python:output`, `python:exit` (événements). Un seul programme à la fois.
 - Arrêt : `window.api.stopCode()` (canal `python:stop`) → `RunHandle.kill()`, qui arrête tout l'arbre de processus (`taskkill /PID <pid> /T /F` sous Windows ; `detached` + `process.kill(-pid)` ailleurs). L'événement `python:exit` porte `stopped: true` dans ce cas.
 - Saisie : le programme garde son entrée ouverte ; `window.api.sendInput(texte)` (canal `python:input`) → `RunHandle.write()`. L'interface répète (écho) la réponse dans la console (flux `stdin`), car le programme ne la renvoie pas.

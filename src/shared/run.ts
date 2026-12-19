@@ -20,5 +20,10 @@ export interface RunExitEvent {
 }
 
 export type RunStartResult =
-  | { ok: true; runId: string }
+  | {
+      ok: true
+      runId: string
+      /** Présent si le programme a été enregistré puis lancé depuis ce fichier. */
+      file?: { name: string }
+    }
   | { ok: false; reason: 'python-absent' | 'deja-en-cours' | 'erreur'; message?: string }

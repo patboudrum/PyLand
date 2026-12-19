@@ -50,8 +50,8 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  registerPythonIpc()
-  registerFilesIpc()
+  const files = registerFilesIpc()
+  registerPythonIpc(files)
 
   createWindow()
 

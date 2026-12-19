@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 3 sur 8 (3A et 3B faites ; 3B à valider à la main) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 3 sur 8 (3A, 3B et 3C faites ; 3C à valider à la main) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -80,7 +80,15 @@ Plan validé : un seul document à la fois (pas d'onglets) ; Exécuter sur un fi
   - Nouveau document = éditeur vide. Chaque nouveau document ou fichier ouvert crée un nouveau texte Monaco (propriété `path`) : Ctrl+Z ne ramène pas le contenu du fichier précédent
   - 13 nouveaux tests (Enregistrer sous, Nouveau, titre/état modifié, logique de fermeture) ; 86 au total
   - Interface à valider à la main : voir la liste de test donnée avec la sous-étape
-- ⬜ **3C** Exécuter le fichier enregistré à sa vraie place (les chemins relatifs et les `import` entre fichiers fonctionnent)
+- ✅ **3C** Exécuter le fichier enregistré à sa vraie place
+  - Document avec un fichier : Exécuter (bouton ou F5) l'**enregistre d'abord automatiquement**, puis lance ce fichier avec son dossier comme dossier courant. Les chemins relatifs (`open("notes.txt")`) et les `import` entre fichiers du même dossier fonctionnent
+  - Document sans nom (et, plus tard, code de départ des leçons) : comportement inchangé, fichier temporaire supprimé après l'exécution
+  - Si l'enregistrement échoue (disque plein, fichier occupé...), rien n'est lancé et le message s'affiche dans la console. Le « ● » disparaît après le lancement (le fichier est à jour)
+  - Logique de choix dans `src/main/python/runTarget.ts` (indépendante d'Electron) ; `startRun` accepte `{ filePath }` (fichier jamais modifié ni supprimé) ou `{ code, baseDir }` (temporaire)
+  - `PYTHONDONTWRITEBYTECODE=1` : pas de dossier `__pycache__` dans le dossier de l'élève
+  - 11 nouveaux tests (4 sur le choix du fichier, 7 avec un vrai Python : dossier courant et `__file__`, `import` entre fichiers, lecture d'un fichier voisin, aucun `__pycache__`, erreurs avec le vrai nom de fichier, arrêt, temporaire inchangé) ; 97 au total
+  - Point à garder pour l'étape 6 : un fichier de l'élève nommé comme un module standard (`random.py`, `turtle.py`...) masque ce module, d'où des erreurs déroutantes ; prévoir une explication dédiée
+  - Interface à valider à la main : voir la liste de test donnée avec la sous-étape
 - ⬜ **3D** Autocomplétion avec Pyright (décidé : ici, une fois les fichiers gérés). Pyright tourne sous Node.js : il faudra l'embarquer avec l'application et le brancher à Monaco
 
 ### ⬜ Étape 4 : panneau de leçon qui lit le dossier des leçons
@@ -179,4 +187,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étape 1 terminée (1A, 1B, 1C), étape 2 terminée (2A à 2D), 3A validée et committée, 3B faite (nouveau, Enregistrer sous, nom affiché, indicateur « modifié », confirmation avant de perdre des changements). Prochaine sous-étape : 3C (Exécuter le fichier enregistré à sa vraie place, avec enregistrement automatique), après validation de 3B par Patrick.
+Étape 1 terminée (1A, 1B, 1C), étape 2 terminée (2A à 2D), 3A validée et committée, 3B validée et committée, 3C faite (Exécuter enregistre automatiquement puis lance le fichier à sa vraie place). Prochaine sous-étape : 3D (autocomplétion Pyright), qui demande un plan détaillé à valider avant de coder, après validation de 3C par Patrick.

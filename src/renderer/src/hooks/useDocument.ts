@@ -15,6 +15,11 @@ export interface DocumentApi {
   dirty: boolean
   /** Change à chaque nouveau document ou fichier ouvert : l'éditeur repart alors d'un historique vierge. */
   documentId: number
+  /**
+   * À appeler quand le programme a été enregistré par le lancement (Exécuter) :
+   * `code` est le contenu qui a été écrit dans le fichier `fileName`.
+   */
+  markSaved: (code: string, fileName: string) => void
   newFile: () => Promise<void>
   openFile: () => Promise<void>
   saveFile: () => Promise<void>
@@ -86,6 +91,11 @@ export function useDocument(): DocumentApi {
     if (choice === 'ne-pas-enregistrer') return true
     return write(window.api.saveFile)
   }, [write])
+
+  const markSaved = useCallback((savedContent: string, fileName: string) => {
+    setSavedCode(savedContent)
+    setName(fileName)
+  }, [])
 
   const startDocument = useCallback((content: string, fileName: string | null) => {
     setCode(content)
@@ -174,6 +184,7 @@ export function useDocument(): DocumentApi {
     name,
     dirty,
     documentId,
+    markSaved,
     newFile,
     openFile,
     saveFile,
