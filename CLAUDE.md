@@ -160,6 +160,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 ### Interface de Vérifier
 
 - Hook `useVerification(lessonId)` (état par leçon : changer de leçon efface le résultat et annule une vérification en cours ; réponses tardives écartées), `LessonCriteria` (liste ☐ / ✔ / ✘ + message), `LessonVerify` (bas du panneau : bouton Vérifier / Annuler + bandeau). Règles pures et testées dans `src/shared/verifyDisplay.ts`. Raccourci **F6** (Ctrl+Entrée est pris par Monaco), actif seulement en mode Apprendre avec une leçon ouverte et Python disponible. Le code vérifié est celui de l'éditeur (enregistré ou non).
+- Progression de session : `useSessionProgress` (leçons réussies, en mémoire ; `markValidated` est branché sur `useVerification(lessonId, onValidated)` et sera le point d'accroche de l'enregistrement SQLite, étape 7B). Une leçon réussie le reste. Coche : `ValidatedMark` (liste et vue de la leçon).
 - Le hook n'est pas couvert par des tests automatiques (pas d'environnement DOM dans le dépôt) : en cas de changement, le vérifier en pilotant l'application (port de débogage `--remote-debugging-port`). Dans Monaco (EditContext), il faut cliquer dans l'éditeur (`Input.dispatchMouseEvent`) avant `Input.insertText`.
 
 ## Exécution du code de l'élève

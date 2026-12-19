@@ -10,6 +10,7 @@ import { usePythonDetection } from './hooks/usePythonDetection'
 import { useDocument } from './hooks/useDocument'
 import { useLessons } from './hooks/useLessons'
 import { useRun } from './hooks/useRun'
+import { useSessionProgress } from './hooks/useSessionProgress'
 import { useVerification } from './hooks/useVerification'
 import { VERIFY_SHORTCUT } from '../../shared/verifyDisplay'
 
@@ -19,7 +20,8 @@ function App(): React.JSX.Element {
   const [mode, setMode] = useState<AppMode>(DEFAULT_MODE)
   const { state, recheck } = usePythonDetection()
   const { state: runState, run, stop, sendInput, clear } = useRun()
-  const verification = useVerification(lessons.current?.id ?? null)
+  const progress = useSessionProgress()
+  const verification = useVerification(lessons.current?.id ?? null, progress.markValidated)
 
   const needsInstall =
     !state.loading &&
@@ -117,6 +119,7 @@ function App(): React.JSX.Element {
           verification={verification}
           canVerify={canVerify}
           onVerify={verifyCode}
+          validated={progress.validated}
         />
         <div className="app-main">
           <div className="app-editor">

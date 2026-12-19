@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 4 sur 8 terminées (étape 5 en cours : 5D à valider par Patrick) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 5 sur 8 terminées (5E à valider par Patrick) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -144,7 +144,7 @@ Plan validé le 19 décembre 2026. Choix : `lecons/` à la racine du dépôt (co
   - Vérifié sur l'application **empaquetée** (`npm run build:unpack`, `dist/win-unpacked/PyLand.exe` pilotée par le port de débogage) : `listLessons()` renvoie 1 chapitre, 2 leçons, aucun problème ; `getLesson` renvoie le contenu sans `solution`, `tests` ni texte des indices ; un identifiant `../../x` est refusé ; cliquer la leçon 2 affiche texte et critères (capture d'écran vérifiée : panneau, éditeur, console, sélecteur de mode)
   - Non vérifié : l'installateur lui-même (`npm run build:win`), une machine sans l'environnement de développement
 
-### 🔄 Étape 5 : bouton Vérifier et correction avec pytest
+### ✅ Étape 5 : bouton Vérifier et correction avec pytest
 
 Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront trois fixtures fournies par un plugin pytest que PyLand génère : `code` (texte du code de l'élève), `run(entrees=[...])` (exécute le code de l'élève dans un **sous-processus à part**, avec son propre délai, et renvoie la sortie ; `input()` est alimenté par la liste) et `output` (raccourci pour `run()`). Les résultats sont lus dans un fichier JSON écrit par le plugin, pas dans l'affichage de pytest. Un délai global protège l'ensemble de la vérification.
 
@@ -192,7 +192,15 @@ Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront tr
   - Vérifié dans l'application lancée : ouverture d'une leçon, Vérifier au bouton (échec avec les deux messages, texte de préparation après 3 s), bon code avec F6 (✔✔ et « Bravo »), boucle infinie puis Annuler (« Vérification annulée », critères non vérifiés), F6 sans effet en mode Créer, résultat effacé en changeant de leçon et en revenant, captures d'écran contrôlées
   - Non vérifié : lecteur d'écran réel, fenêtre très étroite, Linux et macOS
   - À valider à la main : voir la liste de test donnée avec la sous-étape
-- ⬜ **5E** Leçon validée : état conservé pour l'étape 7
+- ✅ **5E** Leçon validée, état conservé pendant la session (à valider à la main)
+  - Hook `useSessionProgress` : ensemble des leçons réussies **en mémoire**, perdu à la fermeture de PyLand. `markValidated(id)` est le point d'accroche de l'étape 7B (enregistrement SQLite). `useVerification(lessonId, onValidated)` appelle ce rappel chaque fois qu'une vérification donne `reussie` (une réussite arrivée au moment d'un changement de leçon est quand même notée)
+  - Une leçon réussie **le reste** : un échec ultérieur (l'élève essaie autre chose) ne l'annule pas. Il n'y a pas de bouton pour la « dé-valider »
+  - Affichage : ✔ vert devant la leçon dans la liste, et « ✔ Tu as réussi cette leçon. » sous le titre dans la vue de la leçon (même après avoir rouvert la leçon, quand les critères repartent à ☐). Texte « (réussie) » pour les lecteurs d'écran. Composant `ValidatedMark`
+  - Rien de plus pour l'instant : pas de compteur par chapitre, pas de déblocage de leçon suivante (le champ `debloque` sert aux outils, v2)
+  - 4 nouveaux tests (285 au total) : rendu de la liste (aucune coche au départ, coche seulement sur la bonne leçon, identifiant inconnu ignoré, texte pour lecteurs d'écran). Le hook de progression n'a pas de test automatique (pas d'environnement DOM) : vérifié dans l'application lancée : échec → pas de coche ; succès (F6) → coche dans la liste et mention dans la leçon ; nouvel échec → la coche reste ; autre leçon non cochée ; capture d'écran contrôlée
+  - `tests.py` de la leçon 1 : message dédié quand le programme n'affiche rien (« affiche «  » au lieu de « Bonjour » » était maladroit)
+
+**Fin d'étape 5** : l'élève clique sur Vérifier (ou F6), voit ses critères cochés ou expliqués, la leçon réussie est marquée pour la session. Vérifié aussi sur l'application **empaquetée** (`npm run build:unpack`, `dist/win-unpacked/PyLand.exe` pilotée par le port de débogage) : les fichiers de `wheels/` sont dans `resources/wheels`, l'environnement de pytest se crée (≈ 11 s, sans internet), bon code → `reussie`, mauvais code → `echec` avec le message de l'auteur, réutilisation en < 1 s, aucun processus Python ni PyLand ne reste. Non vérifié : l'installateur lui-même, Linux, macOS, une machine sans environnement de développement.
 
 ### ⬜ Étape 6 : explications d'erreurs en français
 
@@ -278,4 +286,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 : plan validé, 5A faite et committée, 5B faite et committée, 5C faite et committée, 5D faite (bouton Vérifier et critères cochés dans le panneau, à valider par Patrick, pas encore committée). Prochaine sous-étape : 5E (leçon validée : état conservé pour l'étape 7).
+Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 : plan validé, 5A faite et committée, 5B faite et committée, 5C faite et committée, 5D faite et committée, 5E faite (leçon réussie notée pendant la session, à valider par Patrick, pas encore committée) : l'étape 5 est terminée. Prochaine étape : 6 (explications d'erreurs en français), après un plan validé.

@@ -542,6 +542,18 @@ body {
   white-space: nowrap;
 }
 
+/* Leçon réussie (liste des leçons et vue d'une leçon). */
+.validated-mark {
+  color: #4ec97b;
+  font-weight: 600;
+}
+
+.lesson-validated {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #bfe9cc;
+}
+
 /* Bas du panneau de leçon : Vérifier. */
 .lesson-verify {
   padding: 10px 16px 14px;

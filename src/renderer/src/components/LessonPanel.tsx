@@ -6,6 +6,7 @@ import type { VerificationApi } from '../hooks/useVerification'
 import LessonCriteria from './LessonCriteria'
 import LessonMarkdown from './LessonMarkdown'
 import LessonVerify from './LessonVerify'
+import ValidatedMark from './ValidatedMark'
 
 /** Panneau de gauche : liste des chapitres et leçons, ou texte de la leçon en cours. */
 function LessonPanel({
@@ -13,9 +14,12 @@ function LessonPanel({
   visible,
   verification,
   canVerify,
-  onVerify
+  onVerify,
+  validated
 }: {
   lessons: LessonsApi
+  /** Leçons réussies pendant cette session. */
+  validated: ReadonlySet<string>
   verification: VerificationApi
   /** Vérifier est possible (Python disponible). */
   canVerify: boolean
@@ -82,7 +86,9 @@ function LessonPanel({
                         disabled={opening}
                         onClick={() => void choose(lesson.id)}
                       >
-                        <span>{lesson.title}</span>
+                        <span>
+                          {validated.has(lesson.id) && <ValidatedMark />} {lesson.title}
+                        </span>
                         {lesson.durationMinutes !== null && (
                           <span className="lesson-duration">
                             {formatDuration(lesson.durationMinutes)}
@@ -124,6 +130,11 @@ function LessonPanel({
             <div className="lesson-panel-body">
               <p className="lesson-chapter-name">{current.chapterTitle}</p>
               <h1 className="lesson-title">{current.title}</h1>
+              {validated.has(current.id) && (
+                <p className="lesson-validated">
+                  <ValidatedMark /> Tu as réussi cette leçon.
+                </p>
+              )}
               {current.durationMinutes !== null && (
                 <p className="lesson-muted">
                   Durée : environ {formatDuration(current.durationMinutes)}

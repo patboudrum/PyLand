@@ -7,4 +7,5 @@ def test_affiche_un_message(output):
 
 def test_affiche_bonjour(output):
     affiche = output.strip()
+    assert affiche != "", "Ton programme n'affiche rien pour l'instant."
     assert affiche == "Bonjour", f"Ton programme affiche « {affiche} » au lieu de « Bonjour »."

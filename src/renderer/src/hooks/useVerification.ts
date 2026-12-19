@@ -39,13 +39,18 @@ const empty = (lessonId: string | null): Stored => ({
  * l'efface (et annule une vérification en cours). Le résultat précédent reste affiché pendant une
  * nouvelle vérification, pour éviter que les coches clignotent.
  */
-export function useVerification(lessonId: string | null): VerificationApi {
+export function useVerification(
+  lessonId: string | null,
+  /** Appelé chaque fois qu'une vérification réussit tous les critères de la leçon. */
+  onValidated?: (lessonId: string) => void
+): VerificationApi {
   const [stored, setStored] = useState<Stored>(() => empty(lessonId))
   // Autre leçon : on repart de zéro tout de suite (ajustement pendant l'affichage, comme le conseille React).
   if (stored.lessonId !== lessonId) setStored(empty(lessonId))
   const state = stored.lessonId === lessonId ? stored : empty(lessonId)
 
   const lessonRef = useRef(lessonId)
+  const onValidatedRef = useRef(onValidated)
   /** Change à chaque vérification et à chaque changement de leçon : écarte les réponses périmées. */
   const generation = useRef(0)
   /** Vrai tant que le processus principal n'a pas répondu (même si la réponse est devenue inutile). */
@@ -56,6 +61,11 @@ export function useVerification(lessonId: string | null): VerificationApi {
     generation.current++
     if (pending.current) void window.api.cancelVerification()
   }, [lessonId])
+
+  // Rappel à part : changer de rappel ne doit jamais annuler une vérification.
+  useEffect(() => {
+    onValidatedRef.current = onValidated
+  }, [onValidated])
 
   const verify = useCallback(async (code: string): Promise<void> => {
     const id = lessonRef.current
@@ -88,6 +98,8 @@ export function useVerification(lessonId: string | null): VerificationApi {
       clearTimeout(timer)
       pending.current = false
     }
+    // Une réussite est réelle même si l'élève a changé de leçon à cet instant : on la note d'abord.
+    if (outcome.result?.status === 'reussie') onValidatedRef.current?.(id)
     if (generation.current !== mine) return // l'élève a changé de leçon entre-temps
     setStored((s) => ({
       lessonId: id,
