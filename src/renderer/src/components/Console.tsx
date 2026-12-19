@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { OutputChunk, RunState } from '../hooks/useRun'
+import ErrorHelp from './ErrorHelp'
 
 interface ConsoleProps {
   state: RunState
   onClear: () => void
   /** Appelé avec la réponse tapée par l'élève (sans le retour à la ligne). */
   onInput: (text: string) => void
+  /** Appelé quand l'élève clique sur le numéro de ligne de l'explication d'une erreur. */
+  onGoToLine: (line: number) => void
 }
 
 /** Distance (en pixels) du bas en dessous de laquelle on considère que l'élève lit la fin. */
@@ -25,8 +28,9 @@ function exitMessage(exit: NonNullable<RunState['exit']>): string {
 }
 
 /** Console de sortie : texte normal, erreurs en rouge, défilement automatique. */
-function Console({ state, onClear, onInput }: ConsoleProps): React.JSX.Element {
-  const bodyRef = useRef<HTMLPreElement>(null)
+function Console({ state, onClear, onInput, onGoToLine }: ConsoleProps): React.JSX.Element {
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const helpRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const stickToBottom = useRef(true)
   const [answer, setAnswer] = useState('')
@@ -41,6 +45,16 @@ function Console({ state, onClear, onInput }: ConsoleProps): React.JSX.Element {
     const el = bodyRef.current
     if (el && stickToBottom.current) el.scrollTop = el.scrollHeight
   }, [state.output, state.exit, state.startError])
+
+  // Quand l'explication d'une erreur arrive, on montre son début (le titre), pas sa fin.
+  useEffect(() => {
+    const body = bodyRef.current
+    const help = helpRef.current
+    if (!body || !help || !state.error) return
+    const wanted = help.offsetTop - 4
+    body.scrollTop = Math.min(wanted, body.scrollHeight - body.clientHeight)
+    stickToBottom.current = false
+  }, [state.error])
 
   // À chaque lancement, le curseur est dans le champ de saisie : l'élève peut répondre tout de suite.
   useEffect(() => {
@@ -57,36 +71,45 @@ function Console({ state, onClear, onInput }: ConsoleProps): React.JSX.Element {
   const isEmpty = state.output.length === 0 && !state.exit && !state.startError
 
   return (
-    <section className="console" aria-label="Console">
+    <section className={state.error ? 'console console-with-help' : 'console'} aria-label="Console">
       <div className="console-header">
         <span>Console</span>
         <button type="button" className="console-clear" onClick={onClear} disabled={isEmpty}>
           Effacer
         </button>
       </div>
-      <pre className="console-body" ref={bodyRef} onScroll={onScroll}>
-        {isEmpty && (
-          <span className="out-info">Clique sur « Exécuter » (F5) pour lancer ton programme.</span>
+      <div className="console-body" ref={bodyRef} onScroll={onScroll}>
+        <pre className="console-text">
+          {isEmpty && (
+            <span className="out-info">
+              Clique sur « Exécuter » (F5) pour lancer ton programme.
+            </span>
+          )}
+          {state.startError && <span className="out-stderr">{state.startError}</span>}
+          {state.truncated && (
+            <span className="out-info">
+              [Sortie très longue : le début a été supprimé pour garder l’application fluide.]
+              {'\n'}
+            </span>
+          )}
+          {state.output.map((chunk, i) => (
+            <span key={i} className={STREAM_CLASS[chunk.stream]}>
+              {chunk.text}
+            </span>
+          ))}
+          {state.exit && (
+            <span className="out-info">
+              {'\n'}
+              {exitMessage(state.exit)}
+            </span>
+          )}
+        </pre>
+        {state.error && (
+          <div ref={helpRef}>
+            <ErrorHelp error={state.error} onGoToLine={onGoToLine} />
+          </div>
         )}
-        {state.startError && <span className="out-stderr">{state.startError}</span>}
-        {state.truncated && (
-          <span className="out-info">
-            [Sortie très longue : le début a été supprimé pour garder l’application fluide.]
-            {'\n'}
-          </span>
-        )}
-        {state.output.map((chunk, i) => (
-          <span key={i} className={STREAM_CLASS[chunk.stream]}>
-            {chunk.text}
-          </span>
-        ))}
-        {state.exit && (
-          <span className="out-info">
-            {'\n'}
-            {exitMessage(state.exit)}
-          </span>
-        )}
-      </pre>
+      </div>
       <form className="console-input" onSubmit={submit}>
         <span aria-hidden="true">›</span>
         <input

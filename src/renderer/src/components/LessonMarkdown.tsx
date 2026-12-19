@@ -9,10 +9,17 @@ const components: Components = {
   img: () => null
 }
 
-/** Texte de leçon (Markdown) affiché dans le panneau. */
-function LessonMarkdown({ text }: { text: string }): React.JSX.Element {
+/** Texte Markdown d'une leçon (ou d'une explication d'erreur), avec les mêmes protections. */
+function LessonMarkdown({
+  text,
+  className = ''
+}: {
+  text: string
+  /** Classe en plus de `lesson-md` (pour adapter la présentation à l'endroit où le texte s'affiche). */
+  className?: string
+}): React.JSX.Element {
   return (
-    <div className="lesson-md">
+    <div className={className ? `lesson-md ${className}` : 'lesson-md'}>
       <Markdown skipHtml components={components}>
         {text}
       </Markdown>

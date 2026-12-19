@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { appendOutput, type OutputChunk } from '../../../shared/output'
 import type { RunExitEvent, RunStartResult } from '../../../shared/run'
+import { appendErrorText, buildRunError, type RunError } from '../../../shared/runError'
 
 export type { OutputChunk }
 
@@ -12,6 +13,8 @@ export interface RunState {
   exit: Omit<RunExitEvent, 'runId'> | null
   /** Message si le lancement lui-même a échoué (Python absent, déjà en cours...). */
   startError: string | null
+  /** Explication de l'erreur qui a arrêté le programme (arrive juste après la fin du programme). */
+  error: RunError | null
 }
 
 const INITIAL: RunState = {
@@ -19,7 +22,8 @@ const INITIAL: RunState = {
   output: [],
   truncated: false,
   exit: null,
-  startError: null
+  startError: null,
+  error: null
 }
 
 function addOutput(state: RunState, chunk: OutputChunk): RunState {
@@ -37,14 +41,34 @@ export function useRun(): {
   clear: () => void
 } {
   const [state, setState] = useState<RunState>(INITIAL)
+  // Ce que l'explication de l'erreur demande, en dehors de l'état affiché :
+  // le texte d'erreur du programme en cours, son code, et un numéro qui change quand on repart de zéro
+  // (nouveau lancement, Effacer), pour écarter une explication qui arriverait trop tard.
+  const errorText = useRef('')
+  const lastCode = useRef('')
+  const generation = useRef(0)
 
   useEffect(() => {
-    const offOutput = window.api.onRunOutput(({ stream, text }) =>
+    const offOutput = window.api.onRunOutput(({ stream, text }) => {
+      if (stream === 'stderr') errorText.current = appendErrorText(errorText.current, text)
       setState((s) => addOutput(s, { stream, text }))
-    )
-    const offExit = window.api.onRunExit(({ exitCode, signal, error, stopped }) =>
+    })
+    const offExit = window.api.onRunExit(({ exitCode, signal, error, stopped, programName }) => {
       setState((s) => ({ ...s, running: false, exit: { exitCode, signal, error, stopped } }))
-    )
+      // Un programme arrêté par l'élève, ou qui n'a pas pu démarrer, n'a pas d'erreur à expliquer.
+      if (stopped || error || exitCode === 0 || errorText.current === '') return
+      const stderr = errorText.current
+      const code = lastCode.current
+      const mine = generation.current
+      window.api
+        .explainError(stderr)
+        .then((result) => {
+          if (mine !== generation.current) return
+          const runError = buildRunError(stderr, programName ?? '', code, result)
+          if (runError) setState((s) => ({ ...s, error: runError }))
+        })
+        .catch(() => undefined) // pas d'explication : la console garde le message de Python
+    })
     return () => {
       offOutput()
       offExit()
@@ -52,6 +76,9 @@ export function useRun(): {
   }, [])
 
   const run = useCallback(async (code: string): Promise<RunStartResult | null> => {
+    generation.current++
+    errorText.current = ''
+    lastCode.current = code
     setState({ ...INITIAL, running: true })
     try {
       const result = await window.api.runCode(code)
@@ -78,7 +105,11 @@ export function useRun(): {
   }, [])
 
   const clear = useCallback(() => {
-    setState((s) => (s.running ? { ...s, output: [], truncated: false, exit: null } : INITIAL))
+    generation.current++
+    errorText.current = ''
+    setState((s) =>
+      s.running ? { ...s, output: [], truncated: false, exit: null, error: null } : INITIAL
+    )
   }, [])
 
   return { state, run, stop, sendInput, clear }

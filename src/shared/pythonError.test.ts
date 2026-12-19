@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findStudentLine, parsePythonError } from './pythonError'
+import { findStudentFrame, findStudentLine, parsePythonError } from './pythonError'
 
 const F = 'C:\\Users\\Eleve\\AppData\\Local\\Temp\\pyland-runs\\abc\\main.py'
 
@@ -126,5 +126,20 @@ describe('findStudentLine', () => {
 
   it('renvoie null si aucun fichier n’est celui de l’élève', () => {
     expect(findStudentLine(error, () => false)).toBeNull()
+  })
+})
+
+describe('findStudentFrame', () => {
+  it('donne l’étape entière (ligne, fonction, code)', () => {
+    const e = parsePythonError(
+      `Traceback (most recent call last):\n  File "${F}", line 4, in f\n    x = 1/0\nZeroDivisionError: division by zero\n`
+    )!
+    expect(findStudentFrame(e, (f) => f === F)).toEqual({
+      file: F,
+      line: 4,
+      name: 'f',
+      source: 'x = 1/0'
+    })
+    expect(findStudentFrame(e, () => false)).toBeNull()
   })
 })

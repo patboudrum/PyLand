@@ -108,16 +108,24 @@ export function parsePythonError(stderr: string): PythonError | null {
 }
 
 /**
- * Numéro de la ligne fautive **dans le fichier de l'élève** : la dernière étape de l'erreur
- * qui se trouve dans son fichier. Si l'erreur vient d'un module qu'il importe, c'est donc la
- * ligne de son code qui a appelé ce module. `null` si aucune étape n'est dans son fichier.
+ * Étape de l'erreur située **dans le fichier de l'élève** : la dernière qui s'y trouve. Si
+ * l'erreur vient d'un module qu'il importe, c'est donc l'étape de son code qui a appelé ce
+ * module. `null` si aucune étape n'est dans son fichier.
  */
+export function findStudentFrame(
+  error: PythonError,
+  isStudentFile: (file: string) => boolean
+): PythonErrorFrame | null {
+  for (let i = error.frames.length - 1; i >= 0; i--) {
+    if (isStudentFile(error.frames[i].file)) return error.frames[i]
+  }
+  return null
+}
+
+/** Numéro de la ligne fautive dans le fichier de l'élève (voir `findStudentFrame`). */
 export function findStudentLine(
   error: PythonError,
   isStudentFile: (file: string) => boolean
 ): number | null {
-  for (let i = error.frames.length - 1; i >= 0; i--) {
-    if (isStudentFile(error.frames[i].file)) return error.frames[i].line
-  }
-  return null
+  return findStudentFrame(error, isStudentFile)?.line ?? null
 }

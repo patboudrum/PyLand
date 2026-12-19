@@ -3,14 +3,12 @@ import { join } from 'path'
 import type { ErrorExplainResult } from '../../shared/errorExplain'
 import type { LessonCatalog, LessonGetResult } from '../../shared/lessons'
 import { parsePythonError } from '../../shared/pythonError'
+import { MAX_ERROR_TEXT } from '../../shared/runError'
 import type { VerifyStartResult } from '../../shared/verify'
 import type { PythonIpc } from '../python/ipc'
 import { explainError } from './errorExplainer'
 import { createLessonReader } from './lessonReader'
 import { createLessonVerifier } from './verifyService'
-
-/** Nombre de caractères d'erreur examinés (la dernière erreur est toujours à la fin). */
-const MAX_ERROR_TEXT = 100_000
 
 /**
  * Dossier des leçons : `lecons/` à la racine du projet en développement,

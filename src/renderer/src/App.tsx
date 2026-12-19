@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import CodeEditor from './components/CodeEditor'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import CodeEditor, { type CodeEditorHandle } from './components/CodeEditor'
 import LessonPanel from './components/LessonPanel'
 import ModeSwitch from './components/ModeSwitch'
 import Console from './components/Console'
@@ -12,6 +12,7 @@ import { useLessons } from './hooks/useLessons'
 import { useRun } from './hooks/useRun'
 import { useSessionProgress } from './hooks/useSessionProgress'
 import { useVerification } from './hooks/useVerification'
+import { errorLineToShow } from '../../shared/runError'
 import { VERIFY_SHORTCUT } from '../../shared/verifyDisplay'
 
 function App(): React.JSX.Element {
@@ -20,6 +21,9 @@ function App(): React.JSX.Element {
   const [mode, setMode] = useState<AppMode>(DEFAULT_MODE)
   const { state, recheck } = usePythonDetection()
   const { state: runState, run, stop, sendInput, clear } = useRun()
+  const editorRef = useRef<CodeEditorHandle>(null)
+  // Document dont le programme a été lancé en dernier : la ligne fautive n'a de sens que pour lui.
+  const [runDocumentId, setRunDocumentId] = useState<number | null>(null)
   const progress = useSessionProgress()
   const verification = useVerification(lessons.current?.id ?? null, progress.markValidated)
 
@@ -28,16 +32,18 @@ function App(): React.JSX.Element {
     (state.detection.status === 'absent' || state.detection.status === 'trop-ancien')
 
   const canRun = !state.loading
-  const { code, markSaved } = doc
+  const { code, markSaved, documentId } = doc
+  const errorLine = errorLineToShow(runState.error, runDocumentId, documentId, code)
   const toggleRun = useCallback((): void => {
     if (runState.running) stop()
     else if (canRun) {
       // Si le document a un fichier, le lancement l'enregistre d'abord (enregistrement automatique).
+      setRunDocumentId(documentId)
       void run(code).then((result) => {
         if (result?.ok && result.file) markSaved(code, result.file.name)
       })
     }
-  }, [runState.running, canRun, code, markSaved, run, stop])
+  }, [runState.running, canRun, code, documentId, markSaved, run, stop])
 
   // Vérifier : seulement avec une leçon en cours, en mode Apprendre, et si Python est disponible.
   const canVerify = lessons.current !== null && showsLessonPanel(mode) && canRun && !needsInstall
@@ -123,9 +129,20 @@ function App(): React.JSX.Element {
         />
         <div className="app-main">
           <div className="app-editor">
-            <CodeEditor value={doc.code} onChange={doc.setCode} documentId={doc.documentId} />
+            <CodeEditor
+              ref={editorRef}
+              value={doc.code}
+              onChange={doc.setCode}
+              documentId={doc.documentId}
+              errorLine={errorLine}
+            />
           </div>
-          <Console state={runState} onClear={clear} onInput={sendInput} />
+          <Console
+            state={runState}
+            onClear={clear}
+            onInput={sendInput}
+            onGoToLine={(line) => editorRef.current?.goToLine(line)}
+          />
         </div>
       </div>
       {needsInstall && <PythonInstallGuide detection={state.detection} onRecheck={recheck} />}

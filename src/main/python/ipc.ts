@@ -3,12 +3,18 @@ import { join } from 'path'
 import { detectPython } from './detector'
 import { createPytestEnv, type PytestEnvOutcome } from './pytestEnv'
 import type { FileService } from '../files/fileService'
+import { createErrorPathRewriter, createPathMapper } from './errorPaths'
 import { createOutputBatcher } from './outputBatcher'
 import { resolveRunTarget } from './runTarget'
 import { startRun, type PythonOk, type RunHandle } from './runner'
 import type { PythonDetection } from '../../shared/python'
 import type { PytestEnvResult } from '../../shared/pytestEnv'
-import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../../shared/run'
+import {
+  UNNAMED_PROGRAM_NAME,
+  type RunExitEvent,
+  type RunOutputEvent,
+  type RunStartResult
+} from '../../shared/run'
 
 const MAX_CODE_LENGTH = 1_000_000
 const MAX_INPUT_LENGTH = 100_000
@@ -103,6 +109,17 @@ export function registerPythonIpc(files: FileService): PythonIpc {
         if (!sender.isDestroyed()) sender.send(channel, payload)
       }
 
+      const runsDir = join(app.getPath('temp'), 'pyland-runs')
+      // Dans les messages d'erreur de Python, le chemin du fichier devient son nom, ou « ton programme ».
+      const programName = target.kind === 'file' ? target.name : UNNAMED_PROGRAM_NAME
+      const rewriter = createErrorPathRewriter(
+        createPathMapper(
+          target.kind === 'file'
+            ? { kind: 'file', path: target.path, name: target.name }
+            : { kind: 'temp', baseDir: runsDir }
+        )
+      )
+
       let runId = ''
       let exited = false
       // La sortie est regroupée (quelques dizaines de ms) pour ne pas saturer l'interface.
@@ -111,17 +128,22 @@ export function registerPythonIpc(files: FileService): PythonIpc {
       )
       const handle = await startRun({
         python: lastOk,
-        ...(target.kind === 'file'
-          ? { filePath: target.path }
-          : { code, baseDir: join(app.getPath('temp'), 'pyland-runs') }),
+        ...(target.kind === 'file' ? { filePath: target.path } : { code, baseDir: runsDir }),
         events: {
-          onOutput: (stream, text) => batcher.push(stream, text),
+          onOutput: (stream, text) => {
+            if (stream === 'stderr') {
+              const shown = rewriter.push(text)
+              if (shown) batcher.push(stream, shown)
+            } else batcher.push(stream, text)
+          },
           onExit: (exit) => {
+            const rest = rewriter.flush()
+            if (rest) batcher.push('stderr', rest)
             batcher.flush() // la sortie doit arriver avant l'événement de fin
             exited = true
             current = null
             busy = false
-            send('python:exit', { runId, ...exit })
+            send('python:exit', { runId, ...exit, programName })
           }
         }
       })

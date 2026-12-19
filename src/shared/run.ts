@@ -2,6 +2,9 @@
 
 export type OutputStream = 'stdout' | 'stderr'
 
+/** Nom donné, dans les messages d'erreur, à un programme qui n'est pas enregistré dans un fichier. */
+export const UNNAMED_PROGRAM_NAME = 'ton programme'
+
 export interface RunOutputEvent {
   runId: string
   stream: OutputStream
@@ -17,6 +20,11 @@ export interface RunExitEvent {
   stopped?: boolean
   /** Renseigné si Python n'a pas pu démarrer. */
   error?: string
+  /**
+   * Nom sous lequel le programme apparaît dans les messages d'erreur de Python : le nom du
+   * fichier enregistré, ou `UNNAMED_PROGRAM_NAME`.
+   */
+  programName?: string
 }
 
 export type RunStartResult =
