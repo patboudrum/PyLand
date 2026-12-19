@@ -11,4 +11,5 @@ debloque: []
 # Un `:` oublié, un nom mal écrit, une ligne mal décalée.
 lecons_liees_erreurs:
   SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
   NameError: 02-variables/01-variables

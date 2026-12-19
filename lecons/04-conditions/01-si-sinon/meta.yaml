@@ -11,4 +11,5 @@ debloque: []
 # Un `:` oublié ou une faute de frappe : leçon sur les erreurs de syntaxe ; une ligne mal décalée est une IndentationError.
 lecons_liees_erreurs:
   SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
   NameError: 02-variables/01-variables

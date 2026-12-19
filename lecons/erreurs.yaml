@@ -30,7 +30,9 @@
 # repoErrorGuide.test.ts lance chaque exemple avec toutes les versions installées. Après toute
 # modification de ce fichier : npm test.
 #
-# Les champs « lecon » seront ajoutés quand les leçons correspondantes existeront (étape 8).
+# Le champ « lecon » désigne une leçon existante du dossier lecons/ (le lecteur signale un lien cassé).
+# Il manque encore des leçons pour KeyError, AttributeError, RecursionError, ImportError, OSError... :
+# leur champ « lecon » sera ajouté avec les leçons sur les dictionnaires, les modules, les fichiers.
 
 # ---------------------------------------------------------------------------
 # Erreurs d'écriture : Python n'a même pas pu commencer le programme
@@ -172,6 +174,7 @@ IndentationError:
     - "Les lignes d'un même bloc doivent avoir exactement le même décalage. L'usage est de 4 espaces."
     - "La ligne qui suit un `:` doit être décalée vers la droite."
     - "Évite de mélanger espaces et tabulations."
+  lecon: 04-conditions/01-si-sinon
   cas:
     - motif: expected an indented block
       titre: Il manque un décalage après la ligne précédente
@@ -212,6 +215,7 @@ NameError:
     - "Vérifie l'orthographe, lettre par lettre : `prenom` et `Prenom` sont deux noms différents pour Python, et un accent compte aussi."
     - "La ligne qui crée la variable (`prenom = ...`) doit se trouver **avant** la ligne qui l'utilise."
     - "Pour écrire du texte, il faut des guillemets : `print(\"Bonjour\")` et non `print(Bonjour)`."
+  lecon: 02-variables/01-variables
   cas:
     - motif: name '(?<nom>[^']+)' is not defined
       titre: Python ne connaît pas le nom « {nom} »
@@ -225,6 +229,7 @@ UnboundLocalError:
   pistes:
     - "Mets la ligne qui donne sa valeur au nom **avant** la ligne qui l'utilise."
     - "Si tu voulais utiliser une variable créée en dehors de la fonction, passe-la plutôt à la fonction, entre ses parenthèses : `def f(x):`."
+  lecon: 07-fonctions/01-fonctions
   cas:
     - motif: local variable '(?<nom>[^']+)'
       titre: La variable « {nom} » n'a pas encore de valeur
@@ -242,6 +247,7 @@ TypeError:
   cas:
     - motif: can only concatenate str [(]not "(?<autre>[^"]+)"[)] to str
       titre: Impossible d'additionner un texte et un nombre
+      lecon: 02-variables/03-texte
       explication: |
         Tu essaies de coller un texte avec une valeur de type `{autre}` en utilisant `+`. Python ne sait additionner que des textes entre eux, ou des nombres entre eux.
       pistes:
@@ -249,6 +255,7 @@ TypeError:
         - "Ou sépare les éléments par des virgules dans `print` : `print(\"J'ai\", age, \"ans\")`."
     - motif: can only concatenate (?<genre>list|tuple)
       titre: Impossible d'ajouter autre chose qu'une liste à une liste
+      lecon: 06-listes/01-listes
       explication: |
         Avec `+`, on ne peut mettre bout à bout que deux listes. Ici, tu essaies d'ajouter autre chose (un nombre, un texte...) à une liste.
       pistes:
@@ -256,6 +263,7 @@ TypeError:
         - "Ou mets l'élément dans une petite liste : `ma_liste + [element]`."
     - motif: "unsupported operand type[(]s[)] for [^:]+: .*'NoneType'"
       titre: Une des valeurs est « rien » (None)
+      lecon: 07-fonctions/01-fonctions
       explication: |
         Tu essaies de calculer avec une valeur qui vaut `None`, c'est-à-dire « rien ». Cela arrive souvent quand on récupère le résultat d'une fonction qui n'a pas de `return`, ou d'une méthode comme `.sort()` ou `.append()` qui modifie la liste mais ne renvoie rien.
       pistes:
@@ -264,6 +272,7 @@ TypeError:
         - "Ne range pas dans une variable le résultat de `.sort()` ou `.append()` : ces méthodes modifient la liste elle-même."
     - motif: "unsupported operand type[(]s[)] for (?<signe>[^:]+): '(?<a>[^']+)' and '(?<b>[^']+)'"
       titre: Ce calcul mélange des types incompatibles
+      lecon: 03-saisie/02-demander-nombre
       explication: |
         Tu essaies de faire `{signe}` entre une valeur de type `{a}` et une valeur de type `{b}`. Python ne sait pas faire ce calcul entre ces deux types.
       pistes:
@@ -271,12 +280,14 @@ TypeError:
         - "Vérifie que tu n'as pas mélangé un nombre et un texte dans la même opération."
     - motif: can't multiply sequence by non-int
       titre: On ne multiplie un texte que par un nombre entier
+      lecon: 03-saisie/02-demander-nombre
       explication: |
         Multiplier un texte par un nombre répète ce texte (`"ab" * 3` donne `"ababab"`). Mais l'autre valeur doit être un nombre **entier** : ici, ce n'est pas le cas (souvent, c'est un texte tapé avec `input()`).
       pistes:
         - "Transforme la réponse en nombre entier avec `int(...)` avant de multiplier."
     - motif: "'(?<sorte>[<>]=?)' not supported between instances of '(?<a>[^']+)' and '(?<b>[^']+)'"
       titre: On ne compare pas un texte et un nombre
+      lecon: 03-saisie/02-demander-nombre
       explication: |
         Tu compares une valeur de type `{a}` avec une valeur de type `{b}` en utilisant `{sorte}`. Python ne sait pas dire lequel est « plus grand » entre un texte et un nombre.
       pistes:
@@ -297,6 +308,7 @@ TypeError:
         - "Si elle vaut `None`, vérifie la fonction qui la produit : il lui manque peut-être un `return`."
     - motif: "'(?<objet>[^']+)' object is not iterable"
       titre: Impossible de parcourir cette valeur
+      lecon: 05-boucles/01-for-range
       explication: |
         Une boucle `for` (ou une autre instruction) veut parcourir les éléments d'une valeur de type `{objet}`, mais on ne peut pas la parcourir : un nombre, par exemple, n'a pas d'éléments.
       pistes:
@@ -304,12 +316,14 @@ TypeError:
         - "Si la valeur vaut `None`, une fonction a oublié son `return`."
     - motif: object of type '(?<objet>[^']+)' has no len[(][)]
       titre: Impossible de compter les éléments de cette valeur
+      lecon: 06-listes/01-listes
       explication: |
         `len(...)` compte les éléments d'un texte, d'une liste ou d'un dictionnaire. Une valeur de type `{objet}` n'en a pas, donc elle ne peut pas être comptée.
       pistes:
         - "Pour connaître le nombre de chiffres d'un nombre, transforme-le d'abord en texte : `len(str(nombre))`."
     - motif: (?<genre>list|string|tuple) indices must be
       titre: La position doit être un nombre entier
+      lecon: 06-listes/01-listes
       explication: |
         Pour prendre un élément d'une liste ou un caractère d'un texte, on donne sa **position** : un nombre entier (`ma_liste[0]`). Ici, ce n'est pas un nombre entier.
       pistes:
@@ -330,6 +344,7 @@ TypeError:
         - "Utilise plutôt un texte, un nombre ou un tuple comme clé."
     - motif: "'(?<objet>[^']+)' object cannot be interpreted as an integer"
       titre: Un nombre entier est attendu
+      lecon: 05-boucles/01-for-range
       explication: |
         Une fonction comme `range(...)` attend un nombre **entier**, et elle a reçu une valeur de type `{objet}` (par exemple un nombre à virgule, ou un texte).
       pistes:
@@ -337,6 +352,7 @@ TypeError:
         - "Si la valeur vient de `input()`, transforme-la avec `int(...)`."
     - motif: takes (?<attendu>[0-9]+) positional arguments? but (?<recu>[0-9]+) (?:was|were) given
       titre: Trop de valeurs données à la fonction
+      lecon: 07-fonctions/01-fonctions
       explication: |
         La fonction attend {attendu} valeur(s) et tu lui en as donné {recu}.
       pistes:
@@ -344,12 +360,14 @@ TypeError:
         - "Vérifie aussi la ligne qui appelle la fonction : une valeur est peut-être en trop."
     - motif: missing (?<nombre>[0-9]+) required positional argument
       titre: Il manque des valeurs à donner à la fonction
+      lecon: 07-fonctions/01-fonctions
       explication: |
         Tu appelles une fonction sans lui donner toutes les valeurs dont elle a besoin : il en manque {nombre}.
       pistes:
         - "Regarde la ligne `def` de la fonction : chaque nom entre ses parenthèses est une valeur à fournir quand on l'appelle."
     - motif: got an unexpected keyword argument '(?<nom>[^']+)'
       titre: La fonction ne connaît pas « {nom} »
+      lecon: 07-fonctions/01-fonctions
       explication: |
         Tu as écrit `{nom}=...` en appelant une fonction, mais elle n'a aucun paramètre portant ce nom.
       pistes:
@@ -369,6 +387,7 @@ ZeroDivisionError:
     - "Le nombre **après** le `/` (ou `//` ou `%`) vaut 0. Vérifie d'où vient ce nombre."
     - "Affiche-le avec `print(...)` juste avant la division pour voir sa valeur."
     - "Si ce nombre vient d'une réponse tapée par quelqu'un, pense qu'il peut taper 0 : un `if` peut éviter la division dans ce cas."
+  lecon: 02-variables/02-calculs
 
 IndexError:
   titre: Une position qui n'existe pas
@@ -377,6 +396,7 @@ IndexError:
   pistes:
     - "Les positions commencent à **0** : une liste de 3 éléments a les positions 0, 1 et 2, pas 3."
     - "Affiche `len(...)` pour voir combien d'éléments il y a vraiment."
+  lecon: 06-listes/01-listes
   cas:
     - motif: (?<genre>list|string|tuple) index out of range
       titre: Cette position n'existe pas
@@ -429,12 +449,14 @@ ValueError:
   cas:
     - motif: "invalid literal for int[(][)] with base 10: ''$"
       titre: Le texte à transformer en nombre est vide
+      lecon: 03-saisie/02-demander-nombre
       explication: |
         `int(...)` a reçu un texte vide : en général, la personne a appuyé sur Entrée sans rien taper.
       pistes:
         - "Vérifie le texte avant de le transformer : `if reponse != \"\":`."
     - motif: "invalid literal for int[(][)] with base 10: '(?<texte>[^']*)'"
       titre: Impossible de transformer « {texte} » en nombre entier
+      lecon: 03-saisie/02-demander-nombre
       explication: |
         `int(...)` ne peut transformer que du texte qui ne contient **que des chiffres** (avec éventuellement un signe `-`). Le texte `{texte}` contient autre chose.
       pistes:
@@ -442,6 +464,7 @@ ValueError:
         - "Vérifie qu'il n'y a ni lettre, ni espace, ni virgule dans la réponse tapée."
     - motif: "could not convert string to float: '(?<texte>[^']*)'"
       titre: Impossible de transformer « {texte} » en nombre à virgule
+      lecon: 03-saisie/02-demander-nombre
       explication: |
         `float(...)` a reçu un texte qui n'est pas un nombre. Attention : en Python, la virgule décimale s'écrit avec un **point**.
       pistes:
@@ -456,6 +479,7 @@ ValueError:
         - "Si les valeurs viennent d'un texte découpé avec `.split()`, affiche-le pour voir combien de morceaux il donne."
     - motif: x not in list|is not in list
       titre: Cette valeur n'est pas dans la liste
+      lecon: 06-listes/01-listes
       explication: |
         Tu demandes de retirer ou de chercher dans la liste une valeur qui n'y est pas.
       pistes:
@@ -608,6 +632,7 @@ EOFError:
   pistes:
     - "Réponds dans le champ de saisie de la console, sous le programme, puis appuie sur Entrée."
     - "Vérifie que ton programme ne demande pas plus de réponses qu'il n'en reçoit."
+  lecon: 03-saisie/01-demander-texte
 
 # ---------------------------------------------------------------------------
 # Autres

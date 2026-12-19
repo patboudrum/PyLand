@@ -770,7 +770,47 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
     })
 
     it('une erreur sans leçon liée n’en propose pas', async () => {
-      expect((await explain(python, { code: 'print(1 / 0)\n' })).lesson).toBeUndefined()
+      expect((await explain(python, { code: 'print({}["a"])\n' })).lesson).toBeUndefined()
+    })
+
+    // Liens écrits dans `erreurs.yaml` (8C), hors de toute leçon (mode Créer) : seul `erreurs.yaml` compte.
+    it.each([
+      ['NameError', 'print(prenom)\n', '02-variables/01-variables'],
+      ['IndentationError', 'if True:\nprint(1)\n', '04-conditions/01-si-sinon'],
+      ['ZeroDivisionError', 'print(1 / 0)\n', '02-variables/02-calculs'],
+      [
+        'EOFError',
+        'import os, sys\nsys.stdin = open(os.devnull)\ninput()\n',
+        '03-saisie/01-demander-texte'
+      ],
+      ['ValueError', 'int("abc")\n', '03-saisie/02-demander-nombre'],
+      ['IndexError', 'print([1][3])\n', '06-listes/01-listes'],
+      [
+        'UnboundLocalError',
+        'def f():\n    print(x)\n    x = 1\nf()\n',
+        '07-fonctions/01-fonctions'
+      ],
+      ['TypeError (texte + nombre)', 'print("a" + 1)\n', '02-variables/03-texte'],
+      ['TypeError (texte comparé)', 'print("5" > 3)\n', '03-saisie/02-demander-nombre'],
+      ['TypeError (arguments)', 'def f(x):\n    pass\nf(1, 2)\n', '07-fonctions/01-fonctions']
+    ])('%s : la leçon à revoir est %s', async (_nom, code, attendue) => {
+      const e = await explain(python, { code })
+      expect(e.lesson?.id).toBe(attendue)
+    })
+
+    it('IndentationError dans la leçon « for et range » : la leçon « Si… sinon » (le lien de meta.yaml passe avant SyntaxError)', async () => {
+      const e = await explain(
+        python,
+        { code: 'for i in range(2):\nprint(i)\n' },
+        '05-boucles/01-for-range'
+      )
+      expect(e.type).toBe('IndentationError')
+      expect(e.lesson?.id).toBe('04-conditions/01-si-sinon')
+    })
+
+    it('IndentationError dans la leçon « Si… sinon » : pas de lien vers cette même leçon', async () => {
+      const e = await explain(python, { code: 'if True:\nprint(1)\n' }, '04-conditions/01-si-sinon')
+      expect(e.lesson).toBeUndefined()
     })
 
     it('un programme arrêté par sys.exit ne donne rien à expliquer', async () => {

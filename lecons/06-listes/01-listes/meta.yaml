@@ -11,4 +11,5 @@ debloque: []
 # Un `:` oublié, un guillemet ou un crochet manquant, un nom de variable mal écrit.
 lecons_liees_erreurs:
   SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
   NameError: 02-variables/01-variables
