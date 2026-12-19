@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 2 sur 8 (2A faite) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 2 sur 8 (2A, 2B faites) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -38,10 +38,12 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
   - Un seul programme à la fois ; le programme est arrêté si PyLand se ferme
   - 10 tests avec un vrai Python (sortie, erreurs, accents, direct, `input()` sans saisie, arrêt, nettoyage, Python introuvable)
   - Interface **provisoire** : un bouton Exécuter et une zone de texte brute, pour pouvoir tester. La vraie console remplace tout cela en 2B
-- ⬜ **2B** Console de sortie et boutons Exécuter / Arrêter (remplace la zone provisoire de 2A)
-  - Panneau de console sous l'éditeur, sortie normale et erreurs distinguées par la couleur
-  - Bouton Exécuter qui devient Arrêter pendant l'exécution, raccourci F5
-  - Arrêt fiable d'une boucle infinie (sous Windows, il faut arrêter aussi les processus enfants)
+- ✅ **2B** Console de sortie et boutons Exécuter / Arrêter (remplace la zone provisoire de 2A)
+  - Panneau de console sous l'éditeur : sortie normale et erreurs (en rouge), défilement automatique (qui s'interrompt si l'élève remonte relire), bouton Effacer, message de fin (« Programme terminé / arrêté », code de sortie seulement en cas d'erreur)
+  - Bouton Exécuter qui devient Arrêter pendant l'exécution, raccourci F5 (lance ou arrête)
+  - Arrêt fiable : tout l'arbre de processus est arrêté (`taskkill /T /F` sous Windows, groupe de processus ailleurs), l'événement de fin indique `stopped`
+  - 3 nouveaux tests avec un vrai Python (`stopped`, programme qui se termine seul, sous-processus bien arrêté) ; 26 tests au total
+  - Interface à valider à la main (couleurs, F5, défilement) : non testable automatiquement
 - ⬜ **2C** Saisie avec `input()`
   - Champ de saisie dans la console, la réponse est envoyée au programme
   - Test avec un programme qui pose plusieurs questions à la suite
@@ -155,4 +157,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étape 1 terminée (1A, 1B, 1C) et sous-étape 2A terminée. Prochaine sous-étape : 2B (console et bouton Arrêter).
+Étape 1 terminée (1A, 1B, 1C), sous-étapes 2A et 2B terminées. Prochaine sous-étape : 2C (saisie avec `input()`).

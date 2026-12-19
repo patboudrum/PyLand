@@ -72,6 +72,10 @@ export function registerPythonIpc(): void {
     }
   })
 
+  ipcMain.handle('python:stop', () => {
+    current?.kill()
+  })
+
   // Ne jamais laisser un programme d'élève tourner après la fermeture de PyLand.
   app.on('before-quit', () => current?.kill())
 }

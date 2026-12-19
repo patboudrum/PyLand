@@ -17,15 +17,20 @@ export interface RunState {
 const INITIAL: RunState = { running: false, output: [], exit: null, startError: null }
 
 /** Lance du code Python et suit sa sortie en direct. */
-export function useRun(): { state: RunState; run: (code: string) => void } {
+export function useRun(): {
+  state: RunState
+  run: (code: string) => void
+  stop: () => void
+  clear: () => void
+} {
   const [state, setState] = useState<RunState>(INITIAL)
 
   useEffect(() => {
     const offOutput = window.api.onRunOutput(({ stream, text }) =>
       setState((s) => ({ ...s, output: [...s.output, { stream, text }] }))
     )
-    const offExit = window.api.onRunExit(({ exitCode, signal, error }) =>
-      setState((s) => ({ ...s, running: false, exit: { exitCode, signal, error } }))
+    const offExit = window.api.onRunExit(({ exitCode, signal, error, stopped }) =>
+      setState((s) => ({ ...s, running: false, exit: { exitCode, signal, error, stopped } }))
     )
     return () => {
       offOutput()
@@ -48,5 +53,13 @@ export function useRun(): { state: RunState; run: (code: string) => void } {
       .catch((error) => setState({ ...INITIAL, startError: String(error) }))
   }, [])
 
-  return { state, run }
+  const stop = useCallback(() => {
+    void window.api.stopCode()
+  }, [])
+
+  const clear = useCallback(() => {
+    setState((s) => (s.running ? { ...s, output: [], exit: null } : INITIAL))
+  }, [])
+
+  return { state, run, stop, clear }
 }

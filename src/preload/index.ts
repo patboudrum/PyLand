@@ -17,6 +17,8 @@ const api = {
   detectPython: (): Promise<PythonDetection> => ipcRenderer.invoke('python:detect'),
   /** Lance le code dans un processus Python séparé. */
   runCode: (code: string): Promise<RunStartResult> => ipcRenderer.invoke('python:run', code),
+  /** Arrête le programme en cours (et ses sous-processus). */
+  stopCode: (): Promise<void> => ipcRenderer.invoke('python:stop'),
   onRunOutput: (callback: (event: RunOutputEvent) => void) =>
     subscribe<RunOutputEvent>('python:output', callback),
   onRunExit: (callback: (event: RunExitEvent) => void) =>

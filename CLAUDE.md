@@ -119,6 +119,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 
 - `src/main/python/runner.ts` : écrit le code dans un dossier temporaire, lance `python -u` sur l'exécutable détecté (pas le lanceur `py`), renvoie la sortie en direct, supprime le dossier à la fin. Indépendant d'Electron, testé avec un vrai Python.
 - `src/main/python/ipc.ts` : canaux `python:detect`, `python:run` (invoke) et `python:output`, `python:exit` (événements). Un seul programme à la fois.
-- Côté interface : `window.api.runCode / onRunOutput / onRunExit`, hook `useRun`.
+- Arrêt : `window.api.stopCode()` (canal `python:stop`) → `RunHandle.kill()`, qui arrête tout l'arbre de processus (`taskkill /PID <pid> /T /F` sous Windows ; `detached` + `process.kill(-pid)` ailleurs). L'événement `python:exit` porte `stopped: true` dans ce cas.
+- Côté interface : `window.api.runCode / stopCode / onRunOutput / onRunExit`, hook `useRun` (`run`, `stop`, `clear`), composant `Console`. Le bouton Exécuter devient Arrêter pendant l'exécution ; F5 fait les deux.
 - `src/shared/` : code partagé main/renderer, sans dépendance Node ni DOM (types, guide d'installation).
 - Le détecteur reçoit un « runner » injectable : c'est ce qui permet de le tester sans Python réel.

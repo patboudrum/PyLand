@@ -14,7 +14,7 @@ export interface RunEvents {
 
 export interface RunHandle {
   runId: string
-  /** Arrête le programme (l'arrêt complet, avec ses sous-processus, arrive en 2B). */
+  /** Arrête le programme et tous les sous-processus qu'il a lancés. */
   kill: () => void
 }
 
@@ -48,6 +48,9 @@ export async function startRun({
   const child = spawn(python.executable, ['-u', scriptPath], {
     cwd: runDir,
     windowsHide: true,
+    // Hors Windows : le programme forme son propre groupe de processus,
+    // ce qui permet d'arrêter d'un coup lui et ses enfants.
+    detached: process.platform !== 'win32',
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUNBUFFERED: '1' }
   })
@@ -58,6 +61,7 @@ export async function startRun({
   child.stderr.on('data', (text: string) => events.onOutput('stderr', text))
 
   let finished = false
+  let stopped = false
   const finish = (event: Omit<RunExitEvent, 'runId'>): void => {
     if (finished) return
     finished = true
@@ -69,7 +73,37 @@ export async function startRun({
 
   child.on('error', (error) => finish({ exitCode: null, signal: null, error: error.message }))
   // `close` (et non `exit`) : on attend d'avoir reçu toute la sortie.
-  child.on('close', (exitCode, signal) => finish({ exitCode, signal }))
+  child.on('close', (exitCode, signal) =>
+    finish({ exitCode, signal, ...(stopped && { stopped: true }) })
+  )
 
-  return { runId, kill: () => void child.kill() }
+  return {
+    runId,
+    kill: () => {
+      if (finished || stopped) return
+      stopped = true
+      killProcessTree(child.pid)
+    }
+  }
+}
+
+/**
+ * Arrête un processus et tous ses descendants.
+ * `child.kill()` ne suffit pas : sous Windows il laisse les sous-processus en vie.
+ */
+function killProcessTree(pid: number | undefined): void {
+  if (pid === undefined) return
+  try {
+    if (process.platform === 'win32') {
+      // /T : tout l'arbre de processus, /F : arrêt forcé.
+      spawn('taskkill', ['/PID', String(pid), '/T', '/F'], {
+        windowsHide: true,
+        stdio: 'ignore'
+      }).on('error', () => undefined)
+    } else {
+      process.kill(-pid, 'SIGKILL') // PID négatif : tout le groupe
+    }
+  } catch {
+    // Le processus est déjà terminé : rien à arrêter.
+  }
 }

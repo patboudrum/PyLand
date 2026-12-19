@@ -3,7 +3,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { detectPython } from './detector'
-import { startRun, type PythonOk } from './runner'
+import { startRun, type PythonOk, type RunHandle } from './runner'
 import type { OutputStream, RunExitEvent } from '../../shared/run'
 
 // Ces tests lancent un vrai Python : ils sont ignorés si aucun Python compatible n'est installé.
@@ -36,6 +36,15 @@ async function run(code: string, py: PythonOk): Promise<Result> {
 }
 
 let baseDir: string
+
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
 
 beforeAll(async () => {
   baseDir = await mkdtemp(join(tmpdir(), 'pyland-test-'))
@@ -101,7 +110,7 @@ describe.skipIf(!python)('startRun (avec un vrai Python)', () => {
     expect(r.exit.exitCode).toBe(0)
   })
 
-  it('peut être interrompu avec kill()', async () => {
+  it('peut être interrompu avec kill() et le signale (stopped)', async () => {
     const exit = await new Promise<Omit<RunExitEvent, 'runId'>>((resolve, reject) => {
       startRun({
         python: python!,
@@ -113,6 +122,58 @@ describe.skipIf(!python)('startRun (avec un vrai Python)', () => {
         .catch(reject)
     })
     expect(exit.exitCode === 0).toBe(false)
+    expect(exit.stopped).toBe(true)
+  })
+
+  it('ne marque pas « stopped » un programme qui se termine seul', async () => {
+    const r = await run('print(1)', python!)
+    expect(r.exit.stopped).toBeUndefined()
+  })
+
+  it('arrête aussi les sous-processus lancés par le programme', async () => {
+    const code = [
+      'import subprocess, sys, time',
+      'enfant = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])',
+      'print(enfant.pid, flush=True)',
+      'time.sleep(60)'
+    ].join('\n')
+
+    let stdout = ''
+    let childPid = 0
+    const exit = await new Promise<Omit<RunExitEvent, 'runId'>>((resolve, reject) => {
+      startRun({
+        python: python!,
+        code,
+        baseDir,
+        events: {
+          onOutput: (_stream, text) => {
+            stdout += text
+            // Dès que le PID du sous-processus est connu, on arrête le programme.
+            if (!childPid && stdout.includes('\n')) {
+              childPid = Number(stdout.trim())
+              handle?.kill()
+            }
+          },
+          onExit: resolve
+        }
+      })
+        .then((h) => {
+          handle = h
+        })
+        .catch(reject)
+      let handle: RunHandle | undefined
+    })
+
+    expect(exit.stopped).toBe(true)
+    expect(childPid).toBeGreaterThan(0)
+    // Le sous-processus doit avoir disparu (on lui laisse un court délai).
+    let alive = true
+    for (let i = 0; i < 20 && alive; i++) {
+      alive = isAlive(childPid)
+      if (alive) await new Promise((r) => setTimeout(r, 100))
+    }
+    if (alive) process.kill(childPid, 'SIGKILL') // nettoyage si le test échoue
+    expect(alive).toBe(false)
   })
 
   it('supprime le dossier temporaire après l’exécution', async () => {

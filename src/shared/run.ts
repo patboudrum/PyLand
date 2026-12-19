@@ -13,6 +13,8 @@ export interface RunExitEvent {
   /** Code de sortie du programme (0 = succès). null si le programme a été interrompu. */
   exitCode: number | null
   signal: string | null
+  /** Vrai si l'élève a arrêté le programme (bouton Arrêter). */
+  stopped?: boolean
   /** Renseigné si Python n'a pas pu démarrer. */
   error?: string
 }
