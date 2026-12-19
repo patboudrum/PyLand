@@ -1,4 +1,5 @@
-import { mkdtemp, rm } from 'fs/promises'
+import { execFile } from 'child_process'
+import { mkdir, mkdtemp, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -6,15 +7,52 @@ import { detectPython } from '../python/detector'
 import { startRun, type PythonOk } from '../python/runner'
 import type { ErrorExplanation } from '../../shared/errorExplain'
 import { parsePythonError } from '../../shared/pythonError'
-import { explainError } from './errorExplainer'
+import { ancestry, explainError } from './errorExplainer'
 import { createLessonReader } from './lessonReader'
 
-// Le fichier `lecons/erreurs.yaml` livré avec PyLand, face aux vraies erreurs d'un vrai Python :
-// chaque motif est écrit pour le message anglais de Python, il doit donc être vérifié contre lui.
-const detection = await detectPython(process.platform)
-const python = detection.status === 'ok' ? detection : null
+// Le fichier `lecons/erreurs.yaml` livré avec PyLand, face aux vraies erreurs de vrais Python.
+// Les motifs sont écrits pour les messages anglais de Python, qui changent d'une version à l'autre :
+// chaque exemple est donc lancé avec toutes les versions installées (3.13, 3.14...).
 
 const reader = createLessonReader(join(__dirname, '..', '..', '..', 'lecons'))
+
+/** Un Python à partir de sa commande (`py -3.14`, `python3.14`...), ou null s'il n'est pas installé. */
+function probe(command: string, args: string[]): Promise<PythonOk | null> {
+  return new Promise((resolve) => {
+    execFile(
+      command,
+      [
+        ...args,
+        '-c',
+        'import sys; print(sys.executable); print("%d.%d.%d" % sys.version_info[:3])'
+      ],
+      { timeout: 10_000, windowsHide: true },
+      (error, stdout) => {
+        if (error) return resolve(null)
+        const [executable, version] = String(stdout).trim().split(/\r?\n/)
+        if (!executable || !version) return resolve(null)
+        resolve({ status: 'ok', command, args, version, executable, tkinter: false })
+      }
+    )
+  })
+}
+
+async function findPythons(): Promise<PythonOk[]> {
+  const found: PythonOk[] = []
+  const detected = await detectPython(process.platform)
+  if (detected.status === 'ok') found.push(detected)
+  const candidates =
+    process.platform === 'win32'
+      ? [probe('py', ['-3.13']), probe('py', ['-3.14']), probe('py', ['-3.15'])]
+      : [probe('python3.13', []), probe('python3.14', []), probe('python3.15', [])]
+  for (const python of await Promise.all(candidates)) {
+    if (python && python.version.startsWith('3.')) found.push(python)
+  }
+  const byExecutable = new Map(found.map((p) => [p.executable.toLowerCase(), p]))
+  return [...byExecutable.values()].filter((p) => Number(p.version.split('.')[1]) >= 13)
+}
+
+const pythons = await findPythons()
 let baseDir: string
 
 beforeAll(async () => {
@@ -25,13 +63,15 @@ afterAll(async () => {
   await rm(baseDir, { recursive: true, force: true })
 })
 
-function stderrOf(code: string): Promise<string> {
+function stderrOf(
+  python: PythonOk,
+  source: { code: string } | { filePath: string }
+): Promise<string> {
   return new Promise((resolve, reject) => {
     let stderr = ''
     startRun({
-      python: python as PythonOk,
-      code,
-      baseDir,
+      python,
+      ...('code' in source ? { code: source.code, baseDir } : { filePath: source.filePath }),
       events: {
         onOutput: (stream, text) => {
           if (stream === 'stderr') stderr += text
@@ -42,17 +82,590 @@ function stderrOf(code: string): Promise<string> {
   })
 }
 
-async function explain(code: string, lessonId: string | null = null): Promise<ErrorExplanation> {
-  const error = parsePythonError(await stderrOf(code))
-  expect(error, code).not.toBeNull()
+/** Messages réels vus pendant les tests : sert à vérifier que chaque motif du fichier a servi. */
+const seen: { type: string; message: string }[] = []
+
+async function explain(
+  python: PythonOk,
+  source: { code: string } | { filePath: string },
+  lessonId: string | null = null
+): Promise<ErrorExplanation> {
+  const stderr = await stderrOf(python, source)
+  const error = parsePythonError(stderr)
+  expect(error, stderr).not.toBeNull()
+  seen.push({ type: error!.type, message: error!.message })
   const result = explainError(
     error!,
     await reader.getErrorGuide(),
     await reader.getErrorLessons(lessonId)
   )
-  if (!result.explained) throw new Error(`Pas d'explication pour : ${code}`)
+  if (!result.explained) throw new Error(`Pas d'explication pour : ${stderr}`)
   return result.explanation
 }
+
+interface Example {
+  nom: string
+  code: string
+  type: string
+  title: string
+  /** Fragments qui doivent figurer dans l'explication. */
+  contient?: string[]
+}
+
+const EXAMPLES: Example[] = [
+  // --- SyntaxError
+  {
+    nom: 'parenthèse jamais fermée',
+    code: 'print("a"\nx = 2\n',
+    type: 'SyntaxError',
+    title: "Une parenthèse n'a jamais été fermée",
+    contient: ['`(`']
+  },
+  {
+    nom: 'crochet jamais fermé',
+    code: 'x = [1, 2\nprint(x)\n',
+    type: 'SyntaxError',
+    title: "Une parenthèse n'a jamais été fermée",
+    contient: ['`[`']
+  },
+  {
+    nom: 'accolade jamais fermée',
+    code: 'd = {"a": 1\nprint(d)\n',
+    type: 'SyntaxError',
+    title: "Une parenthèse n'a jamais été fermée",
+    contient: ['`{`']
+  },
+  {
+    nom: 'parenthèse fermante de trop',
+    code: 'print("a"))\n',
+    type: 'SyntaxError',
+    title: "Une parenthèse fermée n'a jamais été ouverte",
+    contient: ['`)`']
+  },
+  {
+    nom: 'mauvais signe de fermeture',
+    code: 'x = (1, 2]\n',
+    type: 'SyntaxError',
+    title: "Une parenthèse n'est pas refermée avec le bon signe",
+    contient: ['`(`', '`]`']
+  },
+  {
+    nom: 'triples guillemets',
+    code: 's = """abc\nprint(s)\n',
+    type: 'SyntaxError',
+    title: "Un texte entre triples guillemets n'est pas terminé"
+  },
+  {
+    nom: 'guillemet oublié',
+    code: 'print("abc)\n',
+    type: 'SyntaxError',
+    title: "Un texte n'est pas terminé"
+  },
+  {
+    nom: 'deux-points (if)',
+    code: 'if True\n    print(1)\n',
+    type: 'SyntaxError',
+    title: 'Il manque un deux-points'
+  },
+  {
+    nom: 'deux-points (def)',
+    code: 'def f()\n    return 1\n',
+    type: 'SyntaxError',
+    title: 'Il manque un deux-points'
+  },
+  {
+    nom: '= au lieu de ==',
+    code: 'x = 1\nif x = 1:\n    pass\n',
+    type: 'SyntaxError',
+    title: 'Un seul « = » pour comparer'
+  },
+  {
+    nom: 'valeur à gauche du =',
+    code: '5 = x\n',
+    type: 'SyntaxError',
+    title: 'Impossible de ranger une valeur à cet endroit'
+  },
+  {
+    nom: 'virgule oubliée',
+    code: 'print("a" "b" x)\n',
+    type: 'SyntaxError',
+    title: 'Il manque sans doute une virgule'
+  },
+  {
+    nom: 'virgule oubliée dans une liste',
+    code: 'x = [1 2 3]\n',
+    type: 'SyntaxError',
+    title: 'Il manque sans doute une virgule'
+  },
+  {
+    nom: 'print sans parenthèses',
+    code: 'print "a"\n',
+    type: 'SyntaxError',
+    title: "« print » s'écrit avec des parenthèses"
+  },
+  {
+    nom: 'guillemets courbes',
+    code: 'print(\u201ca\u201d)\n',
+    type: 'SyntaxError',
+    title: "Un caractère n'est pas autorisé dans le code",
+    contient: ['\u201c', 'U+201C']
+  },
+  {
+    nom: 'caractère invisible',
+    code: 'x = 1\u00a0+ 2\n',
+    type: 'SyntaxError',
+    title: "Un caractère invisible s'est glissé dans le code"
+  },
+  {
+    nom: 'return hors fonction',
+    code: 'return 1\n',
+    type: 'SyntaxError',
+    title: "Cette instruction n'est pas à sa place",
+    contient: ['`return`']
+  },
+  {
+    nom: 'break hors boucle',
+    code: 'break\n',
+    type: 'SyntaxError',
+    title: "Cette instruction n'est pas à sa place",
+    contient: ['`break`']
+  },
+  {
+    nom: 'continue hors boucle',
+    code: 'continue\n',
+    type: 'SyntaxError',
+    title: "Cette instruction n'est pas à sa place",
+    contient: ['`continue`']
+  },
+  {
+    nom: 'nombre collé à des lettres',
+    code: 'x = 1abc\n',
+    type: 'SyntaxError',
+    title: 'Un nombre est collé à des lettres'
+  },
+  {
+    nom: 'zéro devant un nombre',
+    code: 'x = 007\n',
+    type: 'SyntaxError',
+    title: 'Un nombre ne s’écrit pas avec un zéro devant'.replace('’', "'")
+  },
+  {
+    nom: 'paramètres dans le désordre',
+    code: 'def f(a, b=1, c):\n    pass\n',
+    type: 'SyntaxError',
+    title: 'Les paramètres ne sont pas dans le bon ordre'
+  },
+  {
+    nom: 'accolade de f-string',
+    code: 'x = 1\nprint(f"{x")\n',
+    type: 'SyntaxError',
+    title: 'Un texte avec des accolades est mal écrit'
+  },
+  {
+    nom: 'mot réservé (texte général)',
+    code: 'class = 1\n',
+    type: 'SyntaxError',
+    title: 'Python ne comprend pas cette ligne'
+  },
+  // --- IndentationError
+  {
+    nom: 'bloc non décalé',
+    code: 'if True:\nprint(1)\n',
+    type: 'IndentationError',
+    title: 'Il manque un décalage après la ligne précédente'
+  },
+  {
+    nom: 'bloc non décalé (def)',
+    code: 'def f():\nreturn 1\n',
+    type: 'IndentationError',
+    title: 'Il manque un décalage après la ligne précédente'
+  },
+  {
+    nom: 'décalage en trop',
+    code: 'x = 1\n    y = 2\n',
+    type: 'IndentationError',
+    title: 'Cette ligne est décalée sans raison'
+  },
+  {
+    nom: 'retour entre deux niveaux',
+    code: 'if True:\n        x = 1\n    y = 2\n',
+    type: 'IndentationError',
+    title: 'Le retour à gauche ne tombe sur aucun niveau'
+  },
+  {
+    nom: 'tabulations mélangées',
+    code: 'if True:\n\tx=1\n        y=2\n',
+    type: 'TabError',
+    title: 'Espaces et tabulations sont mélangés'
+  },
+  // --- NameError
+  {
+    nom: 'nom inconnu',
+    code: 'x = 1\nprint(prenom)\n',
+    type: 'NameError',
+    title: 'Python ne connaît pas le nom « prenom »',
+    contient: ['`prenom`']
+  },
+  {
+    nom: 'variable locale trop tôt',
+    code: 'def f():\n    print(a)\n    a = 1\nf()\n',
+    type: 'UnboundLocalError',
+    title: "La variable « a » n'a pas encore de valeur"
+  },
+  // --- TypeError
+  {
+    nom: 'texte + nombre',
+    code: 'print("a" + 1)\n',
+    type: 'TypeError',
+    title: "Impossible d'additionner un texte et un nombre",
+    contient: ['`int`']
+  },
+  {
+    nom: 'liste + nombre',
+    code: 'print([1] + 2)\n',
+    type: 'TypeError',
+    title: "Impossible d'ajouter autre chose qu'une liste à une liste"
+  },
+  {
+    nom: 'calcul avec None',
+    code: 'x = None\nprint(x + 1)\n',
+    type: 'TypeError',
+    title: 'Une des valeurs est « rien » (None)'
+  },
+  {
+    nom: 'nombre + texte',
+    code: 'print(1 + "a")\n',
+    type: 'TypeError',
+    title: 'Ce calcul mélange des types incompatibles',
+    contient: ['`int`', '`str`']
+  },
+  {
+    nom: 'texte - nombre',
+    code: 'print("a" - 1)\n',
+    type: 'TypeError',
+    title: 'Ce calcul mélange des types incompatibles'
+  },
+  {
+    nom: 'texte * texte',
+    code: 'print("a" * "b")\n',
+    type: 'TypeError',
+    title: 'On ne multiplie un texte que par un nombre entier'
+  },
+  {
+    nom: 'comparaison texte / nombre',
+    code: 'print("a" < 1)\n',
+    type: 'TypeError',
+    title: 'On ne compare pas un texte et un nombre',
+    contient: ['`<`']
+  },
+  {
+    nom: 'appel d’un nombre',
+    code: 'x = 5\nx()\n',
+    type: 'TypeError',
+    title: 'Des parenthèses après quelque chose qui n’est pas une fonction'.replace('’', "'"),
+    contient: ['`int`']
+  },
+  {
+    nom: 'fonction écrasée par une variable',
+    code: 'sum = 0\nprint(sum([1, 2]))\n',
+    type: 'TypeError',
+    title: 'Des parenthèses après quelque chose qui n’est pas une fonction'.replace('’', "'")
+  },
+  {
+    nom: 'crochets sur un nombre',
+    code: 'x = 5\nprint(x[0])\n',
+    type: 'TypeError',
+    title: 'Des crochets sur une valeur qui n’en accepte pas'.replace('’', "'")
+  },
+  {
+    nom: 'crochets sur None',
+    code: 'x = None\nprint(x[0])\n',
+    type: 'TypeError',
+    title: 'Des crochets sur une valeur qui n’en accepte pas'.replace('’', "'"),
+    contient: ['`NoneType`']
+  },
+  {
+    nom: 'boucle sur un nombre',
+    code: 'for i in 5:\n    pass\n',
+    type: 'TypeError',
+    title: 'Impossible de parcourir cette valeur'
+  },
+  {
+    nom: 'len d’un nombre',
+    code: 'len(5)\n',
+    type: 'TypeError',
+    title: 'Impossible de compter les éléments de cette valeur'
+  },
+  {
+    nom: 'position qui n’est pas un entier (liste)',
+    code: 'l = [1]\nprint(l["a"])\n',
+    type: 'TypeError',
+    title: 'La position doit être un nombre entier'
+  },
+  {
+    nom: 'position qui n’est pas un entier (texte)',
+    code: 's = "abc"\nprint(s["a"])\n',
+    type: 'TypeError',
+    title: 'La position doit être un nombre entier'
+  },
+  {
+    nom: 'modifier un texte',
+    code: 's = "abc"\ns[0] = "x"\n',
+    type: 'TypeError',
+    title: 'Cette valeur ne peut pas être modifiée case par case'
+  },
+  {
+    nom: 'liste comme clé',
+    code: 'd = {}\nd[[1]] = 1\n',
+    type: 'TypeError',
+    title: 'Cette valeur ne peut pas servir de clé'
+  },
+  {
+    nom: 'range avec un décimal',
+    code: 'for i in range(2.5):\n    pass\n',
+    type: 'TypeError',
+    title: 'Un nombre entier est attendu',
+    contient: ['`float`']
+  },
+  {
+    nom: 'trop de valeurs données',
+    code: 'def f(a):\n    pass\nf(1, 2)\n',
+    type: 'TypeError',
+    title: 'Trop de valeurs données à la fonction',
+    contient: ['1', '2']
+  },
+  {
+    nom: 'valeurs manquantes',
+    code: 'def f(a, b):\n    pass\nf()\n',
+    type: 'TypeError',
+    title: 'Il manque des valeurs à donner à la fonction',
+    contient: ['il en manque 2']
+  },
+  {
+    nom: 'paramètre inconnu',
+    code: 'def f(a):\n    pass\nf(b=1)\n',
+    type: 'TypeError',
+    title: 'La fonction ne connaît pas « b »'
+  },
+  {
+    nom: 'join avec des nombres',
+    code: 'print(", ".join([1, 2]))\n',
+    type: 'TypeError',
+    title: '« join » ne colle que des textes'
+  },
+  {
+    nom: 'autre TypeError (texte général du type)',
+    code: 'int(None)\n',
+    type: 'TypeError',
+    title: 'Une opération avec le mauvais type de valeur'
+  },
+  // --- ZeroDivisionError
+  {
+    nom: 'division /',
+    code: 'print(1 / 0)\n',
+    type: 'ZeroDivisionError',
+    title: 'Une division par zéro'
+  },
+  {
+    nom: 'division //',
+    code: 'print(1 // 0)\n',
+    type: 'ZeroDivisionError',
+    title: 'Une division par zéro'
+  },
+  {
+    nom: 'reste %',
+    code: 'print(1 % 0)\n',
+    type: 'ZeroDivisionError',
+    title: 'Une division par zéro'
+  },
+  {
+    nom: 'division décimale',
+    code: 'print(1.0 / 0)\n',
+    type: 'ZeroDivisionError',
+    title: 'Une division par zéro'
+  },
+  // --- IndexError, KeyError
+  {
+    nom: 'position hors liste',
+    code: 'l = [1]\nprint(l[3])\n',
+    type: 'IndexError',
+    title: "Cette position n'existe pas"
+  },
+  {
+    nom: 'position hors texte',
+    code: 's = "ab"\nprint(s[5])\n',
+    type: 'IndexError',
+    title: "Cette position n'existe pas"
+  },
+  {
+    nom: 'pop d’une liste vide',
+    code: 'l = []\nl.pop()\n',
+    type: 'IndexError',
+    title: "Impossible de retirer un élément d'une liste vide"
+  },
+  {
+    nom: 'case de liste inexistante',
+    code: 'l = []\nl[0] = 1\n',
+    type: 'IndexError',
+    title: "Cette case de la liste n'existe pas encore"
+  },
+  {
+    nom: 'choix dans une liste vide',
+    code: 'import random\nrandom.choice([])\n',
+    type: 'IndexError',
+    title: 'Impossible de choisir dans une liste vide'
+  },
+  {
+    nom: 'clé absente (texte)',
+    code: 'd = {}\nd["a"]\n',
+    type: 'KeyError',
+    title: "La clé « 'a' » n'est pas dans le dictionnaire"
+  },
+  {
+    nom: 'clé absente (nombre)',
+    code: 'd = {}\nd[1]\n',
+    type: 'KeyError',
+    title: "La clé « 1 » n'est pas dans le dictionnaire"
+  },
+  // --- ValueError
+  {
+    nom: 'int du texte vide',
+    code: 'int("")\n',
+    type: 'ValueError',
+    title: 'Le texte à transformer en nombre est vide'
+  },
+  {
+    nom: 'int de lettres',
+    code: 'int("abc")\n',
+    type: 'ValueError',
+    title: 'Impossible de transformer « abc » en nombre entier'
+  },
+  {
+    nom: 'int d’un décimal',
+    code: 'int("3.5")\n',
+    type: 'ValueError',
+    title: 'Impossible de transformer « 3.5 » en nombre entier',
+    contient: ['float']
+  },
+  {
+    nom: 'float avec une virgule',
+    code: 'float("3,5")\n',
+    type: 'ValueError',
+    title: 'Impossible de transformer « 3,5 » en nombre à virgule',
+    contient: ['point']
+  },
+  {
+    nom: 'trop peu de valeurs à répartir',
+    code: 'a, b = [1]\n',
+    type: 'ValueError',
+    title: 'Le nombre de valeurs ne correspond pas'
+  },
+  {
+    nom: 'trop de valeurs à répartir',
+    code: 'a, b = [1, 2, 3]\n',
+    type: 'ValueError',
+    title: 'Le nombre de valeurs ne correspond pas'
+  },
+  {
+    nom: 'remove absent',
+    code: 'l = [1]\nl.remove(5)\n',
+    type: 'ValueError',
+    title: "Cette valeur n'est pas dans la liste"
+  },
+  {
+    nom: 'index absent',
+    code: 'l = [1]\nl.index(5)\n',
+    type: 'ValueError',
+    title: "Cette valeur n'est pas dans la liste"
+  },
+  {
+    nom: 'racine d’un négatif',
+    code: 'import math\nmath.sqrt(-1)\n',
+    type: 'ValueError',
+    title: "Ce calcul n'est pas possible avec ce nombre"
+  },
+  {
+    nom: 'intervalle aléatoire vide',
+    code: 'import random\nrandom.randint(5, 1)\n',
+    type: 'ValueError',
+    title: "L'intervalle de nombres est vide"
+  },
+  {
+    nom: 'autre ValueError (texte général du type)',
+    code: 'chr(-1)\n',
+    type: 'ValueError',
+    title: 'Une valeur du bon type, mais qui ne convient pas'
+  },
+  {
+    nom: 'fichier non texte',
+    code: 'open("bin.dat", "wb").write(bytes([0xe9, 0xff]))\nopen("bin.dat", encoding="utf-8").read()\n',
+    type: 'UnicodeDecodeError',
+    title: "Un fichier n'est pas lisible comme du texte"
+  },
+  // --- AttributeError
+  {
+    nom: 'attribut d’un nombre',
+    code: 'x = 1\nx.foo()\n',
+    type: 'AttributeError',
+    title: "Une valeur de type « int » n'a pas de « foo »"
+  },
+  {
+    nom: 'méthode de liste sur un texte',
+    code: '"abc".append("d")\n',
+    type: 'AttributeError',
+    title: "Une valeur de type « str » n'a pas de « append »"
+  },
+  {
+    nom: 'module sans cette fonction',
+    code: 'import math\nmath.foo\n',
+    type: 'AttributeError',
+    title: 'Le module « math » ne contient pas « foo »'
+  },
+  {
+    nom: 'None sans cette méthode',
+    code: 'x = None\nx.append(1)\n',
+    type: 'AttributeError',
+    title: 'La valeur est « rien » (None)'
+  },
+  // --- Import
+  {
+    nom: 'module absent',
+    code: 'import nopemodule\n',
+    type: 'ModuleNotFoundError',
+    title: 'Python ne trouve pas le module « nopemodule »'
+  },
+  {
+    nom: 'module écrit avec une majuscule',
+    code: 'import Random\n',
+    type: 'ModuleNotFoundError',
+    title: 'Python ne trouve pas le module « Random »'
+  },
+  {
+    nom: 'nom absent d’un module',
+    code: 'from math import nope\n',
+    type: 'ImportError',
+    title: "« nope » n'existe pas dans le module « math »"
+  },
+  // --- Fichiers et autres
+  {
+    nom: 'fichier introuvable',
+    code: 'open("nope.txt")\n',
+    type: 'FileNotFoundError',
+    title: 'Le fichier « nope.txt » est introuvable'
+  },
+  {
+    nom: 'entrée terminée',
+    code: 'import os, sys\nsys.stdin = open(os.devnull)\ninput()\n',
+    type: 'EOFError',
+    title: "Le programme attendait une réponse qui n'est pas venue"
+  },
+  {
+    nom: 'récursion infinie',
+    code: 'def f():\n    return f()\nf()\n',
+    type: 'RecursionError',
+    title: "Une fonction s'appelle elle-même sans jamais s'arrêter"
+  }
+]
 
 describe('lecons/erreurs.yaml', () => {
   it('est valide et ne signale aucun problème', async () => {
@@ -61,86 +674,123 @@ describe('lecons/erreurs.yaml', () => {
   })
 })
 
-describe.skipIf(!python)('lecons/erreurs.yaml face à de vraies erreurs Python', () => {
-  it('NameError : le nom inconnu est repris dans le titre', async () => {
-    const e = await explain('x = 1\nprint(prenom)\n')
-    expect(e.title).toBe('Python ne connaît pas le nom « prenom »')
-    expect(e.explanation).toContain('`prenom`')
-    expect(e.known).toBe(true)
-    expect(e.hints.length).toBeGreaterThan(0)
-  })
-
-  it('NameError avec suggestion de Python : explication trouvée et suggestion transmise', async () => {
-    const e = await explain('prenom = "a"\nprint(prenon)\n')
-    expect(e.title).toContain('prenon')
-    expect(e.suggestion).toBe('prenom')
-  })
-
-  it.each([
-    ['print("a"\nx = 2\n', 'Une parenthèse n’a jamais été fermée'.replace('’', "'")],
-    ['x = [1, 2\nprint(x)\n', 'Une parenthèse n’a jamais été fermée'.replace('’', "'")],
-    ['print("abc)\n', 'Un texte n’est pas terminé'.replace('’', "'")],
-    ['if True\n    print(1)\n', 'Il manque un deux-points'],
-    ['x = 1\nif x = 1:\n    pass\n', 'Un seul « = » pour comparer'],
-    ['class = 1\n', 'Python ne comprend pas cette ligne']
-  ])('SyntaxError : %j', async (code, title) => {
-    const e = await explain(code)
-    expect(e.type).toBe('SyntaxError')
-    expect(e.title).toBe(title)
-    expect(e.lesson).toEqual({ id: '01-bases/01-premier-print', title: 'Afficher un message' })
-  })
-
-  it('SyntaxError dans la leçon 2 : la leçon 1 est à revoir (lien écrit dans meta.yaml)', async () => {
-    const e = await explain('print("a"\n', '01-bases/02-plusieurs-lignes')
-    expect(e.lesson).toEqual({ id: '01-bases/01-premier-print', title: 'Afficher un message' })
-  })
-
-  it('SyntaxError dans la leçon 1 : pas de lien vers la leçon qu’on fait déjà', async () => {
-    const e = await explain('print("a"\n', '01-bases/01-premier-print')
-    expect(e.lesson).toBeUndefined()
-  })
-
-  it('une erreur sans leçon liée n’en propose pas', async () => {
-    expect((await explain('print(1 / 0)\n')).lesson).toBeUndefined()
-  })
-
-  it('SyntaxError : le signe ouvert est repris dans l’explication', async () => {
-    expect((await explain('x = [1, 2\n')).explanation).toContain('`[`')
-  })
-
-  it('IndentationError et TabError utilisent l’explication de SyntaxError', async () => {
-    const indent = await explain('if True:\nprint(1)\n')
-    expect(indent).toMatchObject({
-      type: 'IndentationError',
-      title: 'Python ne comprend pas cette ligne'
+describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies erreurs Python', () => {
+  describe.each(pythons.map((p) => [`Python ${p.version}`, p] as const))('%s', (_label, python) => {
+    it.each(EXAMPLES)('$nom ($type)', async ({ code, type, title, contient }) => {
+      const e = await explain(python, { code })
+      expect(e.type).toBe(type)
+      expect(e.title).toBe(title)
+      expect(e.known).toBe(true)
+      const texte = [e.explanation, ...e.hints].join('\n')
+      for (const fragment of contient ?? []) expect(texte).toContain(fragment)
     })
-    const tab = await explain('if True:\n\tx=1\n        y=2\n')
-    expect(tab.type).toBe('TabError')
-    expect(tab.known).toBe(true)
+
+    it('NameError avec suggestion de Python : explication trouvée et suggestion transmise', async () => {
+      const e = await explain(python, { code: 'prenom = "a"\nprint(prenon)\n' })
+      expect(e.title).toContain('prenon')
+      expect(e.suggestion).toBe('prenom')
+    })
+
+    it('un fichier qui porte le nom d’un module de Python est signalé (AttributeError)', async () => {
+      const dir = join(baseDir, `shadow-attr-${python.version}`)
+      await mkdir(dir)
+      const filePath = join(dir, 'random.py')
+      await writeFile(filePath, 'import random\nprint(random.randint(1, 6))\n', 'utf8')
+      const e = await explain(python, { filePath })
+      expect(e.type).toBe('AttributeError')
+      expect(e.title).toBe("Ton fichier porte le nom d'un module de Python")
+      expect(e.explanation).toContain('`random`')
+    })
+
+    it('un fichier qui porte le nom d’un module de Python est signalé (ImportError)', async () => {
+      const dir = join(baseDir, `shadow-import-${python.version}`)
+      await mkdir(dir)
+      const filePath = join(dir, 'turtle.py')
+      await writeFile(filePath, 'from turtle import forward\nforward(10)\n', 'utf8')
+      const e = await explain(python, { filePath })
+      expect(e.type).toBe('ImportError')
+      expect(e.title).toBe("Ton fichier porte le nom d'un module de Python")
+    })
+
+    it('deux fichiers qui s’importent l’un l’autre (ImportError) : le conseil est donné', async () => {
+      const dir = join(baseDir, `circular-import-${python.version}`)
+      await mkdir(dir)
+      await writeFile(join(dir, 'a.py'), 'from b import y\nx = 1\n', 'utf8')
+      await writeFile(join(dir, 'b.py'), 'from a import x\ny = 2\n', 'utf8')
+      const e = await explain(python, { filePath: join(dir, 'a.py') })
+      expect(e.type).toBe('ImportError')
+      expect(e.title).toBe("« y » n'existe pas dans le module « b »")
+      expect(e.hints.join('\n')).toContain("s'importent l'un l'autre")
+    })
+
+    it('deux fichiers qui s’importent l’un l’autre (AttributeError) : le conseil est donné', async () => {
+      const dir = join(baseDir, `circular-attr-${python.version}`)
+      await mkdir(dir)
+      await writeFile(join(dir, 'a.py'), 'import b\nprint(b.y)\n', 'utf8')
+      await writeFile(join(dir, 'b.py'), 'import a\nprint(a.z)\n', 'utf8')
+      const e = await explain(python, { filePath: join(dir, 'a.py') })
+      expect(e.type).toBe('AttributeError')
+      expect(e.title).toBe('Le module « b » ne contient pas « y »')
+      expect(e.hints.join('\n')).toContain("s'importent l'un l'autre")
+    })
+
+    it('un fichier voisin auquel il manque une fonction : explication du module', async () => {
+      const dir = join(baseDir, `neighbour-${python.version}`)
+      await mkdir(dir)
+      await writeFile(join(dir, 'outils.py'), 'def diviser(a, b):\n    return a / b\n', 'utf8')
+      await writeFile(join(dir, 'main.py'), 'import outils\nprint(outils.divise(1, 2))\n', 'utf8')
+      const e = await explain(python, { filePath: join(dir, 'main.py') })
+      expect(e.title).toBe('Le module « outils » ne contient pas « divise »')
+      expect(e.suggestion).toBe('diviser')
+    })
+
+    it.skipIf(process.platform !== 'win32')(
+      'ouvrir un dossier comme un fichier (Windows)',
+      async () => {
+        const e = await explain(python, { code: 'open(".")\n' })
+        expect(e.type).toBe('PermissionError')
+        expect(e.title).toBe('Accès refusé')
+      }
+    )
+
+    it('une erreur sans explication écrite reçoit le texte général', async () => {
+      const e = await explain(python, { code: 'assert 1 == 2\n' })
+      expect(e.type).toBe('AssertionError')
+      expect(e.known).toBe(false)
+    })
+
+    it('SyntaxError dans la leçon 2 : la leçon 1 est à revoir (lien écrit dans meta.yaml)', async () => {
+      const e = await explain(python, { code: 'print("a"\n' }, '01-bases/02-plusieurs-lignes')
+      expect(e.lesson).toEqual({ id: '01-bases/01-premier-print', title: 'Afficher un message' })
+    })
+
+    it('SyntaxError dans la leçon 1 : pas de lien vers la leçon qu’on fait déjà', async () => {
+      const e = await explain(python, { code: 'print("a"\n' }, '01-bases/01-premier-print')
+      expect(e.lesson).toBeUndefined()
+    })
+
+    it('une erreur sans leçon liée n’en propose pas', async () => {
+      expect((await explain(python, { code: 'print(1 / 0)\n' })).lesson).toBeUndefined()
+    })
+
+    it('un programme arrêté par sys.exit ne donne rien à expliquer', async () => {
+      expect(
+        parsePythonError(await stderrOf(python, { code: 'import sys\nsys.exit("fini")\n' }))
+      ).toBeNull()
+    })
   })
 
-  it('ZeroDivisionError', async () => {
-    expect((await explain('print(1 / 0)\n')).title).toBe('Une division par zéro')
-  })
-
-  it('TypeError : texte + nombre, argument manquant, autre message', async () => {
-    const concat = await explain('print("a" + 1)\n')
-    expect(concat.title).toBe('Impossible d’additionner un texte et un nombre'.replace('’', "'"))
-    expect(concat.explanation).toContain('`int`')
-    const missing = await explain('def f(a, b):\n    pass\nf()\n')
-    expect(missing.title).toBe('Il manque des valeurs à donner à la fonction')
-    expect(missing.explanation).toContain('il en manque 2')
-    const other = await explain('len(5)\n')
-    expect(other.title).toBe('Une opération avec le mauvais type de valeur')
-  })
-
-  it('une erreur sans explication écrite reçoit le texte général', async () => {
-    const e = await explain('import os\nos.nope()\n')
-    expect(e.type).toBe('AttributeError')
-    expect(e.known).toBe(false)
-  })
-
-  it('un programme arrêté par sys.exit ne donne rien à expliquer', async () => {
-    expect(parsePythonError(await stderrOf('import sys\nsys.exit("fini")\n'))).toBeNull()
+  // Doit rester le dernier test : il s'appuie sur les messages vus pendant les précédents.
+  it('chaque cas du fichier est confirmé par un vrai message de Python', async () => {
+    const unconfirmed: string[] = []
+    for (const [name, entry] of await reader.getErrorGuide()) {
+      for (const c of entry.cases) {
+        const confirmed = seen.some(
+          (s) => ancestry(s.type).includes(name) && c.pattern.test(s.message.slice(0, 2000))
+        )
+        if (!confirmed) unconfirmed.push(`${name} : ${c.source}`)
+      }
+    }
+    expect(unconfirmed).toEqual([])
   })
 })

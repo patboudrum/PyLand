@@ -18,21 +18,23 @@
 # de l'erreur. Les motifs cherchent dans le message anglais de Python (celui qui suit les deux-points).
 # Une erreur sans entrée reçoit un texte général ; une erreur proche (ModuleNotFoundError ->
 # ImportError, IndentationError -> SyntaxError...) utilise l'entrée de son « parent » si elle n'a pas la sienne.
-# Attention en YAML : un texte ne doit pas commencer par ` ou ' sans être mis entre guillemets "...".
+#
+# Pièges en YAML :
+#   - un texte qui commence par ` ou ' doit être mis entre guillemets "..." ;
+#   - un motif qui contient « : » (deux-points suivi d'une espace) doit être entre guillemets "..." ;
+#   - les pistes s'écrivent en liste avec des tirets (pas entre crochets, qui cassent avec {nom}).
+# Dans un motif, on écrit [(] et [)] plutôt que \( et \), [.] plutôt que \. : entre guillemets "...", chaque
+# antislash devrait être doublé (\\w), ce qui devient vite illisible.
+#
+# Les messages de Python changent un peu d'une version à l'autre (3.13, 3.14...) : le test
+# repoErrorGuide.test.ts lance chaque exemple avec toutes les versions installées. Après toute
+# modification de ce fichier : npm test.
+#
+# Les champs « lecon » seront ajoutés quand les leçons correspondantes existeront (étape 8).
 
-NameError:
-  titre: Python ne connaît pas ce nom
-  explication: |
-    Ton programme utilise un nom que Python ne connaît pas à cet endroit : une variable ou une fonction qui n'a pas été créée avant, ou dont le nom est mal écrit.
-  pistes:
-    - "Vérifie l'orthographe, lettre par lettre : `prenom` et `Prenom` sont deux noms différents pour Python."
-    - "La ligne qui crée la variable (`prenom = ...`) doit se trouver **avant** la ligne qui l'utilise."
-    - "Pour écrire du texte, il faut des guillemets : `print(\"Bonjour\")` et non `print(Bonjour)`."
-  cas:
-    - motif: name '(?<nom>[^']+)' is not defined
-      titre: Python ne connaît pas le nom « {nom} »
-      explication: |
-        Python ne connaît pas le nom `{nom}` à cet endroit. Soit tu ne l'as jamais créé avant cette ligne, soit il est écrit un peu différemment ailleurs.
+# ---------------------------------------------------------------------------
+# Erreurs d'écriture : Python n'a même pas pu commencer le programme
+# ---------------------------------------------------------------------------
 
 SyntaxError:
   titre: Python ne comprend pas cette ligne
@@ -41,6 +43,7 @@ SyntaxError:
   pistes:
     - "Regarde la ligne indiquée, et aussi celle juste au-dessus : l'oubli est parfois sur la ligne d'avant."
     - "Vérifie que chaque parenthèse, chaque crochet et chaque guillemet ouvert a bien son pareil pour le fermer."
+    - "Compare avec un exemple de la leçon : un mot, un signe ou une virgule manque peut-être."
   lecon: 01-bases/01-premier-print
   cas:
     - motif: "'(?<signe>[({[])' was never closed"
@@ -50,6 +53,25 @@ SyntaxError:
       pistes:
         - "Compte tes parenthèses sur cette ligne et sur les suivantes : il en faut autant qui ferment que qui ouvrent."
         - "Pense à la parenthèse de fin de `print(...)`."
+    - motif: unmatched '(?<signe>[)}\]])'
+      titre: Une parenthèse fermée n'a jamais été ouverte
+      explication: |
+        Tu as écrit `{signe}` pour fermer quelque chose, mais rien n'avait été ouvert avant. Il y a une parenthèse (ou un crochet) fermante de trop, ou il en manque une ouvrante.
+      pistes:
+        - "Compte les parenthèses de la ligne : il en faut autant qui ouvrent `(` que qui ferment `)`."
+        - "Si la ligne est juste, regarde la ligne précédente : une parenthèse y est peut-être ouverte au mauvais endroit."
+    - motif: closing parenthesis '(?<ferme>.)' does not match opening parenthesis '(?<ouvre>.)'
+      titre: Une parenthèse n'est pas refermée avec le bon signe
+      explication: |
+        Tu as ouvert `{ouvre}` mais tu le fermes avec `{ferme}`. Chaque signe doit être fermé par son pareil : `(` avec `)`, `[` avec `]`, `{` avec `}`.
+      pistes:
+        - "Remplace le signe de fermeture par celui qui correspond à l'ouverture."
+    - motif: unterminated triple-quoted string literal
+      titre: Un texte entre triples guillemets n'est pas terminé
+      explication: |
+        Un texte commence par trois guillemets, mais les trois guillemets qui devraient le terminer sont introuvables.
+      pistes:
+        - "Ferme le texte avec trois guillemets du même type que ceux du début."
     - motif: unterminated string literal
       titre: Un texte n'est pas terminé
       explication: |
@@ -69,6 +91,275 @@ SyntaxError:
         Le signe `=` sert à **ranger** une valeur dans une variable (`age = 12`). Pour **comparer** deux valeurs, par exemple dans un `if`, il faut deux signes : `==`.
       pistes:
         - "Remplace `=` par `==` dans la condition : `if age == 12:`."
+    - motif: cannot assign to
+      titre: Impossible de ranger une valeur à cet endroit
+      explication: |
+        Le signe `=` range la valeur de **droite** dans un nom de variable écrit à **gauche**. Ici, ce qui est à gauche n'est pas un nom de variable (c'est un nombre, un texte, un appel de fonction...).
+      pistes:
+        - "Le nom de la variable doit être à gauche et la valeur à droite : `age = 12` et non `12 = age`."
+        - "Si tu voulais comparer deux valeurs, écris deux signes : `==`."
+    - motif: Perhaps you forgot a comma
+      titre: Il manque sans doute une virgule
+      explication: |
+        Python lit deux éléments l'un à côté de l'autre sans rien entre eux. Dans une liste, dans les parenthèses d'un `print` ou dans une suite de valeurs, on les sépare par une virgule.
+      pistes:
+        - "Regarde la ligne indiquée et la ligne juste avant : cherche deux éléments collés sans virgule entre eux."
+        - "Pour afficher un texte et une variable ensemble : `print(\"Bonjour\", prenom)`."
+    - motif: Missing parentheses in call to 'print'
+      titre: « print » s'écrit avec des parenthèses
+      explication: |
+        Dans Python 3, ce que `print` doit afficher se met **entre parenthèses** : `print("Bonjour")`. Écrire `print "Bonjour"` est la façon de faire d'une très ancienne version de Python.
+      pistes:
+        - "Ajoute une parenthèse ouvrante après `print` et une fermante à la fin de la ligne."
+    - motif: invalid character '(?<signe>.+?)' [(]U[+](?<code>[0-9A-F]+)[)]
+      titre: Un caractère n'est pas autorisé dans le code
+      explication: |
+        Python a trouvé le caractère `{signe}` (code U+{code}) là où il n'a pas le droit d'être. C'est souvent des **guillemets courbes** « “ ” » ou des apostrophes courbes (copiées d'un traitement de texte ou d'un site web) à la place des guillemets droits `"` ou `'`.
+      pistes:
+        - "Retape le caractère indiqué au clavier, au lieu de le copier-coller."
+        - "Pour un texte, utilise les guillemets droits `\"` (touche 3) ou `'` (touche 4)."
+    - motif: invalid non-printable character
+      titre: Un caractère invisible s'est glissé dans le code
+      explication: |
+        Il y a dans ta ligne un caractère qu'on ne voit pas (souvent une espace spéciale arrivée avec un copier-coller). Python ne sait pas le lire.
+      pistes:
+        - "Efface les espaces au début ou au milieu de la ligne indiquée et retape-les avec la barre d'espace."
+    - motif: "'(?<mot>return|break|continue|yield)' outside"
+      titre: Cette instruction n'est pas à sa place
+      explication: |
+        L'instruction `{mot}` n'a de sens qu'à l'intérieur d'une fonction (`return`) ou d'une boucle (`break`, `continue`). Ici, elle est écrite en dehors.
+      pistes:
+        - "Vérifie le décalage de la ligne : elle doit être **dans** la fonction ou la boucle, donc décalée vers la droite."
+    - motif: "'continue' not properly in loop"
+      titre: Cette instruction n'est pas à sa place
+      explication: |
+        L'instruction `continue` n'a de sens qu'à l'intérieur d'une boucle (`for` ou `while`). Ici, elle est écrite en dehors.
+      pistes:
+        - "Vérifie le décalage de la ligne : elle doit être **dans** la boucle, donc décalée vers la droite."
+    - motif: invalid decimal literal
+      titre: Un nombre est collé à des lettres
+      explication: |
+        Python a trouvé un nombre directement suivi de lettres, par exemple `3abc` ou `2x`. Il ne peut pas deviner ce que tu veux dire. Un nom de variable ne peut pas **commencer** par un chiffre.
+      pistes:
+        - "Pour multiplier, écris le signe : `2 * x`."
+        - "Pour un nom de variable, commence par une lettre : `joueur1` et non `1joueur`."
+    - motif: leading zeros in decimal integer literals
+      titre: Un nombre ne s'écrit pas avec un zéro devant
+      explication: |
+        En Python, un nombre entier ne commence pas par un zéro (`007`, `05`) : ce serait une autre façon d'écrire les nombres, rarement utile.
+      pistes:
+        - "Enlève les zéros du début : `7` et non `007`."
+        - "Si tu veux afficher un `0` devant, écris plutôt un texte : `\"007\"`."
+    - motif: parameter without a default follows parameter with a default
+      titre: Les paramètres ne sont pas dans le bon ordre
+      explication: |
+        Dans la ligne `def`, les paramètres qui ont une **valeur par défaut** (`b=1`) doivent venir **après** ceux qui n'en ont pas.
+      pistes:
+        - "Déplace le paramètre sans valeur par défaut avant les autres."
+    - motif: f-string
+      titre: Un texte avec des accolades est mal écrit
+      explication: |
+        Dans un texte qui commence par `f"..."`, chaque `{` doit être refermée par une `}`, avec un nom de variable (ou un calcul) à l'intérieur.
+      pistes:
+        - "Vérifie que chaque `{` a bien son `}`."
+        - "Vérifie aussi que le nom (ou le calcul) écrit entre les accolades est bien orthographié."
+
+IndentationError:
+  titre: Les lignes ne sont pas bien décalées
+  explication: |
+    En Python, le **décalage** des lignes vers la droite (l'indentation) indique quelles lignes font partie d'un bloc : celles qui suivent un `if`, un `for`, un `while`, un `def`... Ici, un décalage n'est pas comme Python l'attend.
+  pistes:
+    - "Les lignes d'un même bloc doivent avoir exactement le même décalage. L'usage est de 4 espaces."
+    - "La ligne qui suit un `:` doit être décalée vers la droite."
+    - "Évite de mélanger espaces et tabulations."
+  cas:
+    - motif: expected an indented block
+      titre: Il manque un décalage après la ligne précédente
+      explication: |
+        La ligne d'avant se termine par un `:`, ce qui annonce un bloc. Python attend donc que la ligne suivante soit **décalée vers la droite**, et elle ne l'est pas.
+      pistes:
+        - "Décale la ligne indiquée vers la droite avec la touche Tab (ou 4 espaces)."
+        - "Un bloc ne peut pas rester vide : si tu n'as encore rien à y écrire, écris `pass`."
+    - motif: unexpected indent
+      titre: Cette ligne est décalée sans raison
+      explication: |
+        Cette ligne commence plus à droite que la précédente, alors que rien ne l'annonçait : la ligne d'avant ne se termine pas par un `:`.
+      pistes:
+        - "Enlève les espaces au début de la ligne indiquée pour l'aligner avec celle du dessus."
+        - "Regarde la ligne d'avant : il y manque peut-être un `:`."
+    - motif: unindent does not match
+      titre: Le retour à gauche ne tombe sur aucun niveau
+      explication: |
+        Cette ligne revient vers la gauche, mais elle ne s'aligne avec aucune des lignes d'au-dessus : son décalage est un peu trop grand ou un peu trop petit.
+      pistes:
+        - "Aligne-la exactement avec la ligne du bloc auquel elle appartient (même nombre d'espaces)."
+    - motif: inconsistent use of tabs
+      titre: Espaces et tabulations sont mélangés
+      explication: |
+        Le décalage de tes lignes est fait tantôt avec des espaces, tantôt avec des tabulations. Python ne sait pas les comparer.
+      pistes:
+        - "Choisis l'un des deux (les espaces sont conseillés) et refais le décalage de toutes les lignes du bloc avec lui."
+
+# ---------------------------------------------------------------------------
+# Erreurs pendant l'exécution : le programme a commencé, puis s'est arrêté
+# ---------------------------------------------------------------------------
+
+NameError:
+  titre: Python ne connaît pas ce nom
+  explication: |
+    Ton programme utilise un nom que Python ne connaît pas à cet endroit : une variable ou une fonction qui n'a pas été créée avant, ou dont le nom est mal écrit.
+  pistes:
+    - "Vérifie l'orthographe, lettre par lettre : `prenom` et `Prenom` sont deux noms différents pour Python, et un accent compte aussi."
+    - "La ligne qui crée la variable (`prenom = ...`) doit se trouver **avant** la ligne qui l'utilise."
+    - "Pour écrire du texte, il faut des guillemets : `print(\"Bonjour\")` et non `print(Bonjour)`."
+  cas:
+    - motif: name '(?<nom>[^']+)' is not defined
+      titre: Python ne connaît pas le nom « {nom} »
+      explication: |
+        Python ne connaît pas le nom `{nom}` à cet endroit. Soit tu ne l'as jamais créé avant cette ligne, soit il est écrit un peu différemment ailleurs.
+
+UnboundLocalError:
+  titre: Une variable de la fonction est utilisée trop tôt
+  explication: |
+    Dans une fonction, un nom auquel tu **donnes une valeur** (`x = ...`) appartient à cette fonction. Ici, tu l'utilises **avant** la ligne qui lui donne sa valeur, quand il n'a encore rien.
+  pistes:
+    - "Mets la ligne qui donne sa valeur au nom **avant** la ligne qui l'utilise."
+    - "Si tu voulais utiliser une variable créée en dehors de la fonction, passe-la plutôt à la fonction, entre ses parenthèses : `def f(x):`."
+  cas:
+    - motif: local variable '(?<nom>[^']+)'
+      titre: La variable « {nom} » n'a pas encore de valeur
+      explication: |
+        Dans cette fonction, tu donnes une valeur à `{nom}` plus bas, donc Python la considère comme propre à la fonction. Mais tu t'en sers avant, quand elle n'existe pas encore.
+
+TypeError:
+  titre: Une opération avec le mauvais type de valeur
+  explication: |
+    Ton programme essaie de faire quelque chose avec une valeur qui n'est pas du bon type : par exemple additionner un texte et un nombre, ou donner à une fonction le mauvais nombre de valeurs.
+  pistes:
+    - "Lis le message de Python : il dit quels types posent problème (`str` = texte, `int` = nombre entier, `float` = nombre à virgule, `list` = liste)."
+    - "Regarde la ligne indiquée et demande-toi quelle valeur est un texte et laquelle est un nombre."
+    - "Rappelle-toi que `input()` donne toujours du **texte**, même quand on tape un nombre."
+  cas:
+    - motif: can only concatenate str [(]not "(?<autre>[^"]+)"[)] to str
+      titre: Impossible d'additionner un texte et un nombre
+      explication: |
+        Tu essaies de coller un texte avec une valeur de type `{autre}` en utilisant `+`. Python ne sait additionner que des textes entre eux, ou des nombres entre eux.
+      pistes:
+        - "Transforme le nombre en texte avec `str(...)` : `\"J'ai \" + str(age) + \" ans\"`."
+        - "Ou sépare les éléments par des virgules dans `print` : `print(\"J'ai\", age, \"ans\")`."
+    - motif: can only concatenate (?<genre>list|tuple)
+      titre: Impossible d'ajouter autre chose qu'une liste à une liste
+      explication: |
+        Avec `+`, on ne peut mettre bout à bout que deux listes. Ici, tu essaies d'ajouter autre chose (un nombre, un texte...) à une liste.
+      pistes:
+        - "Pour ajouter un élément à une liste, utilise `ma_liste.append(element)`."
+        - "Ou mets l'élément dans une petite liste : `ma_liste + [element]`."
+    - motif: "unsupported operand type[(]s[)] for [^:]+: .*'NoneType'"
+      titre: Une des valeurs est « rien » (None)
+      explication: |
+        Tu essaies de calculer avec une valeur qui vaut `None`, c'est-à-dire « rien ». Cela arrive souvent quand on récupère le résultat d'une fonction qui n'a pas de `return`, ou d'une méthode comme `.sort()` ou `.append()` qui modifie la liste mais ne renvoie rien.
+      pistes:
+        - "Affiche la valeur avec `print(...)` juste avant la ligne indiquée pour voir si elle vaut `None`."
+        - "Vérifie que la fonction qui produit cette valeur se termine par `return ...`."
+        - "Ne range pas dans une variable le résultat de `.sort()` ou `.append()` : ces méthodes modifient la liste elle-même."
+    - motif: "unsupported operand type[(]s[)] for (?<signe>[^:]+): '(?<a>[^']+)' and '(?<b>[^']+)'"
+      titre: Ce calcul mélange des types incompatibles
+      explication: |
+        Tu essaies de faire `{signe}` entre une valeur de type `{a}` et une valeur de type `{b}`. Python ne sait pas faire ce calcul entre ces deux types.
+      pistes:
+        - "Un texte (`str`) ne se calcule pas : si c'est un nombre tapé par quelqu'un, transforme-le avec `int(...)` ou `float(...)`."
+        - "Vérifie que tu n'as pas mélangé un nombre et un texte dans la même opération."
+    - motif: can't multiply sequence by non-int
+      titre: On ne multiplie un texte que par un nombre entier
+      explication: |
+        Multiplier un texte par un nombre répète ce texte (`"ab" * 3` donne `"ababab"`). Mais l'autre valeur doit être un nombre **entier** : ici, ce n'est pas le cas (souvent, c'est un texte tapé avec `input()`).
+      pistes:
+        - "Transforme la réponse en nombre entier avec `int(...)` avant de multiplier."
+    - motif: "'(?<sorte>[<>]=?)' not supported between instances of '(?<a>[^']+)' and '(?<b>[^']+)'"
+      titre: On ne compare pas un texte et un nombre
+      explication: |
+        Tu compares une valeur de type `{a}` avec une valeur de type `{b}` en utilisant `{sorte}`. Python ne sait pas dire lequel est « plus grand » entre un texte et un nombre.
+      pistes:
+        - "Si l'un vient de `input()`, c'est du texte : transforme-le avec `int(...)` ou `float(...)` avant de comparer."
+    - motif: "'(?<objet>[^']+)' object is not callable"
+      titre: Des parenthèses après quelque chose qui n'est pas une fonction
+      explication: |
+        Tu as écrit des parenthèses `(...)` après un nom, comme pour appeler une fonction, mais ce nom désigne une valeur de type `{objet}`, pas une fonction.
+      pistes:
+        - "Un nom de variable a peut-être pris la place d'une fonction : après `sum = 0`, `sum(...)` ne fonctionne plus. Choisis un autre nom pour ta variable."
+        - "Pour multiplier, écris le signe : `3 * x` et non `3(x)` ni `x(3)`."
+    - motif: "'(?<objet>[^']+)' object is not subscriptable"
+      titre: Des crochets sur une valeur qui n'en accepte pas
+      explication: |
+        Tu as écrit des crochets `[...]` après une valeur de type `{objet}`, pour en prendre un élément. Seuls les listes, les textes et les dictionnaires acceptent cela.
+      pistes:
+        - "Affiche la valeur avec `print(...)` avant la ligne indiquée pour voir ce qu'elle contient vraiment."
+        - "Si elle vaut `None`, vérifie la fonction qui la produit : il lui manque peut-être un `return`."
+    - motif: "'(?<objet>[^']+)' object is not iterable"
+      titre: Impossible de parcourir cette valeur
+      explication: |
+        Une boucle `for` (ou une autre instruction) veut parcourir les éléments d'une valeur de type `{objet}`, mais on ne peut pas la parcourir : un nombre, par exemple, n'a pas d'éléments.
+      pistes:
+        - "Pour répéter un certain nombre de fois, utilise `range(...)` : `for i in range(5):`."
+        - "Si la valeur vaut `None`, une fonction a oublié son `return`."
+    - motif: object of type '(?<objet>[^']+)' has no len[(][)]
+      titre: Impossible de compter les éléments de cette valeur
+      explication: |
+        `len(...)` compte les éléments d'un texte, d'une liste ou d'un dictionnaire. Une valeur de type `{objet}` n'en a pas, donc elle ne peut pas être comptée.
+      pistes:
+        - "Pour connaître le nombre de chiffres d'un nombre, transforme-le d'abord en texte : `len(str(nombre))`."
+    - motif: (?<genre>list|string|tuple) indices must be
+      titre: La position doit être un nombre entier
+      explication: |
+        Pour prendre un élément d'une liste ou un caractère d'un texte, on donne sa **position** : un nombre entier (`ma_liste[0]`). Ici, ce n'est pas un nombre entier.
+      pistes:
+        - "Si la position vient de `input()`, c'est du texte : transforme-la avec `int(...)`."
+        - "Si elle est décimale (`2.5`), utilise `//` pour une division entière, ou `int(...)`."
+    - motif: "'(?<objet>[^']+)' object does not support item assignment"
+      titre: Cette valeur ne peut pas être modifiée case par case
+      explication: |
+        Les textes (`str`) et les tuples ne se modifient pas : on ne peut pas changer une de leurs cases avec `x[0] = ...`. Seules les listes et les dictionnaires le permettent.
+      pistes:
+        - "Pour changer un texte, crée-en un nouveau : par exemple `x = \"M\" + x[1:]`."
+        - "Si tu as besoin de modifier des éléments, utilise une liste."
+    - motif: unhashable type
+      titre: Cette valeur ne peut pas servir de clé
+      explication: |
+        Tu essaies d'utiliser une liste comme **clé** d'un dictionnaire (ou comme élément d'un ensemble). Une liste peut changer, donc Python ne l'accepte pas.
+      pistes:
+        - "Utilise plutôt un texte, un nombre ou un tuple comme clé."
+    - motif: "'(?<objet>[^']+)' object cannot be interpreted as an integer"
+      titre: Un nombre entier est attendu
+      explication: |
+        Une fonction comme `range(...)` attend un nombre **entier**, et elle a reçu une valeur de type `{objet}` (par exemple un nombre à virgule, ou un texte).
+      pistes:
+        - "Un résultat de `/` est toujours un nombre à virgule : utilise `//` pour une division entière, ou `int(...)`."
+        - "Si la valeur vient de `input()`, transforme-la avec `int(...)`."
+    - motif: takes (?<attendu>[0-9]+) positional arguments? but (?<recu>[0-9]+) (?:was|were) given
+      titre: Trop de valeurs données à la fonction
+      explication: |
+        La fonction attend {attendu} valeur(s) et tu lui en as donné {recu}.
+      pistes:
+        - "Regarde la ligne `def` de la fonction : chaque nom entre ses parenthèses est une valeur à fournir quand on l'appelle."
+        - "Vérifie aussi la ligne qui appelle la fonction : une valeur est peut-être en trop."
+    - motif: missing (?<nombre>[0-9]+) required positional argument
+      titre: Il manque des valeurs à donner à la fonction
+      explication: |
+        Tu appelles une fonction sans lui donner toutes les valeurs dont elle a besoin : il en manque {nombre}.
+      pistes:
+        - "Regarde la ligne `def` de la fonction : chaque nom entre ses parenthèses est une valeur à fournir quand on l'appelle."
+    - motif: got an unexpected keyword argument '(?<nom>[^']+)'
+      titre: La fonction ne connaît pas « {nom} »
+      explication: |
+        Tu as écrit `{nom}=...` en appelant une fonction, mais elle n'a aucun paramètre portant ce nom.
+      pistes:
+        - "Vérifie l'orthographe du nom : il doit être exactement celui de la ligne `def` (ou celui indiqué dans l'aide de la fonction)."
+    - motif: "sequence item [0-9]+: expected str instance"
+      titre: « join » ne colle que des textes
+      explication: |
+        `", ".join(ma_liste)` colle les éléments de la liste, mais ils doivent tous être des **textes**. Un de tes éléments est d'un autre type, un nombre par exemple.
+      pistes:
+        - "Transforme chaque élément en texte : `\", \".join(str(x) for x in ma_liste)`."
 
 ZeroDivisionError:
   titre: Une division par zéro
@@ -79,24 +370,254 @@ ZeroDivisionError:
     - "Affiche-le avec `print(...)` juste avant la division pour voir sa valeur."
     - "Si ce nombre vient d'une réponse tapée par quelqu'un, pense qu'il peut taper 0 : un `if` peut éviter la division dans ce cas."
 
-TypeError:
-  titre: Une opération avec le mauvais type de valeur
+IndexError:
+  titre: Une position qui n'existe pas
   explication: |
-    Ton programme essaie de faire quelque chose avec une valeur qui n'est pas du bon type : par exemple additionner un texte et un nombre, ou donner à une fonction le mauvais nombre d'arguments.
+    Tu demandes un élément à une position où il n'y en a pas : la liste, le texte ou le tuple est plus court que prévu.
   pistes:
-    - "Lis le message de Python : il dit quels types posent problème (`str` = texte, `int` = nombre entier, `float` = nombre à virgule)."
-    - "Regarde la ligne indiquée et demande-toi quelle valeur est un texte et laquelle est un nombre."
+    - "Les positions commencent à **0** : une liste de 3 éléments a les positions 0, 1 et 2, pas 3."
+    - "Affiche `len(...)` pour voir combien d'éléments il y a vraiment."
   cas:
-    - motif: can only concatenate str \(not "(?<autre>\w+)"\) to str
-      titre: Impossible d'additionner un texte et un nombre
+    - motif: (?<genre>list|string|tuple) index out of range
+      titre: Cette position n'existe pas
       explication: |
-        Tu essaies de coller un texte avec une valeur de type `{autre}` en utilisant `+`. Python ne sait additionner que des textes entre eux, ou des nombres entre eux.
+        Tu demandes l'élément à une position qui dépasse la fin. Il n'y a pas assez d'éléments (ou de lettres) pour aller jusque-là.
       pistes:
-        - "Transforme le nombre en texte avec `str(...)` : `\"J'ai \" + str(age) + \" ans\"`."
-        - "Ou sépare les éléments par des virgules dans `print` : `print(\"J'ai\", age, \"ans\")`."
-    - motif: missing (?<nombre>\d+) required positional argument
-      titre: Il manque des valeurs à donner à la fonction
+        - "Les positions commencent à **0** : la dernière position est `len(...) - 1` (avec 3 éléments, c'est 2)."
+        - "Pour prendre le dernier élément, écris `[-1]`."
+        - "Dans une boucle, vérifie que ton compteur ne dépasse pas `len(...) - 1`."
+    - motif: pop from empty list|pop index out of range
+      titre: Impossible de retirer un élément d'une liste vide
       explication: |
-        Tu appelles une fonction sans lui donner toutes les valeurs dont elle a besoin : il en manque {nombre}.
+        Tu veux retirer un élément avec `.pop()`, mais la liste est vide (ou plus courte que la position demandée).
       pistes:
-        - "Regarde la ligne `def` de la fonction : chaque nom entre ses parenthèses est une valeur à fournir quand on l'appelle."
+        - "Vérifie avant de retirer : `if len(ma_liste) > 0:`."
+    - motif: list assignment index out of range
+      titre: Cette case de la liste n'existe pas encore
+      explication: |
+        Tu essaies de ranger une valeur dans une case qui n'existe pas : `ma_liste[0] = ...` ne **crée** pas la case, elle ne fait que changer une case existante.
+      pistes:
+        - "Pour ajouter un élément à la fin, utilise `ma_liste.append(valeur)`."
+    - motif: empty sequence
+      titre: Impossible de choisir dans une liste vide
+      explication: |
+        Tu demandes à `random.choice(...)` de choisir un élément, mais la liste est vide : il n'y a rien à choisir.
+      pistes:
+        - "Vérifie que la liste contient des éléments avant d'appeler `random.choice`."
+
+KeyError:
+  titre: Une clé absente du dictionnaire
+  explication: |
+    Tu demandes au dictionnaire une valeur à partir d'une **clé** qu'il ne contient pas.
+  pistes:
+    - "Vérifie l'orthographe de la clé : `\"Nom\"` et `\"nom\"` sont deux clés différentes."
+    - "Affiche le dictionnaire avec `print(...)` pour voir les clés qu'il contient."
+    - "Pour éviter l'erreur, utilise `mon_dictionnaire.get(cle)` : il donne `None` si la clé est absente."
+  cas:
+    - motif: ^(?<cle>.+)$
+      titre: La clé « {cle} » n'est pas dans le dictionnaire
+      explication: |
+        Le dictionnaire ne contient pas la clé `{cle}`. Soit elle n'a jamais été ajoutée, soit elle est écrite un peu différemment.
+
+ValueError:
+  titre: Une valeur du bon type, mais qui ne convient pas
+  explication: |
+    Une fonction a reçu une valeur du bon **type**, mais dont le **contenu** ne convient pas : par exemple, transformer le texte `"abc"` en nombre.
+  pistes:
+    - "Lis le message de Python : il dit quelle valeur pose problème."
+    - "Affiche la valeur avec `print(...)` avant la ligne indiquée pour voir ce qu'elle contient vraiment."
+  cas:
+    - motif: "invalid literal for int[(][)] with base 10: ''$"
+      titre: Le texte à transformer en nombre est vide
+      explication: |
+        `int(...)` a reçu un texte vide : en général, la personne a appuyé sur Entrée sans rien taper.
+      pistes:
+        - "Vérifie le texte avant de le transformer : `if reponse != \"\":`."
+    - motif: "invalid literal for int[(][)] with base 10: '(?<texte>[^']*)'"
+      titre: Impossible de transformer « {texte} » en nombre entier
+      explication: |
+        `int(...)` ne peut transformer que du texte qui ne contient **que des chiffres** (avec éventuellement un signe `-`). Le texte `{texte}` contient autre chose.
+      pistes:
+        - "Un nombre à virgule (`3.5`) ne passe pas par `int(...)` : utilise `float(...)`."
+        - "Vérifie qu'il n'y a ni lettre, ni espace, ni virgule dans la réponse tapée."
+    - motif: "could not convert string to float: '(?<texte>[^']*)'"
+      titre: Impossible de transformer « {texte} » en nombre à virgule
+      explication: |
+        `float(...)` a reçu un texte qui n'est pas un nombre. Attention : en Python, la virgule décimale s'écrit avec un **point**.
+      pistes:
+        - "Écris `3.5` et non `3,5`."
+        - "Vérifie qu'il n'y a pas de lettre ni d'espace dans la réponse tapée."
+    - motif: values to unpack
+      titre: Le nombre de valeurs ne correspond pas
+      explication: |
+        Tu essaies de répartir plusieurs valeurs dans plusieurs noms (`a, b = ...`), mais il n'y a pas autant de valeurs que de noms.
+      pistes:
+        - "Compte les noms à gauche du `=` et les valeurs à droite : il en faut autant."
+        - "Si les valeurs viennent d'un texte découpé avec `.split()`, affiche-le pour voir combien de morceaux il donne."
+    - motif: x not in list|is not in list
+      titre: Cette valeur n'est pas dans la liste
+      explication: |
+        Tu demandes de retirer ou de chercher dans la liste une valeur qui n'y est pas.
+      pistes:
+        - "Vérifie avant avec `if valeur in ma_liste:`."
+    - motif: math domain error|expected a nonnegative input
+      titre: Ce calcul n'est pas possible avec ce nombre
+      explication: |
+        La fonction de maths ne sait pas calculer avec ce nombre : par exemple, la racine carrée d'un nombre négatif n'existe pas.
+      pistes:
+        - "Affiche le nombre avant le calcul pour vérifier sa valeur."
+    - motif: empty range
+      titre: L'intervalle de nombres est vide
+      explication: |
+        Tu as donné à `random` un plus grand nombre **avant** un plus petit : l'intervalle est vide, il n'y a aucun nombre à tirer.
+      pistes:
+        - "Mets le plus petit nombre en premier : `random.randint(1, 6)`."
+
+UnicodeDecodeError:
+  titre: Un fichier n'est pas lisible comme du texte
+  explication: |
+    Python a essayé de lire un fichier comme du texte, mais il y a trouvé des caractères qu'il ne comprend pas : le fichier n'est pas du texte, ou il a été enregistré avec un autre encodage.
+  pistes:
+    - "Vérifie que c'est bien un fichier texte (`.txt`) et non une image ou un document."
+    - "Ouvre-le avec l'encodage du fichier : `open(\"fichier.txt\", encoding=\"utf-8\")`, ou `encoding=\"cp1252\"` pour un vieux fichier Windows."
+
+AttributeError:
+  titre: Cette valeur n'a pas cette fonction ou cette information
+  explication: |
+    Tu écris `quelque_chose.nom`, mais ce « quelque chose » n'a rien qui s'appelle `nom`. L'orthographe est peut-être fausse, ou la valeur n'est pas du type que tu pensais.
+  pistes:
+    - "Vérifie l'orthographe du nom après le point, majuscules comprises : `upper()` et non `Upper()`."
+    - "Affiche `type(...)` de la valeur pour voir ce que c'est vraiment (texte, liste, nombre...)."
+  cas:
+    - motif: has the same name as the standard library module named '(?<module>[^']+)'
+      titre: Ton fichier porte le nom d'un module de Python
+      explication: |
+        Ton fichier s'appelle comme le module `{module}` de Python. Quand tu écris `import {module}`, Python prend donc **ton fichier** au lieu du vrai module, et il n'y trouve pas ce qu'il cherche.
+      pistes:
+        - "Renomme ton fichier avec un autre nom, par exemple `mon_jeu.py` (jamais `random.py`, `turtle.py`, `tkinter.py`...)."
+        - "Supprime ensuite, s'il existe, le dossier `__pycache__` à côté de ton fichier."
+    - motif: "module '(?<module>[^']+)' has no attribute '(?<nom>[^']+)'"
+      titre: Le module « {module} » ne contient pas « {nom} »
+      explication: |
+        Tu demandes `{nom}` au module `{module}`, mais il n'a rien de ce nom.
+      pistes:
+        - "Vérifie l'orthographe de `{nom}`, majuscules comprises."
+        - "Tape le nom du module suivi d'un point : l'éditeur propose la liste de ce qu'il contient (Ctrl+Espace)."
+        - "Un fichier à toi qui porte le même nom que le module peut le masquer : renomme-le."
+        - "Si deux de tes fichiers s'importent l'un l'autre (`a.py` importe `b.py`, qui importe `a.py`), Python ne peut pas les charger : mets ce qu'ils partagent dans un troisième fichier."
+    - motif: "'NoneType' object has no attribute '(?<nom>[^']+)'"
+      titre: La valeur est « rien » (None)
+      explication: |
+        Tu essaies d'utiliser `.{nom}` sur une valeur qui vaut `None`, c'est-à-dire « rien ». Cela arrive souvent quand on récupère le résultat d'une fonction qui n'a pas de `return`, ou d'une méthode comme `.sort()` ou `.append()` qui modifie la liste mais ne renvoie rien.
+      pistes:
+        - "Affiche la valeur avec `print(...)` avant la ligne indiquée pour voir si elle vaut `None`."
+        - "Vérifie que la fonction qui produit cette valeur se termine par `return ...`."
+        - "Ne range pas dans une variable le résultat de `.sort()` ou `.append()`."
+    - motif: "'(?<objet>[^']+)' object has no attribute '(?<nom>[^']+)'"
+      titre: Une valeur de type « {objet} » n'a pas de « {nom} »
+      explication: |
+        Tu utilises `.{nom}` sur une valeur de type `{objet}`, mais ce type n'a rien qui s'appelle ainsi.
+      pistes:
+        - "Vérifie l'orthographe de `{nom}` : la suggestion de Python, plus haut, aide souvent."
+        - "Vérifie que la valeur est bien du type que tu crois (`str` = texte, `int` = nombre entier, `float` = nombre à virgule, `list` = liste, `dict` = dictionnaire)."
+        - "Chaque type a ses propres fonctions : `.append(...)` existe pour une liste, pas pour un texte."
+
+ImportError:
+  titre: Python ne trouve pas ce qu'on lui demande d'importer
+  explication: |
+    Une ligne `import` ou `from ... import` demande quelque chose que Python ne trouve pas.
+  pistes:
+    - "Vérifie l'orthographe, majuscules comprises : `import random` et non `import Random`."
+    - "Vérifie que le nom existe vraiment dans le module."
+  cas:
+    - motif: has the same name as the standard library module named '(?<module>[^']+)'
+      titre: Ton fichier porte le nom d'un module de Python
+      explication: |
+        Ton fichier s'appelle comme le module `{module}` de Python. Quand tu l'importes, Python prend donc **ton fichier** au lieu du vrai module, et il n'y trouve pas ce que tu demandes.
+      pistes:
+        - "Renomme ton fichier avec un autre nom, par exemple `mon_jeu.py` (jamais `random.py`, `turtle.py`, `tkinter.py`...)."
+        - "Supprime ensuite, s'il existe, le dossier `__pycache__` à côté de ton fichier."
+    - motif: cannot import name '(?<nom>[^']+)' from '(?<module>[^']+)'
+      titre: « {nom} » n'existe pas dans le module « {module} »
+      explication: |
+        Le module `{module}` existe, mais il ne contient rien qui s'appelle `{nom}`.
+      pistes:
+        - "Vérifie l'orthographe de `{nom}`, majuscules comprises."
+        - "Vérifie que ce nom existe vraiment dans ce module."
+        - "Si deux de tes fichiers s'importent l'un l'autre (`a.py` importe `b.py`, qui importe `a.py`), Python ne peut pas les charger : mets ce qu'ils partagent dans un troisième fichier."
+
+ModuleNotFoundError:
+  titre: Python ne trouve pas ce module
+  explication: |
+    Tu demandes à Python d'importer un module qu'il ne trouve pas.
+  pistes:
+    - "Vérifie l'orthographe, majuscules comprises : `import random` et non `import Random`."
+    - "Si c'est un fichier à toi, il doit être enregistré dans le **même dossier** que ton programme."
+  cas:
+    - motif: No module named '(?<module>[^']+)'
+      titre: Python ne trouve pas le module « {module} »
+      explication: |
+        Python ne connaît aucun module appelé `{module}`. Soit son nom est mal écrit, soit c'est un module qui n'est pas fourni avec Python et qui n'est pas installé.
+      pistes:
+        - "Vérifie l'orthographe de `{module}`, majuscules comprises."
+        - "Pour un fichier à toi, enregistre-le dans le même dossier que ton programme, et écris son nom sans `.py` : `import mon_fichier`."
+        - "Pour l'instant, PyLand ne sait pas installer de modules supplémentaires : seuls ceux fournis avec Python sont disponibles."
+
+# ---------------------------------------------------------------------------
+# Fichiers
+# ---------------------------------------------------------------------------
+
+OSError:
+  titre: Python n'a pas pu accéder à un fichier ou à un dossier
+  explication: |
+    Une opération sur un fichier ou un dossier a échoué (lecture, écriture, ouverture...).
+  pistes:
+    - "Lis le message de Python : il indique le nom du fichier concerné."
+    - "Vérifie que le fichier existe, qu'il n'est pas déjà ouvert dans un autre programme, et que tu as le droit d'écrire à cet endroit."
+
+FileNotFoundError:
+  titre: Fichier introuvable
+  explication: |
+    Python cherche un fichier (ou un dossier) qui n'existe pas à l'endroit où il regarde.
+  pistes:
+    - "Vérifie l'orthographe du nom, extension comprise (`.txt`) : une majuscule ou une lettre en trop suffit."
+    - "Python cherche dans le dossier de **ton programme**. Enregistre ton programme, puis mets le fichier dans le même dossier."
+  cas:
+    - motif: "No such file or directory: '(?<fichier>[^']+)'"
+      titre: Le fichier « {fichier} » est introuvable
+      explication: |
+        Python n'a pas trouvé `{fichier}`. Il le cherche dans le dossier de ton programme (ou à l'endroit exact que tu as écrit).
+      pistes:
+        - "Vérifie l'orthographe du nom, extension comprise : une majuscule ou une lettre en trop suffit."
+        - "Enregistre ton programme (bouton Enregistrer), puis mets le fichier dans le même dossier que lui."
+        - "Pour **créer** un nouveau fichier, ouvre-le en écriture : `open(\"nom.txt\", \"w\")`."
+
+PermissionError:
+  titre: Accès refusé
+  explication: |
+    Python n'a pas le droit d'accéder à ce fichier ou à ce dossier de cette manière.
+  pistes:
+    - "Si tu essaies d'ouvrir un **dossier** comme un fichier, ajoute le nom du fichier à la fin du chemin."
+    - "Vérifie que le fichier n'est pas ouvert dans un autre programme."
+    - "Écris dans ton dossier de documents plutôt que dans un dossier protégé du système."
+
+EOFError:
+  titre: Le programme attendait une réponse qui n'est pas venue
+  explication: |
+    Un `input()` attendait une réponse, mais plus rien ne pouvait en arriver : l'entrée du programme était terminée.
+  pistes:
+    - "Réponds dans le champ de saisie de la console, sous le programme, puis appuie sur Entrée."
+    - "Vérifie que ton programme ne demande pas plus de réponses qu'il n'en reçoit."
+
+# ---------------------------------------------------------------------------
+# Autres
+# ---------------------------------------------------------------------------
+
+RecursionError:
+  titre: Une fonction s'appelle elle-même sans jamais s'arrêter
+  explication: |
+    Une fonction s'appelle elle-même, encore et encore, sans jamais s'arrêter. Python finit par arrêter le programme pour éviter de tourner sans fin.
+  pistes:
+    - "Une fonction qui s'appelle elle-même a besoin d'un **cas d'arrêt** : un `if` qui fait un `return` sans nouvel appel."
+    - "Vérifie qu'à chaque appel, la valeur donnée se rapproche du cas d'arrêt."
+    - "Vérifie que la fonction ne s'appelle pas par erreur elle-même, par exemple à cause d'un nom identique à celui d'une autre fonction."

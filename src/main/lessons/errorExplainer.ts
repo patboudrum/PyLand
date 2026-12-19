@@ -36,7 +36,7 @@ const PARENT: Record<string, string> = {
 }
 
 /** Les erreurs, de la plus précise à la plus générale connue : `TabError`, `IndentationError`, `SyntaxError`. */
-function ancestry(type: string): string[] {
+export function ancestry(type: string): string[] {
   const names: string[] = []
   for (let name: string | undefined = type; name && !names.includes(name); name = PARENT[name]) {
     names.push(name)
