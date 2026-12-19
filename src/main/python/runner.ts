@@ -16,6 +16,8 @@ export interface RunHandle {
   runId: string
   /** Arrête le programme et tous les sous-processus qu'il a lancés. */
   kill: () => void
+  /** Envoie du texte à l'entrée du programme (ce que lit `input()`). Renvoie false si impossible. */
+  write: (text: string) => boolean
 }
 
 export interface StartRunOptions {
@@ -51,10 +53,12 @@ export async function startRun({
     // Hors Windows : le programme forme son propre groupe de processus,
     // ce qui permet d'arrêter d'un coup lui et ses enfants.
     detached: process.platform !== 'win32',
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['pipe', 'pipe', 'pipe'],
     env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUNBUFFERED: '1' }
   })
 
+  // Si le programme se termine (ou n'a pas d'entrée), écrire dans le tuyau échoue : sans gravité.
+  child.stdin.on('error', () => undefined)
   child.stdout.setEncoding('utf8')
   child.stderr.setEncoding('utf8')
   child.stdout.on('data', (text: string) => events.onOutput('stdout', text))
@@ -79,6 +83,11 @@ export async function startRun({
 
   return {
     runId,
+    write: (text) => {
+      if (finished || stopped || !child.stdin.writable) return false
+      child.stdin.write(text, 'utf8')
+      return true
+    },
     kill: () => {
       if (finished || stopped) return
       stopped = true

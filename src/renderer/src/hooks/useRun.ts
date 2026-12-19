@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import type { OutputStream, RunExitEvent } from '../../../shared/run'
 
 export interface OutputChunk {
-  stream: OutputStream
+  /** `stdin` : ce que l'élève a tapé (affiché en écho, car le programme ne le renvoie pas). */
+  stream: OutputStream | 'stdin'
   text: string
 }
 
@@ -21,6 +22,7 @@ export function useRun(): {
   state: RunState
   run: (code: string) => void
   stop: () => void
+  sendInput: (text: string) => void
   clear: () => void
 } {
   const [state, setState] = useState<RunState>(INITIAL)
@@ -57,9 +59,16 @@ export function useRun(): {
     void window.api.stopCode()
   }, [])
 
+  const sendInput = useCallback((text: string) => {
+    setState((s) =>
+      s.running ? { ...s, output: [...s.output, { stream: 'stdin', text: text + '\n' }] } : s
+    )
+    void window.api.sendInput(text + '\n')
+  }, [])
+
   const clear = useCallback(() => {
     setState((s) => (s.running ? { ...s, output: [], exit: null } : INITIAL))
   }, [])
 
-  return { state, run, stop, clear }
+  return { state, run, stop, sendInput, clear }
 }

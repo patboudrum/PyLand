@@ -179,6 +179,41 @@ body {
   color: #f19a9a;
 }
 
+.out-stdin {
+  color: #7ab7ff;
+}
+
+.console-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px;
+  background: #202020;
+  border-top: 1px solid #333;
+  color: #7ab7ff;
+}
+
+.console-input input {
+  flex: 1;
+  padding: 4px 6px;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 14px;
+  color: #d4d4d4;
+  background: #181818;
+  border: 1px solid #3c3c3c;
+  border-radius: 4px;
+}
+
+.console-input input:focus {
+  outline: none;
+  border-color: #0e639c;
+}
+
+.console-input input:disabled {
+  color: #666;
+  background: #1c1c1c;
+}
+
 .out-info {
   color: #888;
 }

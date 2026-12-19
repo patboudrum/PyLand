@@ -1,13 +1,21 @@
-import { useEffect, useRef } from 'react'
-import type { RunState } from '../hooks/useRun'
+import { useEffect, useRef, useState } from 'react'
+import type { OutputChunk, RunState } from '../hooks/useRun'
 
 interface ConsoleProps {
   state: RunState
   onClear: () => void
+  /** Appelé avec la réponse tapée par l'élève (sans le retour à la ligne). */
+  onInput: (text: string) => void
 }
 
 /** Distance (en pixels) du bas en dessous de laquelle on considère que l'élève lit la fin. */
 const STICK_THRESHOLD = 24
+
+const STREAM_CLASS: Record<OutputChunk['stream'], string | undefined> = {
+  stdout: undefined,
+  stderr: 'out-stderr',
+  stdin: 'out-stdin'
+}
 
 function exitMessage(exit: NonNullable<RunState['exit']>): string {
   if (exit.error) return `Python n’a pas pu démarrer : ${exit.error}`
@@ -17,9 +25,11 @@ function exitMessage(exit: NonNullable<RunState['exit']>): string {
 }
 
 /** Console de sortie : texte normal, erreurs en rouge, défilement automatique. */
-function Console({ state, onClear }: ConsoleProps): React.JSX.Element {
+function Console({ state, onClear, onInput }: ConsoleProps): React.JSX.Element {
   const bodyRef = useRef<HTMLPreElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const stickToBottom = useRef(true)
+  const [answer, setAnswer] = useState('')
 
   const onScroll = (): void => {
     const el = bodyRef.current
@@ -31,6 +41,18 @@ function Console({ state, onClear }: ConsoleProps): React.JSX.Element {
     const el = bodyRef.current
     if (el && stickToBottom.current) el.scrollTop = el.scrollHeight
   }, [state.output, state.exit, state.startError])
+
+  // À chaque lancement, le curseur est dans le champ de saisie : l'élève peut répondre tout de suite.
+  useEffect(() => {
+    if (state.running) inputRef.current?.focus()
+  }, [state.running])
+
+  const submit = (event: React.FormEvent): void => {
+    event.preventDefault()
+    onInput(answer)
+    setAnswer('')
+    stickToBottom.current = true
+  }
 
   const isEmpty = state.output.length === 0 && !state.exit && !state.startError
 
@@ -48,7 +70,7 @@ function Console({ state, onClear }: ConsoleProps): React.JSX.Element {
         )}
         {state.startError && <span className="out-stderr">{state.startError}</span>}
         {state.output.map((chunk, i) => (
-          <span key={i} className={chunk.stream === 'stderr' ? 'out-stderr' : undefined}>
+          <span key={i} className={STREAM_CLASS[chunk.stream]}>
             {chunk.text}
           </span>
         ))}
@@ -59,6 +81,24 @@ function Console({ state, onClear }: ConsoleProps): React.JSX.Element {
           </span>
         )}
       </pre>
+      <form className="console-input" onSubmit={submit}>
+        <span aria-hidden="true">›</span>
+        <input
+          ref={inputRef}
+          type="text"
+          value={answer}
+          onChange={(e) => setAnswer(e.target.value)}
+          disabled={!state.running}
+          placeholder={
+            state.running
+              ? 'Tape ta réponse puis appuie sur Entrée'
+              : 'La saisie est disponible pendant l’exécution'
+          }
+          aria-label="Réponse envoyée au programme"
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </form>
     </section>
   )
 }

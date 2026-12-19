@@ -6,6 +6,7 @@ import type { PythonDetection } from '../../shared/python'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../../shared/run'
 
 const MAX_CODE_LENGTH = 1_000_000
+const MAX_INPUT_LENGTH = 100_000
 
 /** Branche la détection de Python et l'exécution de code sur les canaux IPC. */
 export function registerPythonIpc(): void {
@@ -70,6 +71,11 @@ export function registerPythonIpc(): void {
       busy = false
       return { ok: false, reason: 'erreur', message: String(error) }
     }
+  })
+
+  ipcMain.handle('python:input', (_event, text: unknown): boolean => {
+    if (typeof text !== 'string' || text.length > MAX_INPUT_LENGTH) return false
+    return current?.write(text) ?? false
   })
 
   ipcMain.handle('python:stop', () => {

@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 2 sur 8 (2A, 2B faites) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 2 sur 8 (2A, 2B, 2C faites) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -44,9 +44,13 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
   - Arrêt fiable : tout l'arbre de processus est arrêté (`taskkill /T /F` sous Windows, groupe de processus ailleurs), l'événement de fin indique `stopped`
   - 3 nouveaux tests avec un vrai Python (`stopped`, programme qui se termine seul, sous-processus bien arrêté) ; 26 tests au total
   - Interface à valider à la main (couleurs, F5, défilement) : non testable automatiquement
-- ⬜ **2C** Saisie avec `input()`
-  - Champ de saisie dans la console, la réponse est envoyée au programme
-  - Test avec un programme qui pose plusieurs questions à la suite
+- ✅ **2C** Saisie avec `input()`
+  - L'entrée du programme est un tuyau ouvert (`RunHandle.write`) ; canal IPC `python:input`, `window.api.sendInput()`
+  - Champ de saisie en bas de la console, actif seulement pendant l'exécution, qui prend le focus au lancement ; Entrée envoie la réponse
+  - La réponse est répétée (« écho ») dans la console en bleu, car le programme ne la renvoie pas
+  - 4 tests avec un vrai Python (réponse reçue, trois questions à la suite avec accents, `input()` sans réponse arrêtable, écriture après la fin sans plantage) ; 29 tests au total
+  - Choix : champ en bas de la console (et non intégré au texte) ; pas de Ctrl+D pour la v1
+  - Interface à valider à la main (focus, écho, couleur)
 - ⬜ **2D** Fenêtres graphiques et cas limites
   - Normaliser les fins de ligne (`\r\n` sous Windows)
   - Vérifier qu'une fenêtre Tkinter s'ouvre vraiment et qu'Arrêter la ferme
@@ -157,4 +161,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étape 1 terminée (1A, 1B, 1C), sous-étapes 2A et 2B terminées. Prochaine sous-étape : 2C (saisie avec `input()`).
+Étape 1 terminée (1A, 1B, 1C), sous-étapes 2A, 2B et 2C terminées. Prochaine sous-étape : 2D (fenêtres graphiques et cas limites).

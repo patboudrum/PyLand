@@ -10,7 +10,7 @@ const CODE_DE_DEPART = 'print("Bonjour PyLand")\n'
 function App(): React.JSX.Element {
   const [code, setCode] = useState(CODE_DE_DEPART)
   const { state, recheck } = usePythonDetection()
-  const { state: runState, run, stop, clear } = useRun()
+  const { state: runState, run, stop, sendInput, clear } = useRun()
 
   const needsInstall =
     !state.loading &&
@@ -51,7 +51,7 @@ function App(): React.JSX.Element {
       <div className="app-editor">
         <CodeEditor value={code} onChange={setCode} />
       </div>
-      <Console state={runState} onClear={clear} />
+      <Console state={runState} onClear={clear} onInput={sendInput} />
       {needsInstall && <PythonInstallGuide detection={state.detection} onRecheck={recheck} />}
     </div>
   )

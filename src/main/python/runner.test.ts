@@ -37,6 +37,41 @@ async function run(code: string, py: PythonOk): Promise<Result> {
 
 let baseDir: string
 
+/**
+ * Lance du code et répond aux questions : dès qu'une sortie se termine par « ? »
+ * (une invite d'`input()`), la réponse suivante est envoyée.
+ */
+async function runWithAnswers(code: string, answers: string[], py: PythonOk): Promise<Result> {
+  return new Promise((resolve, reject) => {
+    let stdout = ''
+    let stderr = ''
+    let next = 0
+    let handle: RunHandle | undefined
+    startRun({
+      python: py,
+      code,
+      baseDir,
+      events: {
+        onOutput: (stream: OutputStream, text: string) => {
+          if (stream === 'stderr') {
+            stderr += text
+            return
+          }
+          stdout += text
+          if (text.endsWith('? ') && next < answers.length) {
+            handle?.write(answers[next++] + '\n')
+          }
+        },
+        onExit: (exit) => resolve({ stdout, stderr, exit })
+      }
+    })
+      .then((h) => {
+        handle = h
+      })
+      .catch(reject)
+  })
+}
+
 function isAlive(pid: number): boolean {
   try {
     process.kill(pid, 0)
@@ -98,10 +133,54 @@ describe.skipIf(!python)('startRun (avec un vrai Python)', () => {
     expect(times[1] - times[0]).toBeGreaterThan(500)
   })
 
-  it('ne bloque pas sur input() : la lecture échoue avec EOFError', async () => {
-    const r = await run('nom = input("Nom ? ")', python!)
-    expect(r.exit.exitCode).toBe(1)
-    expect(r.stderr).toContain('EOFError')
+  it('input() reçoit la réponse envoyée avec write()', async () => {
+    const r = await runWithAnswers('nom = input("Nom ? ")\nprint("Salut " + nom)', ['Léa'], python!)
+    expect(r.exit.exitCode).toBe(0)
+    expect(r.stdout).toContain('Nom ? ')
+    expect(r.stdout).toContain('Salut Léa')
+  })
+
+  it('gère plusieurs input() à la suite (accents compris)', async () => {
+    const code = [
+      'prenom = input("Prénom ? ")',
+      'age = int(input("Âge ? "))',
+      'ville = input("Ville ? ")',
+      'print(f"{prenom}|{age + 1}|{ville}")'
+    ].join('\n')
+    const r = await runWithAnswers(code, ['Zoé', '12', 'Saint-Étienne'], python!)
+    expect(r.exit.exitCode).toBe(0)
+    expect(r.stdout).toContain('Zoé|13|Saint-Étienne')
+  })
+
+  it('input() sans réponse ne se termine pas seul, mais on peut l’arrêter', async () => {
+    const exit = await new Promise<Omit<RunExitEvent, 'runId'>>((resolve, reject) => {
+      startRun({
+        python: python!,
+        code: 'input("Nom ? ")',
+        baseDir,
+        events: { onOutput: () => undefined, onExit: resolve }
+      })
+        .then((handle) => setTimeout(() => handle.kill(), 500))
+        .catch(reject)
+    })
+    expect(exit.stopped).toBe(true)
+  })
+
+  it('write() renvoie false et ne plante pas après la fin du programme', async () => {
+    let handle: RunHandle | undefined
+    await new Promise<void>((resolve, reject) => {
+      startRun({
+        python: python!,
+        code: 'print(1)',
+        baseDir,
+        events: { onOutput: () => undefined, onExit: () => resolve() }
+      })
+        .then((h) => {
+          handle = h
+        })
+        .catch(reject)
+    })
+    expect(handle!.write('trop tard\n')).toBe(false)
   })
 
   it('exécute un programme sans erreur ni sortie', async () => {
