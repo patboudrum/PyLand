@@ -87,7 +87,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 
 - Electron comme enveloppe ; Python = celui déjà installé chez l'élève (guide d'installation s'il manque).
 - Projet gratuit et libre (open source), code sous licence LGPL 3.0 (fichiers `LICENSE` et `COPYING`) ; leçons sous licence Creative Commons (variante à choisir).
-- pytest installé par PyLand dans son propre environnement virtuel (étape 5A) ; autocomplétion Pyright en sous-étape 3D ; progression en SQLite (étape 7B).
+- pytest installé par PyLand dans son propre environnement virtuel (étape 5A) ; autocomplétion Pyright en sous-étape 3D ; progression en SQLite (étape 7B, `node:sqlite`).
 - Progression uniquement locale, sans compte en ligne.
 - Nom définitif : PyLand.
 - Outillage de build : `electron-vite` (modèle React + TypeScript).
@@ -160,13 +160,20 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 ### Interface de Vérifier
 
 - Hook `useVerification(lessonId)` (état par leçon : changer de leçon efface le résultat et annule une vérification en cours ; réponses tardives écartées), `LessonCriteria` (liste ☐ / ✔ / ✘ + message), `LessonVerify` (bas du panneau : bouton Vérifier / Annuler + bandeau). Règles pures et testées dans `src/shared/verifyDisplay.ts`. Raccourci **F6** (Ctrl+Entrée est pris par Monaco), actif seulement en mode Apprendre avec une leçon ouverte et Python disponible. Le code vérifié est celui de l'éditeur (enregistré ou non).
-- Progression de session : `useSessionProgress` (leçons réussies, en mémoire ; `markValidated` est branché sur `useVerification(lessonId, onValidated)` et sera le point d'accroche de l'enregistrement SQLite, étape 7B). Une leçon réussie le reste. Coche : `ValidatedMark` (liste et vue de la leçon).
+- Progression : voir « Progression (SQLite) ». `useVerification(lessonId, onValidated)` appelle `onValidated` après une réussite ; `App` relit alors la progression (`useProgress().reload`). Une leçon réussie le reste. Coche : `ValidatedMark` (liste et vue de la leçon).
 - Le hook n'est pas couvert par des tests automatiques (pas d'environnement DOM dans le dépôt) : en cas de changement, le vérifier en pilotant l'application (port de débogage `--remote-debugging-port`). Dans Monaco (EditContext), il faut cliquer dans l'éditeur (`Input.dispatchMouseEvent`) avant `Input.insertText`, et le focus doit y être pour Ctrl+Z. Attention : Monaco **referme tout seul** les parenthèses, crochets et guillemets pendant la saisie : le code exécuté n'est pas forcément celui qu'on a envoyé (préférer des exemples sans parenthèse, comme `x = = 1`, et vérifier le texte de l'éditeur).
 
 ## Indices et solution
 
 - `LessonReader.getHint(id, n)` / `getSolution(id)` (canaux `lessons:hint` / `lessons:solution`, `window.api.getHint / getSolution`) : le texte d'un indice et `solution.py` ne partent que sur demande, un indice à la fois ; jamais avec `lessons:get` ni `lessons:list`.
-- Règle (`src/shared/helpDisplay.ts`, pure) : indices dans l'ordre ; solution seulement après les 3 indices, puis confirmation en ligne. Hook `useHelp(lessonId, hintCount)` (état en mémoire par leçon ; sera branché sur SQLite en 7B), composant `LessonHelp` (+ `LessonHelpView` sans état, testé par rendu statique). La solution s'affiche en lecture seule, elle ne remplace jamais le code de l'éditeur.
+- Règle (`src/shared/helpDisplay.ts`, pure) : indices dans l'ordre ; solution seulement après les 3 indices, puis confirmation en ligne. Hook `useHelp(lessonId, hintCount, saved)` (état par leçon ; à la première ouverture d'une leçon dans la session, il redemande les indices déjà ouverts et la solution vue, d'après la progression enregistrée), composant `LessonHelp` (+ `LessonHelpView` sans état, testé par rendu statique). La solution s'affiche en lecture seule, elle ne remplace jamais le code de l'éditeur.
+
+## Progression (SQLite)
+
+- `src/main/progress/progressService.ts` (indépendant d'Electron, chemin injecté, testé avec de vrais fichiers) : `node:sqlite` (intégré à Node, rien à compiler), fichier `progression.db` dans `userData` (`src/main/progress/ipc.ts`). Schéma versionné par `PRAGMA user_version` ; **pour faire évoluer le schéma, ajouter une migration à la fin de `MIGRATIONS`, jamais modifier une migration existante**.
+- La lecture se fait toujours dans une copie en mémoire ; la base est écrite au passage. Une panne (fichier abîmé → renommé `.abime-<date>` et base neuve ; version plus récente ; dossier inaccessible ; écriture impossible) donne un avertissement (`ProgressSnapshot.warning`, bandeau dans `App`) et jamais une erreur : la progression ne doit pas gêner l'IDE.
+- Le renderer ne peut que lire (`progress:get`) et signaler la leçon ouverte (`progress:lesson-opened`). Réussite : notée par `verifyService` (`onValidated`) ; indices et solution vue : notés par `lessons:hint` / `lessons:solution`. Types : `src/shared/progress.ts`. Hook `useProgress` (lecture, `reload`).
+- Pour tester l'application sans toucher à sa vraie progression : lancer avec `--user-data-dir=<dossier jetable>`. Pour repartir de zéro : fermer PyLand et supprimer `%APPDATA%\pyland\progression.db`.
 
 ## Explications d'erreurs
 

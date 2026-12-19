@@ -69,6 +69,8 @@ export function useLessons(startDocument: (code: string) => Promise<boolean>): L
         if (!(await startDocument(result.lesson.startCode))) return false
         setCurrent(result.lesson)
         setListOpen(false)
+        // Noté pour reprendre ici au prochain lancement ; un échec n'a aucune importance pour l'élève.
+        void window.api.markLessonOpened(result.lesson.id).catch(() => undefined)
         return true
       } catch (e) {
         setError(`Impossible d’ouvrir la leçon : ${String(e)}`)

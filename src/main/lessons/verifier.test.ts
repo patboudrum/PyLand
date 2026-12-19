@@ -484,6 +484,75 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
     )
 
     it(
+      'note la réussite (une fois par vérification réussie) mais pas un échec',
+      async () => {
+        const validated: string[] = []
+        const verifier = createLessonVerifier({
+          reader,
+          ensurePytestEnv: okEnv,
+          baseDir: workDir(),
+          onValidated: (id) => validated.push(id)
+        })
+        await verifier.verify('01-bases/01-premier-print', 'print("Salut")')
+        expect(validated).toEqual([])
+        const good = await verifier.verify('01-bases/01-premier-print', 'print("Bonjour")')
+        expect(good).toMatchObject({ ok: true, result: { status: 'reussie' } })
+        expect(validated).toEqual(['01-bases/01-premier-print'])
+      },
+      T
+    )
+
+    it(
+      'ne note rien quand la vérification est annulée, ou quand l’environnement est impossible',
+      async () => {
+        const validated: string[] = []
+        const slow = createLessonVerifier({
+          reader,
+          ensurePytestEnv: async () => {
+            await new Promise((r) => setTimeout(r, 100))
+            return env
+          },
+          baseDir: workDir(),
+          onValidated: (id) => validated.push(id)
+        })
+        const pending = slow.verify('01-bases/01-premier-print', 'print("Bonjour")')
+        slow.cancel()
+        expect(await pending).toMatchObject({ ok: true, result: { status: 'annule' } })
+
+        const noEnv = createLessonVerifier({
+          reader,
+          ensurePytestEnv: async () => ({
+            ok: false,
+            reason: 'python-absent',
+            message: 'Pas de Python.'
+          }),
+          baseDir: workDir(),
+          onValidated: (id) => validated.push(id)
+        })
+        expect((await noEnv.verify('01-bases/01-premier-print', 'print("Bonjour")')).ok).toBe(false)
+        expect(validated).toEqual([])
+      },
+      T
+    )
+
+    it(
+      'une erreur levée en notant la réussite ne change pas le résultat montré à l’élève',
+      async () => {
+        const verifier = createLessonVerifier({
+          reader,
+          ensurePytestEnv: okEnv,
+          baseDir: workDir(),
+          onValidated: () => {
+            throw new Error('base indisponible')
+          }
+        })
+        const result = await verifier.verify('01-bases/01-premier-print', 'print("Bonjour")')
+        expect(result).toMatchObject({ ok: true, result: { status: 'reussie' } })
+      },
+      T
+    )
+
+    it(
       'refuse un second Vérifier pendant le premier, puis accepte à nouveau',
       async () => {
         const verifier = createLessonVerifier({

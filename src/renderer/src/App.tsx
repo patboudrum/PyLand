@@ -4,6 +4,7 @@ import LessonPanel from './components/LessonPanel'
 import ModeSwitch from './components/ModeSwitch'
 import Console from './components/Console'
 import { displayName } from '../../shared/document'
+import { NO_LESSON_PROGRESS } from '../../shared/progress'
 import { DEFAULT_MODE, showsLessonPanel, type AppMode } from '../../shared/mode'
 import { PythonBadge, PythonInstallGuide } from './components/PythonStatus'
 import { usePythonDetection } from './hooks/usePythonDetection'
@@ -11,7 +12,7 @@ import { useDocument } from './hooks/useDocument'
 import { useLessons } from './hooks/useLessons'
 import { useRun } from './hooks/useRun'
 import { useHelp } from './hooks/useHelp'
-import { useSessionProgress } from './hooks/useSessionProgress'
+import { useProgress } from './hooks/useProgress'
 import { useVerification } from './hooks/useVerification'
 import { errorLineToShow } from '../../shared/runError'
 import { VERIFY_SHORTCUT } from '../../shared/verifyDisplay'
@@ -25,9 +26,16 @@ function App(): React.JSX.Element {
   const editorRef = useRef<CodeEditorHandle>(null)
   // Document dont le programme a été lancé en dernier : la ligne fautive n'a de sens que pour lui.
   const [runDocumentId, setRunDocumentId] = useState<number | null>(null)
-  const progress = useSessionProgress()
-  const verification = useVerification(lessons.current?.id ?? null, progress.markValidated)
-  const help = useHelp(lessons.current?.id ?? null, lessons.current?.hintCount ?? 0)
+  const progress = useProgress()
+  // Le processus principal note la réussite ; on relit ensuite la progression pour la montrer.
+  const verification = useVerification(lessons.current?.id ?? null, () => void progress.reload())
+  const currentLessonProgress = lessons.current ? progress.lessons[lessons.current.id] : undefined
+  const help = useHelp(
+    lessons.current?.id ?? null,
+    lessons.current?.hintCount ?? 0,
+    progress.loaded ? (currentLessonProgress ?? NO_LESSON_PROGRESS) : null
+  )
+  const [dismissedWarning, setDismissedWarning] = useState<string | null>(null)
 
   const needsInstall =
     !state.loading &&
@@ -130,6 +138,18 @@ function App(): React.JSX.Element {
         </div>
         <PythonBadge state={state} />
       </header>
+      {progress.warning && progress.warning !== dismissedWarning && (
+        <div className="progress-warning" role="status">
+          <span>{progress.warning}</span>
+          <button
+            type="button"
+            onClick={() => setDismissedWarning(progress.warning)}
+            aria-label="Fermer le message"
+          >
+            ×
+          </button>
+        </div>
+      )}
       {doc.error && (
         <div className="file-error" role="alert">
           <span>{doc.error}</span>

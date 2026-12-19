@@ -21,6 +21,12 @@ export interface LessonVerifierOptions {
   baseDir: string
   timeoutMs?: VerifyOptions['timeoutMs']
   runTimeoutSeconds?: VerifyOptions['runTimeoutSeconds']
+  /**
+   * Appelé (avant la réponse à l'interface) quand une vérification réussit tous les critères :
+   * c'est ici, dans le processus principal, que la réussite est notée. Une erreur levée par ce
+   * rappel ne change jamais le résultat de la vérification.
+   */
+  onValidated?: (lessonId: string) => void
 }
 
 export const MAX_STUDENT_CODE_LENGTH = 1_000_000
@@ -76,7 +82,15 @@ export function createLessonVerifier(options: LessonVerifierOptions): LessonVeri
           timeoutMs: options.timeoutMs,
           runTimeoutSeconds: options.runTimeoutSeconds
         })
-        return { ok: true, result: buildVerification(await handle.result, lesson.criteria) }
+        const result = buildVerification(await handle.result, lesson.criteria)
+        if (result.status === 'reussie') {
+          try {
+            options.onValidated?.(id)
+          } catch {
+            // noter la réussite ne doit jamais empêcher l'élève de la voir
+          }
+        }
+        return { ok: true, result }
       } catch (error) {
         return { ok: false, reason: 'erreur', message: String(error) }
       } finally {

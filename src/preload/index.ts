@@ -12,6 +12,7 @@ import type { HintResult, LessonCatalog, LessonGetResult, SolutionResult } from 
 import type { PythonDetection } from '../shared/python'
 import type { PytestEnvResult } from '../shared/pytestEnv'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../shared/run'
+import type { ProgressSnapshot } from '../shared/progress'
 import type { VerifyStartResult } from '../shared/verify'
 
 /** Écoute un canal du processus principal. Renvoie la fonction qui arrête l'écoute. */
@@ -69,6 +70,10 @@ const api = {
   listLessons: (): Promise<LessonCatalog> => ipcRenderer.invoke('lessons:list'),
   /** Une leçon (texte, code de départ, critères), par identifiant. */
   getLesson: (id: string): Promise<LessonGetResult> => ipcRenderer.invoke('lessons:get', id),
+  /** Progression enregistrée (leçons réussies, indices ouverts, dernière leçon) : lecture seule. */
+  getProgress: (): Promise<ProgressSnapshot> => ipcRenderer.invoke('progress:get'),
+  /** Dit que la leçon est maintenant ouverte dans l'éditeur (pour la retrouver au prochain lancement). */
+  markLessonOpened: (id: string): Promise<void> => ipcRenderer.invoke('progress:lesson-opened', id),
   /** Un indice de la leçon (1 à 3), lu seulement à la demande de l'élève. */
   getHint: (id: string, number: number): Promise<HintResult> =>
     ipcRenderer.invoke('lessons:hint', id, number),

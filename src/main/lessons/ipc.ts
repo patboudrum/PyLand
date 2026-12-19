@@ -13,6 +13,7 @@ import { parsePythonError } from '../../shared/pythonError'
 import { MAX_ERROR_TEXT } from '../../shared/runError'
 import type { VerifyStartResult } from '../../shared/verify'
 import type { PythonIpc } from '../python/ipc'
+import type { ProgressService } from '../progress/progressService'
 import { explainError } from './errorExplainer'
 import { createLessonReader } from './lessonReader'
 import { createLessonVerifier } from './verifyService'
@@ -29,12 +30,13 @@ export function lessonsRoot(): string {
  * Branche la lecture des leçons sur les canaux IPC `lessons:list` et `lessons:get`,
  * et la vérification sur `lessons:verify` / `lessons:verify-cancel`.
  */
-export function registerLessonsIpc(python: PythonIpc): void {
+export function registerLessonsIpc(python: PythonIpc, progress: ProgressService): void {
   const reader = createLessonReader(lessonsRoot())
   const verifier = createLessonVerifier({
     reader,
     ensurePytestEnv: python.ensurePytestEnv,
-    baseDir: join(app.getPath('temp'), 'pyland-verify')
+    baseDir: join(app.getPath('temp'), 'pyland-verify'),
+    onValidated: (lessonId) => progress.markValidated(lessonId)
   })
 
   ipcMain.handle('lessons:list', (): Promise<LessonCatalog> => reader.list())
@@ -62,14 +64,18 @@ export function registerLessonsIpc(python: PythonIpc): void {
       ) {
         return { ok: false, message: 'Cet indice n’existe pas.' }
       }
-      return reader.getHint(id, number)
+      const hint = await reader.getHint(id, number)
+      if (hint.ok) progress.recordHint(id, number) // noté ici, pas par l'interface
+      return hint
     }
   )
 
   ipcMain.handle('lessons:solution', async (_event, id: unknown): Promise<SolutionResult> => {
-    return typeof id === 'string' && id.length <= 200
-      ? reader.getSolution(id)
-      : { ok: false, message: 'Leçon introuvable.' }
+    if (typeof id !== 'string' || id.length > 200)
+      return { ok: false, message: 'Leçon introuvable.' }
+    const solution = await reader.getSolution(id)
+    if (solution.ok) progress.recordSolutionViewed(id)
+    return solution
   })
 
   // Le renderer ne donne que l'identifiant de la leçon et le code : `tests.py` reste ici.

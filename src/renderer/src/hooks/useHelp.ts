@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export interface HelpApi {
   /** Textes des indices déjà ouverts pour la leçon en cours, dans l'ordre. */
@@ -15,6 +15,12 @@ export interface HelpApi {
   askSolution: () => Promise<void>
 }
 
+/** Ce que la progression enregistrée sait de l'aide d'une leçon (`null` : pas encore lue). */
+export interface SavedHelp {
+  hintsUsed: number
+  solutionViewed: boolean
+}
+
 interface LessonHelp {
   hints: string[]
   solution: string | null
@@ -25,16 +31,63 @@ const NONE: LessonHelp = { hints: [], solution: null }
 /**
  * Indices et solution de la leçon en cours. Les textes sont demandés au processus principal un à
  * un, à la demande de l'élève (ils ne partent jamais avec la leçon). Ce qui a été ouvert est gardé
- * **pour la session**, leçon par leçon : revenir sur une leçon retrouve ses indices. L'enregistrement
- * durable (SQLite) viendra à l'étape 7B.
+ * leçon par leçon. Le processus principal note les indices ouverts et la solution vue dans la
+ * progression enregistrée ; quand une leçon s'ouvre pour la première fois dans cette session, on
+ * **redemande** les textes déjà ouverts (`saved`), pour que l'élève retrouve son aide d'un
+ * lancement à l'autre.
  */
-export function useHelp(lessonId: string | null, hintCount: number): HelpApi {
+export function useHelp(
+  lessonId: string | null,
+  hintCount: number,
+  saved: SavedHelp | null
+): HelpApi {
   const [byLesson, setByLesson] = useState<Record<string, LessonHelp>>({})
   const [loading, setLoading] = useState(false)
   const [failure, setFailure] = useState<{ lessonId: string; message: string } | null>(null)
   /** Vrai tant qu'une demande n'a pas reçu sa réponse : un double clic ne demande pas deux indices. */
   const pending = useRef(false)
+  /** Leçons dont l'aide enregistrée a déjà été rechargée (une seule fois par session). */
+  const restored = useRef(new Set<string>())
+  const savedHints = saved?.hintsUsed ?? 0
+  const savedSolution = saved?.solutionViewed ?? false
+  const savedKnown = saved !== null
   const current = (lessonId !== null ? byLesson[lessonId] : undefined) ?? NONE
+
+  useEffect(() => {
+    if (lessonId === null || !savedKnown || restored.current.has(lessonId)) return
+    restored.current.add(lessonId)
+    const count = Math.min(savedHints, hintCount)
+    if (count === 0 && !savedSolution) return
+    const id = lessonId
+    void (async () => {
+      pending.current = true
+      setLoading(true)
+      try {
+        const hints: string[] = []
+        for (let n = 1; n <= count; n++) {
+          const response = await window.api.getHint(id, n)
+          if (!response.ok) break // leçon modifiée depuis : on montre ce qui existe encore
+          hints.push(response.text)
+        }
+        let solution: string | null = null
+        if (savedSolution) {
+          const response = await window.api.getSolution(id)
+          if (response.ok) solution = response.code
+        }
+        setByLesson((all) => {
+          const existing = all[id]
+          // L'élève a déjà demandé quelque chose pendant ce temps : on ne l'écrase pas.
+          if (existing && (existing.hints.length > 0 || existing.solution !== null)) return all
+          return { ...all, [id]: { hints, solution } }
+        })
+      } catch {
+        // pas de message : l'élève peut simplement redemander les indices
+      } finally {
+        pending.current = false
+        setLoading(false)
+      }
+    })()
+  }, [lessonId, savedKnown, savedHints, savedSolution, hintCount])
 
   const askHint = useCallback(async (): Promise<void> => {
     if (lessonId === null || pending.current) return

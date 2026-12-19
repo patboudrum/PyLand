@@ -1,0 +1,315 @@
+// Progression de l'élève, enregistrée dans une base SQLite locale (`node:sqlite`, intégré à Node :
+// aucune bibliothèque à compiler). Indépendant d'Electron : le chemin du fichier est injecté, ce qui
+// permet de le tester avec de vrais fichiers.
+//
+// Principe : la progression ne doit **jamais** gêner l'IDE ni faire perdre le travail de l'élève.
+//   - La lecture se fait toujours dans une copie en mémoire (`lessons`, `lastLessonId`), chargée à
+//     l'ouverture. La base est écrite « au passage » : si une écriture échoue, l'élève garde sa
+//     progression pour la session et reçoit un avertissement.
+//   - Si la base ne peut pas être ouverte (dossier inaccessible, fichier d'une version plus
+//     récente), PyLand fonctionne en mémoire seule, avec un avertissement, sans toucher au fichier.
+//   - Si le fichier est abîmé, il est mis de côté (renommé) et une base neuve est créée.
+// Le numéro de version du schéma est `PRAGMA user_version` ; chaque migration passe d'une version
+// à la suivante, dans une transaction.
+
+import { DatabaseSync } from 'node:sqlite'
+import { mkdirSync, renameSync, statSync } from 'fs'
+import { basename, dirname } from 'path'
+import { LESSON_ID_PATTERN } from '../../shared/lessons'
+import {
+  NO_LESSON_PROGRESS,
+  type LessonProgress,
+  type ProgressSnapshot
+} from '../../shared/progress'
+
+/**
+ * Migrations du schéma : `MIGRATIONS[i]` fait passer de la version `i` à la version `i + 1`.
+ * Ne jamais modifier une migration déjà livrée : en ajouter une.
+ */
+export const MIGRATIONS: readonly string[] = [
+  `CREATE TABLE lesson_progress (
+     lesson_id TEXT PRIMARY KEY,
+     validated_at TEXT,
+     hints_used INTEGER NOT NULL DEFAULT 0,
+     solution_viewed INTEGER NOT NULL DEFAULT 0,
+     last_opened_at TEXT
+   );
+   CREATE TABLE app_state (
+     key TEXT PRIMARY KEY,
+     value TEXT NOT NULL
+   );`
+]
+
+/** La base existe mais est d'une version de schéma que cette version de PyLand ne connaît pas. */
+class NewerVersionError extends Error {}
+
+/** SQLite signale un fichier qui n'est pas une base (26) ou une base abîmée (11). */
+function isCorruption(error: unknown): boolean {
+  const code = (error as { errcode?: unknown } | null)?.errcode
+  return typeof code === 'number' && ((code & 0xff) === 11 || (code & 0xff) === 26)
+}
+
+const LAST_LESSON_KEY = 'last_lesson'
+/** Plus grand numéro d'indice (aligné sur `HINT_COUNT`) : protège contre une valeur absurde. */
+const MAX_HINT_NUMBER = 99
+
+export interface ProgressServiceOptions {
+  /** Fichier de la base (`…/progression.db`). Son dossier est créé au besoin. */
+  dbPath: string
+  /** Horloge (pour les tests). */
+  now?: () => Date
+  /** Remplace les migrations (pour tester l'évolution du schéma). */
+  migrations?: readonly string[]
+  /** Attente maximale d'une base occupée, en ms (2000 par défaut). */
+  busyTimeoutMs?: number
+}
+
+export interface ProgressService {
+  /** État actuel (toujours lu en mémoire : ne dépend pas de la base). */
+  snapshot(): ProgressSnapshot
+  /** Note une leçon comme réussie. Sans effet si elle l'est déjà. */
+  markValidated(lessonId: string): void
+  /** Note qu'un indice (1 à 3) a été ouvert. Le plus grand numéro est gardé. */
+  recordHint(lessonId: string, number: number): void
+  /** Note que la solution a été affichée. */
+  recordSolutionViewed(lessonId: string): void
+  /** Note la leçon ouverte (dernière leçon, date d'ouverture). */
+  recordOpened(lessonId: string): void
+  /** La progression est écrite dans le fichier (faux : mémoire seule). */
+  readonly persistent: boolean
+  /** Ferme la base. Les appels suivants ne sont plus enregistrés (la copie en mémoire reste à jour). */
+  close(): void
+}
+
+interface LessonRow {
+  lesson_id: string
+  validated_at: string | null
+  hints_used: number
+  solution_viewed: number
+}
+
+/** Raison d'une erreur de base, courte et sans jargon inutile. */
+function describeError(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error)
+  return text.replace(/\s+/g, ' ').slice(0, 160)
+}
+
+export function createProgressService(options: ProgressServiceOptions): ProgressService {
+  const now = options.now ?? ((): Date => new Date())
+  const migrations = options.migrations ?? MIGRATIONS
+  const latestVersion = migrations.length
+
+  const lessons = new Map<string, LessonProgress>()
+  let lastLessonId: string | null = null
+  let warning: string | null = null
+  let db: DatabaseSync | null = null
+
+  /** Garde le premier avertissement : c'est la cause, les suivants n'en sont que des suites. */
+  const warn = (message: string): void => {
+    warning ??= message
+  }
+
+  function migrate(database: DatabaseSync, from: number): void {
+    for (let version = from; version < latestVersion; version++) {
+      database.exec('BEGIN')
+      try {
+        database.exec(migrations[version])
+        database.exec(`PRAGMA user_version = ${version + 1}`)
+        database.exec('COMMIT')
+      } catch (error) {
+        try {
+          database.exec('ROLLBACK')
+        } catch {
+          // la transaction a déjà disparu avec l'erreur
+        }
+        throw error
+      }
+    }
+  }
+
+  function loadInto(database: DatabaseSync): void {
+    const rows = database
+      .prepare('SELECT lesson_id, validated_at, hints_used, solution_viewed FROM lesson_progress')
+      .all() as unknown as LessonRow[]
+    for (const row of rows) {
+      lessons.set(row.lesson_id, {
+        validated: row.validated_at !== null,
+        hintsUsed: Math.max(0, Math.min(MAX_HINT_NUMBER, Number(row.hints_used) || 0)),
+        solutionViewed: Number(row.solution_viewed) === 1
+      })
+    }
+    const last = database
+      .prepare('SELECT value FROM app_state WHERE key = ?')
+      .get(LAST_LESSON_KEY) as { value: string } | undefined
+    lastLessonId = last && LESSON_ID_PATTERN.test(last.value) ? last.value : null
+  }
+
+  /** Ouvre la base, la met à jour et la charge. Renvoie `null` si elle est inutilisable (avertissement posé). */
+  function openDatabase(): DatabaseSync | null {
+    try {
+      mkdirSync(dirname(options.dbPath), { recursive: true })
+    } catch (error) {
+      warn(
+        `La progression ne peut pas être enregistrée sur cet ordinateur (${describeError(error)}). ` +
+          'Elle sera perdue à la fermeture de PyLand.'
+      )
+      return null
+    }
+
+    const attempt = (): DatabaseSync => {
+      const database = new DatabaseSync(options.dbPath)
+      try {
+        database.exec(`PRAGMA busy_timeout = ${Math.max(0, options.busyTimeoutMs ?? 2000)}`)
+        const row = database.prepare('PRAGMA user_version').get() as { user_version: number }
+        if (row.user_version > latestVersion) {
+          database.close()
+          throw new NewerVersionError()
+        }
+        migrate(database, row.user_version)
+        loadInto(database)
+        return database
+      } catch (error) {
+        try {
+          database.close()
+        } catch {
+          // déjà fermée
+        }
+        throw error
+      }
+    }
+
+    try {
+      return attempt()
+    } catch (error) {
+      if (error instanceof NewerVersionError) {
+        warn(
+          'Le fichier de progression a été créé par une version plus récente de PyLand. ' +
+            'Il n’est pas modifié : cette session ne sera pas enregistrée.'
+        )
+        return null
+      }
+      lessons.clear()
+      lastLessonId = null
+      const unusable = (reason: unknown): null => {
+        warn(
+          `La progression ne peut pas être enregistrée sur cet ordinateur (${describeError(reason)}). ` +
+            'Elle sera perdue à la fermeture de PyLand.'
+        )
+        return null
+      }
+      // Seul un fichier réellement abîmé est mis de côté. Pour toute autre panne (accès refusé,
+      // disque plein, dossier à la place du fichier...), le fichier n'est pas touché : mémoire seule.
+      if (!isCorruption(error)) return unusable(error)
+      // Fichier abîmé : on le met de côté (jamais supprimé) et on repart d'une base neuve.
+      const aside = `${options.dbPath}.abime-${now().toISOString().replace(/[:.]/g, '-')}`
+      try {
+        if (!statSync(options.dbPath).isFile()) return unusable(error)
+        renameSync(options.dbPath, aside)
+      } catch (renameError) {
+        return unusable(renameError)
+      }
+      try {
+        const fresh = attempt()
+        warn(
+          `Le fichier de progression était abîmé : PyLand en a créé un nouveau. L’ancien est gardé sous le nom « ${basename(aside)} ».`
+        )
+        return fresh
+      } catch (retryError) {
+        return unusable(retryError)
+      }
+    }
+  }
+
+  db = openDatabase()
+
+  /** Écrit dans la base ; un échec ne perd rien (la copie en mémoire est à jour) mais est signalé. */
+  function write(sql: string, ...params: (string | number)[]): void {
+    if (db === null) return
+    try {
+      db.prepare(sql).run(...params)
+    } catch (error) {
+      warn(
+        `Ta progression n’a pas pu être enregistrée (${describeError(error)}). ` +
+          'Elle est gardée jusqu’à la fermeture de PyLand.'
+      )
+    }
+  }
+
+  const valid = (lessonId: unknown): lessonId is string =>
+    typeof lessonId === 'string' && lessonId.length <= 200 && LESSON_ID_PATTERN.test(lessonId)
+
+  const entry = (lessonId: string): LessonProgress => lessons.get(lessonId) ?? NO_LESSON_PROGRESS
+
+  return {
+    get persistent() {
+      return db !== null
+    },
+
+    snapshot() {
+      return { lessons: Object.fromEntries(lessons), lastLessonId, warning }
+    },
+
+    markValidated(lessonId) {
+      if (!valid(lessonId) || entry(lessonId).validated) return
+      lessons.set(lessonId, { ...entry(lessonId), validated: true })
+      write(
+        `INSERT INTO lesson_progress (lesson_id, validated_at) VALUES (?, ?)
+         ON CONFLICT(lesson_id) DO UPDATE SET validated_at = COALESCE(validated_at, excluded.validated_at)`,
+        lessonId,
+        now().toISOString()
+      )
+    },
+
+    recordHint(lessonId, number) {
+      if (!valid(lessonId) || !Number.isInteger(number) || number < 1 || number > MAX_HINT_NUMBER) {
+        return
+      }
+      if (entry(lessonId).hintsUsed >= number) return
+      lessons.set(lessonId, { ...entry(lessonId), hintsUsed: number })
+      write(
+        `INSERT INTO lesson_progress (lesson_id, hints_used) VALUES (?, ?)
+         ON CONFLICT(lesson_id) DO UPDATE SET hints_used = MAX(hints_used, excluded.hints_used)`,
+        lessonId,
+        number
+      )
+    },
+
+    recordSolutionViewed(lessonId) {
+      if (!valid(lessonId) || entry(lessonId).solutionViewed) return
+      lessons.set(lessonId, { ...entry(lessonId), solutionViewed: true })
+      write(
+        `INSERT INTO lesson_progress (lesson_id, solution_viewed) VALUES (?, 1)
+         ON CONFLICT(lesson_id) DO UPDATE SET solution_viewed = 1`,
+        lessonId
+      )
+    },
+
+    recordOpened(lessonId) {
+      if (!valid(lessonId)) return
+      lastLessonId = lessonId
+      if (!lessons.has(lessonId)) lessons.set(lessonId, NO_LESSON_PROGRESS)
+      write(
+        `INSERT INTO lesson_progress (lesson_id, last_opened_at) VALUES (?, ?)
+         ON CONFLICT(lesson_id) DO UPDATE SET last_opened_at = excluded.last_opened_at`,
+        lessonId,
+        now().toISOString()
+      )
+      write(
+        `INSERT INTO app_state (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        LAST_LESSON_KEY,
+        lessonId
+      )
+    },
+
+    close() {
+      if (db === null) return
+      try {
+        db.close()
+      } catch {
+        // déjà fermée
+      }
+      db = null
+    }
+  }
+}

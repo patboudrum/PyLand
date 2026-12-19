@@ -5,6 +5,7 @@ import icon from '../../resources/icon.png?asset'
 import { guardWindowClose, registerFilesIpc } from './files/ipc'
 import { registerLanguageIpc } from './language/ipc'
 import { registerLessonsIpc } from './lessons/ipc'
+import { registerProgressIpc } from './progress/ipc'
 import { registerPythonIpc } from './python/ipc'
 
 function createWindow(): void {
@@ -55,7 +56,8 @@ app.whenReady().then(() => {
   const files = registerFilesIpc()
   const python = registerPythonIpc(files)
   const language = registerLanguageIpc(files, python)
-  registerLessonsIpc(python)
+  const progress = registerProgressIpc()
+  registerLessonsIpc(python, progress)
 
   createWindow()
 

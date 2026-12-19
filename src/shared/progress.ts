@@ -1,0 +1,34 @@
+// Types de la progression de l'élève (enregistrée dans une base SQLite locale, étape 7B).
+//
+// Le renderer ne reçoit qu'une vue d'ensemble en lecture (`ProgressSnapshot`). Il ne peut rien
+// écrire lui-même : les leçons réussies, les indices ouverts et la solution vue sont notés par le
+// processus principal, au moment où ils ont lieu (vérification réussie, indice ou solution envoyé).
+
+/** Ce que PyLand sait d'une leçon pour cet élève. */
+export interface LessonProgress {
+  /** La leçon a été réussie (une leçon réussie le reste). */
+  validated: boolean
+  /** Plus grand numéro d'indice ouvert (0 : aucun). */
+  hintsUsed: number
+  /** La solution a été affichée. */
+  solutionViewed: boolean
+}
+
+export interface ProgressSnapshot {
+  /** Les leçons dont PyLand garde une trace, par identifiant. Les autres : rien de noté. */
+  lessons: Record<string, LessonProgress>
+  /** Dernière leçon ouverte par l'élève (`null` : aucune). */
+  lastLessonId: string | null
+  /**
+   * Message à montrer à l'élève quand la progression n'est pas (ou plus) enregistrée
+   * normalement : fichier abîmé, version plus récente, disque inaccessible... `null` : tout va bien.
+   */
+  warning: string | null
+}
+
+/** Progression vide : rien n'a été fait. */
+export const NO_LESSON_PROGRESS: LessonProgress = {
+  validated: false,
+  hintsUsed: 0,
+  solutionViewed: false
+}

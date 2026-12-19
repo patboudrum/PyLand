@@ -1,0 +1,65 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { LessonProgress } from '../../../shared/progress'
+
+export interface ProgressApi {
+  /** La progression enregistrée a été lue (faux pendant le tout début). */
+  loaded: boolean
+  /** Progression par leçon (leçons sans trace : absentes). */
+  lessons: Readonly<Record<string, LessonProgress>>
+  /** Leçons réussies : elles le restent d'un lancement à l'autre. */
+  validated: ReadonlySet<string>
+  /** Dernière leçon ouverte, retenue d'un lancement à l'autre (utilisée à l'étape 7C). */
+  lastLessonId: string | null
+  /** Problème d'enregistrement à signaler à l'élève, ou `null`. */
+  warning: string | null
+  /** Relit la progression (à appeler après un événement noté par le processus principal). */
+  reload: () => Promise<void>
+}
+
+const NO_LESSONS: Readonly<Record<string, LessonProgress>> = {}
+
+/**
+ * Progression **enregistrée** (base SQLite, étape 7B). L'interface ne fait que la lire : les
+ * réussites, indices et solutions vues sont notés par le processus principal quand ils ont lieu ;
+ * on relit ensuite (`reload`). Si la lecture échoue, on garde ce qu'on avait.
+ */
+export function useProgress(): ProgressApi {
+  const [loaded, setLoaded] = useState(false)
+  const [lessons, setLessons] = useState(NO_LESSONS)
+  const [lastLessonId, setLastLessonId] = useState<string | null>(null)
+  const [warning, setWarning] = useState<string | null>(null)
+  /** Numéro de la dernière lecture demandée : une réponse plus ancienne est écartée. */
+  const latest = useRef(0)
+
+  const reload = useCallback((): Promise<void> => {
+    const mine = ++latest.current
+    return window.api
+      .getProgress()
+      .then(
+        (snapshot) => {
+          if (latest.current !== mine) return
+          setLessons(snapshot.lessons)
+          setLastLessonId(snapshot.lastLessonId)
+          setWarning(snapshot.warning)
+        },
+        (e: unknown) => {
+          if (latest.current === mine)
+            setWarning(`Impossible de lire ta progression : ${String(e)}`)
+        }
+      )
+      .then(() => {
+        if (latest.current === mine) setLoaded(true)
+      })
+  }, [])
+
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  const validated = useMemo(
+    () => new Set(Object.keys(lessons).filter((id) => lessons[id].validated)),
+    [lessons]
+  )
+
+  return { loaded, lessons, validated, lastLessonId, warning, reload }
+}
