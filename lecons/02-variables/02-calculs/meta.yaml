@@ -1,0 +1,14 @@
+titre: Les calculs
+duree_minutes: 10
+criteres:
+  - texte: Le total à payer est affiché (24)
+    test: test_total
+  - texte: Le nombre de billes par enfant est affiché (3)
+    test: test_partage
+  - texte: Le nombre de billes restantes est affiché (2)
+    test: test_reste
+debloque: []
+# Un nom de variable mal écrit : on renvoie à la leçon sur les variables.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  NameError: 02-variables/01-variables

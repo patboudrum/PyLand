@@ -1,0 +1,14 @@
+titre: Le texte
+duree_minutes: 8
+criteres:
+  - texte: La phrase « Léa habite à Lyon » est affichée
+    test: test_phrase
+  - texte: La phrase est construite avec les variables prenom et ville
+    test: test_variables_utilisees
+  - texte: Le nombre de lettres du prénom est affiché avec len
+    test: test_longueur
+debloque: []
+# Un guillemet ou une accolade mal fermés, ou un nom de variable mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  NameError: 02-variables/01-variables

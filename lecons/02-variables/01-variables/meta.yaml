@@ -1,0 +1,13 @@
+titre: Les variables
+duree_minutes: 7
+criteres:
+  - texte: Une variable ville est créée avec =
+    test: test_variable_creee
+  - texte: Elle est affichée avec print(ville), avant et après le changement
+    test: test_variable_affichee
+  - texte: Le programme affiche « Paris » puis « Lyon »
+    test: test_affichage
+debloque: []
+# Un guillemet ou une parenthèse oubliés : on renvoie à la première leçon.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
