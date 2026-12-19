@@ -12,3 +12,6 @@ export type FileSaveResult = { ok: true; path: string; name: string } | FileFail
 
 /** Taille maximale d'un fichier ouvert ou enregistré (alignée sur la limite de code exécutable). */
 export const MAX_FILE_LENGTH = 1_000_000
+
+/** Réponse de l'élève à « Enregistrer les modifications ? ». */
+export type UnsavedChoice = 'enregistrer' | 'ne-pas-enregistrer' | 'annuler'

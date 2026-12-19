@@ -1,6 +1,11 @@
 import { mkdir, readFile, stat, writeFile } from 'fs/promises'
 import { basename, extname, join } from 'path'
-import { MAX_FILE_LENGTH, type FileOpenResult, type FileSaveResult } from '../../shared/files'
+import {
+  MAX_FILE_LENGTH,
+  type FileFailure,
+  type FileOpenResult,
+  type FileSaveResult
+} from '../../shared/files'
 
 /** Boîtes de dialogue du système. Injectées pour pouvoir tester le service sans Electron. */
 export interface FileDialogs {
@@ -20,6 +25,10 @@ export interface FileService {
   open: () => Promise<FileOpenResult>
   /** Enregistre dans le fichier courant, ou demande où enregistrer s'il n'y en a pas. */
   save: (content: string) => Promise<FileSaveResult>
+  /** Demande toujours où enregistrer. Le nouveau fichier devient le fichier courant (sauf échec ou annulation). */
+  saveAs: (content: string) => Promise<FileSaveResult>
+  /** Repart d'un document sans nom : le fichier courant est oublié. */
+  newDocument: () => void
   /** Chemin du fichier courant (null pour un document sans nom). */
   getCurrentPath: () => string | null
 }
@@ -67,32 +76,51 @@ export function createFileService({ dialogs, defaultDir }: FileServiceOptions): 
     },
 
     async save(content) {
-      if (content.length > MAX_FILE_LENGTH) {
-        return {
-          ok: false,
-          reason: 'erreur',
-          message: `Le programme est trop long pour être enregistré (plus de ${MAX_FILE_LENGTH / 1000} Ko).`
-        }
-      }
-      let target = currentPath
-      if (!target) {
-        await ensureDefaultDir()
-        const chosen = await dialogs.chooseFileToSave(join(defaultDir, DEFAULT_FILE_NAME))
-        if (!chosen) return { ok: false, reason: 'annule' }
-        target = withPyExtension(chosen)
-      }
-      try {
-        await writeFile(target, content, 'utf8')
-        currentPath = target
-        return { ok: true, path: target, name: basename(target) }
-      } catch (error) {
-        return {
-          ok: false,
-          reason: 'erreur',
-          message: describeFsError(error, 'enregistrer', target)
-        }
+      return currentPath ? writeTo(currentPath, content) : saveAs(content)
+    },
+
+    saveAs,
+
+    newDocument() {
+      currentPath = null
+    }
+  }
+
+  async function saveAs(content: string): Promise<FileSaveResult> {
+    const tooLong = checkLength(content)
+    if (tooLong) return tooLong
+    await ensureDefaultDir()
+    // La boîte de dialogue s'ouvre sur le fichier courant s'il y en a un.
+    const chosen = await dialogs.chooseFileToSave(
+      currentPath ?? join(defaultDir, DEFAULT_FILE_NAME)
+    )
+    if (!chosen) return { ok: false, reason: 'annule' }
+    return writeTo(withPyExtension(chosen), content)
+  }
+
+  async function writeTo(target: string, content: string): Promise<FileSaveResult> {
+    const tooLong = checkLength(content)
+    if (tooLong) return tooLong
+    try {
+      await writeFile(target, content, 'utf8')
+      currentPath = target
+      return { ok: true, path: target, name: basename(target) }
+    } catch (error) {
+      return {
+        ok: false,
+        reason: 'erreur',
+        message: describeFsError(error, 'enregistrer', target)
       }
     }
+  }
+}
+
+function checkLength(content: string): FileFailure | null {
+  if (content.length <= MAX_FILE_LENGTH) return null
+  return {
+    ok: false,
+    reason: 'erreur',
+    message: `Le programme est trop long pour être enregistré (plus de ${MAX_FILE_LENGTH / 1000} Ko).`
   }
 }
 

@@ -2,7 +2,7 @@ import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { registerFilesIpc } from './files/ipc'
+import { guardWindowClose, registerFilesIpc } from './files/ipc'
 import { registerPythonIpc } from './python/ipc'
 
 function createWindow(): void {
@@ -21,6 +21,8 @@ function createWindow(): void {
       sandbox: true
     }
   })
+
+  guardWindowClose(mainWindow)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()

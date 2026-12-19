@@ -127,6 +127,22 @@ body {
   background: #b33a3a;
 }
 
+.app-title {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.doc-name {
+  font-size: 13px;
+  font-weight: 400;
+  color: #bbb;
+}
+
+.doc-dirty {
+  color: #e2b34a;
+}
+
 .app-actions {
   display: flex;
   align-items: center;

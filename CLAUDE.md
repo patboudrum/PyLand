@@ -118,7 +118,10 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 ## Fichiers
 
 - `src/main/files/fileService.ts` : ouvre et enregistre des `.py` (UTF-8, 1 Mo maximum), mémorise le fichier courant. Indépendant d'Electron (dialogues injectés), testé avec de vrais fichiers. `src/main/files/ipc.ts` : canaux `file:open`, `file:save`, dossier de départ des dialogues `Documents\PyLand`.
-- Sécurité : le renderer ne passe jamais de chemin ; seul le processus principal sait quel fichier est ouvert. Côté interface : `window.api.openFile / saveFile`, hook `useFiles` (Ctrl+O, Ctrl+S).
+- Sécurité : le renderer ne passe jamais de chemin ; seul le processus principal sait quel fichier est ouvert. Canaux : `file:open`, `file:save`, `file:save-as`, `file:new`, `file:confirm-unsaved`, `window:set-dirty`, `window:close-confirmed` (+ événement `window:close-requested`).
+- Un seul document à la fois. Côté interface, le hook `useDocument` possède le contenu, le nom et le dernier contenu enregistré (« modifié » = différent ; logique pure dans `src/shared/document.ts`) et offre Nouveau / Ouvrir / Enregistrer / Enregistrer sous (Ctrl+N / O / S / Maj+S). Toute action qui ferait perdre des modifications passe par `ensureSaved()` (boîte « Enregistrer ? » du système).
+- Fermeture de la fenêtre : `src/main/files/closeGuard.ts` + `guardWindowClose()` interceptent `close` si le document est modifié et demandent à l'interface de trancher.
+- Éditeur : `CodeEditor` reçoit `documentId` (propriété `path` de Monaco) ; chaque nouveau document ou fichier ouvert crée un nouveau texte, donc un historique Ctrl+Z vierge.
 
 ## Exécution du code de l'élève
 

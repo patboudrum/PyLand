@@ -1,21 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect } from 'react'
 import CodeEditor from './components/CodeEditor'
 import Console from './components/Console'
+import { displayName } from '../../shared/document'
 import { PythonBadge, PythonInstallGuide } from './components/PythonStatus'
 import { usePythonDetection } from './hooks/usePythonDetection'
-import { useFiles } from './hooks/useFiles'
+import { useDocument } from './hooks/useDocument'
 import { useRun } from './hooks/useRun'
 
-const CODE_DE_DEPART = 'print("Bonjour PyLand")\n'
-
 function App(): React.JSX.Element {
-  const [code, setCode] = useState(CODE_DE_DEPART)
-  const codeRef = useRef(code)
-  useEffect(() => {
-    codeRef.current = code
-  }, [code])
-  const getCode = useCallback(() => codeRef.current, [])
-  const files = useFiles(getCode, setCode)
+  const doc = useDocument()
   const { state, recheck } = usePythonDetection()
   const { state: runState, run, stop, sendInput, clear } = useRun()
 
@@ -26,8 +19,8 @@ function App(): React.JSX.Element {
   const canRun = !state.loading
   const toggleRun = useCallback((): void => {
     if (runState.running) stop()
-    else if (canRun) run(code)
-  }, [runState.running, canRun, code, run, stop])
+    else if (canRun) run(doc.code)
+  }, [runState.running, canRun, doc.code, run, stop])
 
   // F5 : Exécuter, ou Arrêter si un programme tourne.
   useEffect(() => {
@@ -44,23 +37,33 @@ function App(): React.JSX.Element {
   return (
     <div className="app">
       <header className="app-header">
-        <span>PyLand</span>
-        <div className="app-actions">
-          <button
-            type="button"
-            className="file-button"
-            disabled={files.busy}
-            onClick={files.openFile}
+        <div className="app-title">
+          <span>PyLand</span>
+          <span
+            className="doc-name"
+            title={doc.dirty ? 'Modifications non enregistrées' : undefined}
           >
+            {displayName(doc.name)}
+            {doc.dirty && <span className="doc-dirty"> ●</span>}
+          </span>
+        </div>
+        <div className="app-actions">
+          <button type="button" className="file-button" disabled={doc.busy} onClick={doc.newFile}>
+            Nouveau
+          </button>
+          <button type="button" className="file-button" disabled={doc.busy} onClick={doc.openFile}>
             Ouvrir
+          </button>
+          <button type="button" className="file-button" disabled={doc.busy} onClick={doc.saveFile}>
+            Enregistrer
           </button>
           <button
             type="button"
             className="file-button"
-            disabled={files.busy}
-            onClick={files.saveFile}
+            disabled={doc.busy}
+            onClick={doc.saveFileAs}
           >
-            Enregistrer
+            Enregistrer sous…
           </button>
           <button
             type="button"
@@ -73,16 +76,16 @@ function App(): React.JSX.Element {
         </div>
         <PythonBadge state={state} />
       </header>
-      {files.error && (
+      {doc.error && (
         <div className="file-error" role="alert">
-          <span>{files.error}</span>
-          <button type="button" onClick={files.clearError} aria-label="Fermer le message">
+          <span>{doc.error}</span>
+          <button type="button" onClick={doc.clearError} aria-label="Fermer le message">
             ×
           </button>
         </div>
       )}
       <div className="app-editor">
-        <CodeEditor value={code} onChange={setCode} />
+        <CodeEditor value={doc.code} onChange={doc.setCode} documentId={doc.documentId} />
       </div>
       <Console state={runState} onClear={clear} onInput={sendInput} />
       {needsInstall && <PythonInstallGuide detection={state.detection} onRecheck={recheck} />}

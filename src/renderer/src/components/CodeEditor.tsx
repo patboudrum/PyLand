@@ -3,11 +3,14 @@ import Editor from '@monaco-editor/react'
 interface CodeEditorProps {
   value: string
   onChange: (value: string) => void
+  /** Change à chaque nouveau document : l'éditeur crée alors un nouveau texte, avec un historique (Ctrl+Z) vierge. */
+  documentId: number
 }
 
-function CodeEditor({ value, onChange }: CodeEditorProps): React.JSX.Element {
+function CodeEditor({ value, onChange, documentId }: CodeEditorProps): React.JSX.Element {
   return (
     <Editor
+      path={`pyland-document-${documentId}`}
       language="python"
       theme="vs-dark"
       value={value}

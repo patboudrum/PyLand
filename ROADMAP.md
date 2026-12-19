@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 3 sur 8 (3A faite, à valider à la main) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 3 sur 8 (3A et 3B faites ; 3B à valider à la main) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -71,7 +71,15 @@ Plan validé : un seul document à la fois (pas d'onglets) ; Exécuter sur un fi
   - Interface : boutons Ouvrir / Enregistrer dans l'en-tête, raccourcis Ctrl+O / Ctrl+S, bandeau rouge pour les erreurs, un seul dialogue à la fois (hook `useFiles`)
   - 16 nouveaux tests (vrais fichiers dans un dossier temporaire, dialogues simulés) ; 73 au total
   - Interface à valider à la main : boîtes de dialogue, Ctrl+O / Ctrl+S, ouvrir un fichier accentué, enregistrer deux fois de suite (une seule boîte de dialogue), annuler. Le nom du fichier n'est pas encore affiché : c'est 3B
-- ⬜ **3B** Nouveau fichier, Enregistrer sous, nom du fichier affiché, indicateur « modifié », confirmation avant de fermer avec des changements non enregistrés
+- ✅ **3B** Nouveau fichier, Enregistrer sous, nom affiché, indicateur « modifié », confirmation avant de perdre des changements
+  - Le hook `useDocument` remplace `useFiles` : il possède le contenu, le nom et le dernier contenu enregistré. « Modifié » = contenu différent du dernier enregistrement (revenir au même texte avec Ctrl+Z n'est plus une modification). Fonctions pures dans `src/shared/document.ts`
+  - En-tête : nom du fichier (ou « Sans titre ») suivi d'un « ● » ambre quand il est modifié ; le titre de la fenêtre suit (`● jeu.py — PyLand`)
+  - Boutons Nouveau / Ouvrir / Enregistrer / Enregistrer sous… ; raccourcis Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Maj+S
+  - Nouveau et Ouvrir demandent d'abord « Enregistrer les modifications de « nom » ? » (boîte de dialogue du système : Enregistrer / Ne pas enregistrer / Annuler) quand le document est modifié ; annuler une étape (y compris la boîte « Enregistrer sous ») annule toute l'action
+  - Fermeture de la fenêtre : l'interface signale l'état « modifié » (`window:set-dirty`) ; `closeGuard` (`src/main/files/closeGuard.ts`) retarde alors la fermeture et demande à l'interface de poser la question (`window:close-requested`, puis `window:close-confirmed`)
+  - Nouveau document = éditeur vide. Chaque nouveau document ou fichier ouvert crée un nouveau texte Monaco (propriété `path`) : Ctrl+Z ne ramène pas le contenu du fichier précédent
+  - 13 nouveaux tests (Enregistrer sous, Nouveau, titre/état modifié, logique de fermeture) ; 86 au total
+  - Interface à valider à la main : voir la liste de test donnée avec la sous-étape
 - ⬜ **3C** Exécuter le fichier enregistré à sa vraie place (les chemins relatifs et les `import` entre fichiers fonctionnent)
 - ⬜ **3D** Autocomplétion avec Pyright (décidé : ici, une fois les fichiers gérés). Pyright tourne sous Node.js : il faudra l'embarquer avec l'application et le brancher à Monaco
 
@@ -171,4 +179,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étape 1 terminée (1A, 1B, 1C), étape 2 terminée (2A à 2D), 3A terminée (ouvrir et enregistrer). Prochaine sous-étape : 3B (nouveau fichier, Enregistrer sous, nom affiché, indicateur « modifié », confirmation avant de fermer), après validation de 3A par Patrick.
+Étape 1 terminée (1A, 1B, 1C), étape 2 terminée (2A à 2D), 3A validée et committée, 3B faite (nouveau, Enregistrer sous, nom affiché, indicateur « modifié », confirmation avant de perdre des changements). Prochaine sous-étape : 3C (Exécuter le fichier enregistré à sa vraie place, avec enregistrement automatique), après validation de 3B par Patrick.

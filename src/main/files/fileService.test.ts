@@ -220,6 +220,68 @@ describe('enregistrement', () => {
   })
 })
 
+describe('enregistrer sous et nouveau document', () => {
+  it('Enregistrer sous demande toujours un emplacement et change le fichier courant', async () => {
+    const a = join(root, 'a.py')
+    const b = join(root, 'b.py')
+    const { dialogs, calls } = fakeDialogs({ save: [a, b] })
+    const service = createFileService({ dialogs, defaultDir })
+
+    await service.save('un\n') // premier enregistrement : a.py
+    const result = await service.saveAs('deux\n') // copie sous un autre nom : b.py
+    expect(result).toEqual({ ok: true, path: b, name: 'b.py' })
+    expect(service.getCurrentPath()).toBe(b)
+    expect(await readFile(a, 'utf8')).toBe('un\n') // l'ancien fichier n'est pas modifié
+    expect(await readFile(b, 'utf8')).toBe('deux\n')
+    // La boîte de dialogue s'ouvre sur le fichier courant.
+    expect(calls.save[1]).toBe(a)
+
+    await service.save('trois\n') // les enregistrements suivants vont dans b.py
+    expect(await readFile(b, 'utf8')).toBe('trois\n')
+    expect(await readFile(a, 'utf8')).toBe('un\n')
+  })
+
+  it('annuler Enregistrer sous garde le fichier courant', async () => {
+    const a = join(root, 'garde.py')
+    const service = createFileService({
+      dialogs: fakeDialogs({ save: [a, null] }).dialogs,
+      defaultDir
+    })
+    await service.save('x\n')
+    expect(await service.saveAs('y\n')).toEqual({ ok: false, reason: 'annule' })
+    expect(service.getCurrentPath()).toBe(a)
+    expect(await readFile(a, 'utf8')).toBe('x\n')
+  })
+
+  it("un échec d'écriture lors d'Enregistrer sous garde le fichier courant", async () => {
+    const a = join(root, 'reste.py')
+    const impossible = join(root, 'dossier-absent', 'x.py')
+    const service = createFileService({
+      dialogs: fakeDialogs({ save: [a, impossible] }).dialogs,
+      defaultDir
+    })
+    await service.save('x\n')
+    const result = await service.saveAs('y\n')
+    expect(result.ok).toBe(false)
+    expect(service.getCurrentPath()).toBe(a)
+  })
+
+  it('Nouveau oublie le fichier courant : le prochain Enregistrer redemande un nom', async () => {
+    const a = join(root, 'ancien.py')
+    const b = join(root, 'nouveau.py')
+    const { dialogs, calls } = fakeDialogs({ save: [a, b] })
+    const service = createFileService({ dialogs, defaultDir })
+    await service.save('ancien\n')
+
+    service.newDocument()
+    expect(service.getCurrentPath()).toBeNull()
+    await service.save('nouveau\n')
+    expect(calls.save).toHaveLength(2)
+    expect(await readFile(a, 'utf8')).toBe('ancien\n') // jamais écrasé par le nouveau document
+    expect(await readFile(b, 'utf8')).toBe('nouveau\n')
+  })
+})
+
 describe('fonctions utilitaires', () => {
   it('withPyExtension', () => {
     expect(withPyExtension('/a/b/essai')).toBe('/a/b/essai.py')

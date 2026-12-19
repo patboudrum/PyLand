@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { FileOpenResult, FileSaveResult } from '../shared/files'
+import type { FileOpenResult, FileSaveResult, UnsavedChoice } from '../shared/files'
 import type { PythonDetection } from '../shared/python'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../shared/run'
 
@@ -26,6 +26,20 @@ const api = {
   openFile: (): Promise<FileOpenResult> => ipcRenderer.invoke('file:open'),
   /** Enregistre le code dans le fichier courant (demande un emplacement s'il n'y en a pas). */
   saveFile: (content: string): Promise<FileSaveResult> => ipcRenderer.invoke('file:save', content),
+  /** Enregistre sous un nouveau nom (demande toujours l'emplacement). */
+  saveFileAs: (content: string): Promise<FileSaveResult> =>
+    ipcRenderer.invoke('file:save-as', content),
+  /** Repart d'un document sans nom (le fichier courant est oublié). */
+  newFile: (): Promise<void> => ipcRenderer.invoke('file:new'),
+  /** Demande « Enregistrer les modifications ? » (boîte de dialogue du système). */
+  confirmUnsaved: (name: string): Promise<UnsavedChoice> =>
+    ipcRenderer.invoke('file:confirm-unsaved', name),
+  /** Indique si le document a des modifications non enregistrées. */
+  setDirty: (dirty: boolean): Promise<void> => ipcRenderer.invoke('window:set-dirty', dirty),
+  /** L'élève a réglé la question : fermer la fenêtre. */
+  confirmClose: (): Promise<void> => ipcRenderer.invoke('window:close-confirmed'),
+  /** La fenêtre est en cours de fermeture alors que le document est modifié. */
+  onCloseRequested: (callback: () => void) => subscribe<void>('window:close-requested', callback),
   onRunOutput: (callback: (event: RunOutputEvent) => void) =>
     subscribe<RunOutputEvent>('python:output', callback),
   onRunExit: (callback: (event: RunExitEvent) => void) =>

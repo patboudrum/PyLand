@@ -1,7 +1,13 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { join } from 'path'
+import { createCloseGuard } from './closeGuard'
 import { createFileService, type FileDialogs } from './fileService'
-import { MAX_FILE_LENGTH, type FileOpenResult, type FileSaveResult } from '../../shared/files'
+import {
+  MAX_FILE_LENGTH,
+  type FileOpenResult,
+  type FileSaveResult,
+  type UnsavedChoice
+} from '../../shared/files'
 
 const PYTHON_FILTERS = [
   { name: 'Programmes Python', extensions: ['py'] },
@@ -40,19 +46,77 @@ const electronDialogs: FileDialogs = {
   }
 }
 
-/** Branche l'ouverture et l'enregistrement de fichiers sur les canaux IPC. */
+const closeGuard = createCloseGuard()
+
+/**
+ * Retarde la fermeture de la fenêtre quand le document a des modifications non enregistrées :
+ * l'interface pose alors la question à l'élève (événement `window:close-requested`).
+ */
+export function guardWindowClose(window: BrowserWindow): void {
+  const id = window.webContents.id
+  window.on('close', (event) => {
+    if (!closeGuard.shouldBlock(id)) return
+    event.preventDefault()
+    window.webContents.send('window:close-requested')
+  })
+  window.on('closed', () => closeGuard.forget(id))
+}
+
+/** Branche les fichiers (ouvrir, enregistrer, nouveau) et la confirmation sur les canaux IPC. */
 export function registerFilesIpc(): void {
   const service = createFileService({
     dialogs: electronDialogs,
     defaultDir: join(app.getPath('documents'), 'PyLand')
   })
 
+  function validContent(content: unknown): content is string {
+    return typeof content === 'string' && content.length <= MAX_FILE_LENGTH
+  }
+  const invalidContent: FileSaveResult = {
+    ok: false,
+    reason: 'erreur',
+    message: 'Contenu invalide ou trop long.'
+  }
+
   ipcMain.handle('file:open', (): Promise<FileOpenResult> => service.open())
 
   ipcMain.handle('file:save', async (_event, content: unknown): Promise<FileSaveResult> => {
-    if (typeof content !== 'string' || content.length > MAX_FILE_LENGTH) {
-      return { ok: false, reason: 'erreur', message: 'Contenu invalide ou trop long.' }
+    return validContent(content) ? service.save(content) : invalidContent
+  })
+
+  ipcMain.handle('file:save-as', async (_event, content: unknown): Promise<FileSaveResult> => {
+    return validContent(content) ? service.saveAs(content) : invalidContent
+  })
+
+  ipcMain.handle('file:new', (): void => service.newDocument())
+
+  ipcMain.handle('file:confirm-unsaved', async (event, name: unknown): Promise<UnsavedChoice> => {
+    const label = typeof name === 'string' ? name.slice(0, 100) : 'ce programme'
+    const options: Electron.MessageBoxOptions = {
+      type: 'warning',
+      title: 'PyLand',
+      message: `Enregistrer les modifications de « ${label} » ?`,
+      detail: 'Si tu ne les enregistres pas, elles seront perdues.',
+      buttons: ['Enregistrer', 'Ne pas enregistrer', 'Annuler'],
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true
     }
-    return service.save(content)
+    const parent = BrowserWindow.fromWebContents(event.sender)
+    const { response } = parent
+      ? await dialog.showMessageBox(parent, options)
+      : await dialog.showMessageBox(options)
+    return response === 0 ? 'enregistrer' : response === 1 ? 'ne-pas-enregistrer' : 'annuler'
+  })
+
+  // L'interface signale si le document est modifié (pour retarder la fermeture de la fenêtre)...
+  ipcMain.handle('window:set-dirty', (event, dirty: unknown): void => {
+    closeGuard.setDirty(event.sender.id, dirty === true)
+  })
+
+  // ... et confirme la fermeture une fois la question réglée.
+  ipcMain.handle('window:close-confirmed', (event): void => {
+    closeGuard.confirm(event.sender.id)
+    BrowserWindow.fromWebContents(event.sender)?.close()
   })
 }
