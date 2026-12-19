@@ -1,7 +1,14 @@
 import { app, ipcMain } from 'electron'
 import { join } from 'path'
 import type { ErrorExplainResult } from '../../shared/errorExplain'
-import { LESSON_ID_PATTERN, type LessonCatalog, type LessonGetResult } from '../../shared/lessons'
+import {
+  HINT_COUNT,
+  LESSON_ID_PATTERN,
+  type HintResult,
+  type LessonCatalog,
+  type LessonGetResult,
+  type SolutionResult
+} from '../../shared/lessons'
 import { parsePythonError } from '../../shared/pythonError'
 import { MAX_ERROR_TEXT } from '../../shared/runError'
 import type { VerifyStartResult } from '../../shared/verify'
@@ -35,6 +42,33 @@ export function registerLessonsIpc(python: PythonIpc): void {
   ipcMain.handle('lessons:get', async (_event, id: unknown): Promise<LessonGetResult> => {
     return typeof id === 'string' && id.length <= 200
       ? reader.get(id)
+      : { ok: false, message: 'Leçon introuvable.' }
+  })
+
+  // Un indice ou la solution ne part que sur demande explicite, un à la fois : le texte des
+  // indices et `solution.py` ne voyagent jamais avec la leçon. Le renderer ne donne que
+  // l'identifiant (jamais un chemin) et le numéro de l'indice.
+  ipcMain.handle(
+    'lessons:hint',
+    async (_event, id: unknown, number: unknown): Promise<HintResult> => {
+      if (typeof id !== 'string' || id.length > 200) {
+        return { ok: false, message: 'Leçon introuvable.' }
+      }
+      if (
+        typeof number !== 'number' ||
+        !Number.isInteger(number) ||
+        number < 1 ||
+        number > HINT_COUNT
+      ) {
+        return { ok: false, message: 'Cet indice n’existe pas.' }
+      }
+      return reader.getHint(id, number)
+    }
+  )
+
+  ipcMain.handle('lessons:solution', async (_event, id: unknown): Promise<SolutionResult> => {
+    return typeof id === 'string' && id.length <= 200
+      ? reader.getSolution(id)
       : { ok: false, message: 'Leçon introuvable.' }
   })
 

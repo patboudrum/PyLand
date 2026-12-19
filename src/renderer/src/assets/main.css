@@ -783,3 +783,89 @@ body {
 .error-help-lesson:hover {
   background: #1177bb;
 }
+
+/* Aide de la leçon : indices progressifs et solution. */
+.lesson-help {
+  margin-top: 24px;
+}
+
+.lesson-help-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.lesson-hint {
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  background: #2a2a2a;
+  border-left: 3px solid #d9a441;
+  border-radius: 4px;
+}
+
+.lesson-hint h3,
+.lesson-solution h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: #f0dcb0;
+}
+
+.help-button,
+.help-solution-button {
+  padding: 6px 12px;
+  font-size: 13px;
+  color: #ddd;
+  background: #333;
+  border: 1px solid #555;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.help-button:hover:not(:disabled),
+.help-solution-button:hover:not(:disabled) {
+  background: #3d3d3d;
+}
+
+.help-button:disabled,
+.help-solution-button:disabled {
+  color: #888;
+  cursor: default;
+}
+
+/* Discret : la solution est un dernier recours. */
+.help-solution-button {
+  color: #aaa;
+  background: transparent;
+}
+
+.help-confirm {
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: #2f2a1f;
+  border-left: 3px solid #d9a441;
+  border-radius: 4px;
+}
+
+.help-confirm p {
+  margin: 0 0 8px;
+}
+
+.help-confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lesson-solution {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #262626;
+  border-left: 3px solid #888;
+  border-radius: 4px;
+}
+
+.lesson-solution pre {
+  margin: 0 0 6px;
+  overflow: auto;
+  font-size: 13px;
+}

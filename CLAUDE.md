@@ -108,7 +108,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - `npm run build:win` : installateur Windows
 - `npm run fetch:wheels` : télécharge les fichiers d'installation de pytest dans `wheels/` (internet requis ; lancé automatiquement par les commandes `build:*` ; `-- --force` pour retélécharger)
 
-- `npm test` : tests unitaires (Vitest, fichiers `*.test.ts` à côté du code)
+- `npm test` : tests unitaires (Vitest, fichiers `*.test.ts` à côté du code). À lancer depuis PowerShell : sous Git Bash, `vitest run <fichier>` échoue (« reading 'config' »)
 - Simuler l'absence de Python (dev uniquement) : `PYLAND_SIMULATE_NO_PYTHON=1 npm run dev`
 
 ## Détection de Python
@@ -162,6 +162,11 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Hook `useVerification(lessonId)` (état par leçon : changer de leçon efface le résultat et annule une vérification en cours ; réponses tardives écartées), `LessonCriteria` (liste ☐ / ✔ / ✘ + message), `LessonVerify` (bas du panneau : bouton Vérifier / Annuler + bandeau). Règles pures et testées dans `src/shared/verifyDisplay.ts`. Raccourci **F6** (Ctrl+Entrée est pris par Monaco), actif seulement en mode Apprendre avec une leçon ouverte et Python disponible. Le code vérifié est celui de l'éditeur (enregistré ou non).
 - Progression de session : `useSessionProgress` (leçons réussies, en mémoire ; `markValidated` est branché sur `useVerification(lessonId, onValidated)` et sera le point d'accroche de l'enregistrement SQLite, étape 7B). Une leçon réussie le reste. Coche : `ValidatedMark` (liste et vue de la leçon).
 - Le hook n'est pas couvert par des tests automatiques (pas d'environnement DOM dans le dépôt) : en cas de changement, le vérifier en pilotant l'application (port de débogage `--remote-debugging-port`). Dans Monaco (EditContext), il faut cliquer dans l'éditeur (`Input.dispatchMouseEvent`) avant `Input.insertText`, et le focus doit y être pour Ctrl+Z. Attention : Monaco **referme tout seul** les parenthèses, crochets et guillemets pendant la saisie : le code exécuté n'est pas forcément celui qu'on a envoyé (préférer des exemples sans parenthèse, comme `x = = 1`, et vérifier le texte de l'éditeur).
+
+## Indices et solution
+
+- `LessonReader.getHint(id, n)` / `getSolution(id)` (canaux `lessons:hint` / `lessons:solution`, `window.api.getHint / getSolution`) : le texte d'un indice et `solution.py` ne partent que sur demande, un indice à la fois ; jamais avec `lessons:get` ni `lessons:list`.
+- Règle (`src/shared/helpDisplay.ts`, pure) : indices dans l'ordre ; solution seulement après les 3 indices, puis confirmation en ligne. Hook `useHelp(lessonId, hintCount)` (état en mémoire par leçon ; sera branché sur SQLite en 7B), composant `LessonHelp` (+ `LessonHelpView` sans état, testé par rendu statique). La solution s'affiche en lecture seule, elle ne remplace jamais le code de l'éditeur.
 
 ## Explications d'erreurs
 

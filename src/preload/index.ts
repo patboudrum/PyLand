@@ -8,7 +8,7 @@ import type {
   HoverInfo,
   SignatureHelpInfo
 } from '../shared/language'
-import type { LessonCatalog, LessonGetResult } from '../shared/lessons'
+import type { HintResult, LessonCatalog, LessonGetResult, SolutionResult } from '../shared/lessons'
 import type { PythonDetection } from '../shared/python'
 import type { PytestEnvResult } from '../shared/pytestEnv'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../shared/run'
@@ -69,6 +69,11 @@ const api = {
   listLessons: (): Promise<LessonCatalog> => ipcRenderer.invoke('lessons:list'),
   /** Une leçon (texte, code de départ, critères), par identifiant. */
   getLesson: (id: string): Promise<LessonGetResult> => ipcRenderer.invoke('lessons:get', id),
+  /** Un indice de la leçon (1 à 3), lu seulement à la demande de l'élève. */
+  getHint: (id: string, number: number): Promise<HintResult> =>
+    ipcRenderer.invoke('lessons:hint', id, number),
+  /** La solution de la leçon, en dernier recours. */
+  getSolution: (id: string): Promise<SolutionResult> => ipcRenderer.invoke('lessons:solution', id),
   /** Vérifie le code avec les tests de la leçon : état de chaque critère (réussi, échoué avec message, non exécuté). */
   verifyLesson: (id: string, code: string): Promise<VerifyStartResult> =>
     ipcRenderer.invoke('lessons:verify', id, code),

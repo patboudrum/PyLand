@@ -1,8 +1,10 @@
 import { describeProblems, formatDuration } from '../../../shared/lessonDisplay'
 import { viewCriteria } from '../../../shared/verifyDisplay'
 import type { LessonsApi } from '../hooks/useLessons'
+import type { HelpApi } from '../hooks/useHelp'
 import type { VerificationApi } from '../hooks/useVerification'
 import LessonCriteria from './LessonCriteria'
+import LessonHelp from './LessonHelp'
 import LessonMarkdown from './LessonMarkdown'
 import LessonVerify from './LessonVerify'
 import ValidatedMark from './ValidatedMark'
@@ -12,6 +14,7 @@ function LessonPanel({
   lessons,
   visible,
   verification,
+  help,
   canVerify,
   onVerify,
   validated
@@ -20,6 +23,8 @@ function LessonPanel({
   /** Leçons réussies pendant cette session. */
   validated: ReadonlySet<string>
   verification: VerificationApi
+  /** Indices et solution de la leçon en cours. */
+  help: HelpApi
   /** Vérifier est possible (Python disponible). */
   canVerify: boolean
   onVerify: () => void
@@ -139,6 +144,7 @@ function LessonPanel({
                 </p>
               )}
               <LessonMarkdown text={current.text} />
+              <LessonHelp key={current.id} help={help} hintCount={current.hintCount} />
               <LessonCriteria criteria={viewCriteria(current.criteria, verification.result)} />
             </div>
             <LessonVerify verification={verification} canVerify={canVerify} onVerify={onVerify} />

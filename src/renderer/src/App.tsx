@@ -10,6 +10,7 @@ import { usePythonDetection } from './hooks/usePythonDetection'
 import { useDocument } from './hooks/useDocument'
 import { useLessons } from './hooks/useLessons'
 import { useRun } from './hooks/useRun'
+import { useHelp } from './hooks/useHelp'
 import { useSessionProgress } from './hooks/useSessionProgress'
 import { useVerification } from './hooks/useVerification'
 import { errorLineToShow } from '../../shared/runError'
@@ -26,6 +27,7 @@ function App(): React.JSX.Element {
   const [runDocumentId, setRunDocumentId] = useState<number | null>(null)
   const progress = useSessionProgress()
   const verification = useVerification(lessons.current?.id ?? null, progress.markValidated)
+  const help = useHelp(lessons.current?.id ?? null, lessons.current?.hintCount ?? 0)
 
   const needsInstall =
     !state.loading &&
@@ -141,6 +143,7 @@ function App(): React.JSX.Element {
           lessons={lessons}
           visible={showsLessonPanel(mode)}
           verification={verification}
+          help={help}
           canVerify={canVerify}
           onVerify={verifyCode}
           validated={progress.validated}

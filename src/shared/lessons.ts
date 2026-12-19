@@ -3,8 +3,9 @@
 // Le renderer ne donne jamais de chemin : il demande une leçon par identifiant
 // (« 03-boucles/02-boucle-for »), et le processus principal ne retient que les identifiants
 // qu'il a lui-même trouvés en parcourant le dossier des leçons.
-// `solution.py`, `tests.py` et le texte des indices ne sont jamais envoyés au renderer ici
-// (principe 5 : guider sans donner la réponse).
+// `solution.py`, `tests.py` et le texte des indices ne sont jamais envoyés avec la leçon
+// (principe 5 : guider sans donner la réponse) : un indice ou la solution ne part que sur demande
+// explicite (`lessons:hint`, `lessons:solution`), un à la fois.
 
 /** Forme d'un nom de dossier de chapitre ou de leçon : « 03-boucles ». */
 export const LESSON_FOLDER_PATTERN = /^\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -61,3 +62,9 @@ export interface LessonContent {
 }
 
 export type LessonGetResult = { ok: true; lesson: LessonContent } | { ok: false; message: string }
+
+/** Un indice demandé par l'élève (`number` : de 1 à `HINT_COUNT`). */
+export type HintResult = { ok: true; number: number; text: string } | { ok: false; message: string }
+
+/** La solution d'une leçon, demandée par l'élève en dernier recours. */
+export type SolutionResult = { ok: true; code: string } | { ok: false; message: string }

@@ -13,10 +13,12 @@ import {
   LESSON_FOLDER_PATTERN,
   LESSON_ID_PATTERN,
   type ChapterSummary,
+  type HintResult,
   type LessonCatalog,
   type LessonContent,
   type LessonGetResult,
-  type LessonProblem
+  type LessonProblem,
+  type SolutionResult
 } from '../../shared/lessons'
 import type { LessonLinks } from './errorExplainer'
 import { parseErrorGuide, type ErrorGuide, type GuideProblem } from './errorGuideParsing'
@@ -40,6 +42,13 @@ export interface LessonReader {
    * Réservé au processus principal : cela ne doit jamais partir vers l'interface.
    */
   getVerification(id: string): Promise<LessonVerificationResult>
+  /**
+   * Un indice de la leçon (`number` de 1 à 3), lu seulement quand l'élève le demande.
+   * Le texte des indices ne part jamais avec la leçon (principe 5).
+   */
+  getHint(id: string, number: number): Promise<HintResult>
+  /** La solution de la leçon, lue seulement quand l'élève la demande en dernier recours. */
+  getSolution(id: string): Promise<SolutionResult>
   /** Explications d'erreurs de `erreurs.yaml` (vides si le fichier manque ou est invalide). */
   getErrorGuide(): Promise<ErrorGuide>
   /**
@@ -111,6 +120,9 @@ interface LoadedLesson {
   /** Pour la vérification (jamais envoyé à l'interface). */
   testsSource: string
   criteria: Criterion[]
+  /** Les indices, du plus vague au plus précis (jamais envoyés avec la leçon). */
+  hints: string[]
+  solution: string
 }
 
 interface Loaded {
@@ -262,12 +274,14 @@ export function createLessonReader(rootDir: string): LessonReader {
       const hintsText = await read(`${id}/indices.md`)
 
       let hintCount = HINT_COUNT
+      let hints: string[] = []
       if (hintsText !== null) {
-        const hints = parseHints(hintsText)
-        if (!hints.ok) {
-          for (const message of hints.messages) problem('erreur', `${id}/indices.md`, message)
+        const parsed = parseHints(hintsText)
+        if (!parsed.ok) {
+          for (const message of parsed.messages) problem('erreur', `${id}/indices.md`, message)
         } else {
-          hintCount = hints.value.length
+          hints = parsed.value
+          hintCount = hints.length
         }
       }
 
@@ -310,7 +324,9 @@ export function createLessonReader(rootDir: string): LessonReader {
         },
         links: meta.linkedLessons,
         testsSource,
-        criteria: meta.criteria
+        criteria: meta.criteria,
+        hints,
+        solution
       }
     }
   }
@@ -352,6 +368,20 @@ export function createLessonReader(rootDir: string): LessonReader {
       const found = await find(id)
       if (!found.ok) return found
       return { ok: true, testsSource: found.lesson.testsSource, criteria: found.lesson.criteria }
+    },
+
+    async getHint(id, number) {
+      const found = await find(id)
+      if (!found.ok) return found
+      const text = Number.isInteger(number) ? found.lesson.hints[number - 1] : undefined
+      if (text === undefined) return { ok: false, message: 'Cet indice n’existe pas.' }
+      return { ok: true, number, text }
+    },
+
+    async getSolution(id) {
+      const found = await find(id)
+      if (!found.ok) return found
+      return { ok: true, code: found.lesson.solution }
     },
 
     async getErrorGuide() {

@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 6 sur 8 terminées (6E à relire par Patrick) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 6 sur 8 terminées ; étape 7 : 7A faite |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -253,9 +253,18 @@ Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront tr
 
 **Fin d'étape 6** : un programme qui plante affiche, sous le message de Python, une explication en français avec la ligne fautive surlignée, des pistes et un lien vers la leçon à revoir ; les chemins sont lisibles.
 
-### ⬜ Étape 7 : indices progressifs et progression
+### 🔄 Étape 7 : indices progressifs et progression
 
-- ⬜ **7A** Boutons d'indices : indice 1 (piste), indice 2 (notion), indice 3 (exemple proche), solution en tout dernier recours avec confirmation
+- ✅ **7A** Boutons d'indices et solution en dernier recours (à valider par Patrick)
+  - Plan validé le 19 décembre 2026, avec ses trois choix : la solution n'est possible qu'**après les 3 indices** puis confirmation ; brouillon du code de l'élève en 7C ; pas de bouton de réinitialisation de la progression (supprimer `progression.db`)
+  - **Processus principal** : `LessonReader.getHint(id, n)` et `getSolution(id)` ; canaux `lessons:hint` (identifiant + numéro de 1 à 3, validés) et `lessons:solution`. Le texte des indices et `solution.py` ne partent **jamais** avec la leçon ni avec la liste (testé) : un indice à la fois, sur demande. Identifiants en forme de chemin, numéros hors limites et leçons écartées sont refusés. Le dossier est relu à chaque demande
+  - **Interface** (section « Besoin d'un coup de main ? » dans la vue de la leçon, au-dessus des critères) : un seul bouton à la fois « 💡 Demander l'indice N » ; les indices ouverts restent affichés (Markdown, mêmes protections que les leçons). Après l'indice 3, un bouton discret « Voir la solution » ouvre une confirmation en ligne (« Je continue à chercher » / « Oui, voir la solution ») ; la solution s'affiche alors dans un bloc en lecture seule, **sans toucher au code de l'éditeur**. Avant l'indice 3, une ligne explique que la solution viendra après les 3 indices. Ce qui vient d'apparaître est amené à l'écran (défilement du panneau)
+  - **État** : en mémoire pour la session, leçon par leçon (revenir sur une leçon retrouve ses indices ; une leçon réussie garde son aide). Hook `useHelp` : un double clic n'ouvre qu'un indice, et la solution est refusée tant que tous les indices ne sont pas ouverts. L'enregistrement durable est le travail de 7B
+  - Code : `src/shared/helpDisplay.ts` (règles pures), `useHelp`, `LessonHelp` (+ `LessonHelpView`, sans état, testé), câblage `App` → `LessonPanel`
+  - 24 nouveaux tests (642 au total) : règles d'ouverture (6), lecteur (8 : ordre, Markdown conservé, numéros invalides, rien dans `get`/`list`, tentatives de chemin, leçon écartée, relecture à chaud), rendu (10 : indices cumulés, message « solution possible après… », bouton désactivé pendant une demande, HTML non interprété, confirmation, solution affichée comme texte). Typecheck et lint propres
+  - Le hook et le défilement n'ont pas de test automatique (pas d'environnement DOM) : vérifiés en pilotant l'application lancée (indices 1 à 3, double clic sur l'indice 3 = un seul indice, annulation de la confirmation, solution, changement de leçon et retour, défilement jusqu'à l'élément apparu, captures d'écran contrôlées). Le texte des indices est absent du DOM tant qu'il n'est pas demandé
+  - Non vérifié : lecteur d'écran, très petite fenêtre, application empaquetée
+  - À savoir : dans Git Bash, `npx vitest run <fichier>` échoue (« Cannot read properties of undefined (reading 'config') ») alors que tout passe sous PowerShell : lancer les tests depuis PowerShell
 - ⬜ **7B** Enregistrement de la progression dans une base SQLite locale (leçons validées, indices utilisés, dernière leçon ouverte), avec numéro de version du schéma pour pouvoir le faire évoluer
   - À vérifier en début d'étape : utiliser le module SQLite intégré à Node (`node:sqlite`, déjà présent dans la version de Node d'Electron) ou la bibliothèque `better-sqlite3` (demande une compilation spécifique à Electron). Je recommande de tester d'abord `node:sqlite`, qui évite toute compilation
 - ⬜ **7C** Reprendre là où l'élève s'était arrêté au prochain lancement
@@ -329,4 +338,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 4 terminée. Étapes 1 à 6 terminées : 6A à 6D committées, 6E faite (explications d'erreurs rédigées et vérifiées avec Python 3.13 et 3.14 ; à relire par Patrick, pas encore committée). Prochaine étape : 7 (indices progressifs et progression), après un plan validé.
+Étapes 1 à 6 terminées et committées. Étape 7 en cours : **7A faite** (indices progressifs et solution en dernier recours, état en mémoire pour la session ; à valider par Patrick, pas encore committée). Prochaine sous-étape : 7B (progression dans SQLite avec `node:sqlite`, vérifié fonctionnel dans l'Electron du projet).

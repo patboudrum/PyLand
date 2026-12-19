@@ -322,6 +322,97 @@ describe('createLessonReader : get', () => {
   })
 })
 
+describe('createLessonReader : indices et solution', () => {
+  const ID = '03-boucles/02-boucle-for'
+
+  it('donne chaque indice, dans l’ordre, sur demande', async () => {
+    await putChapter('03-boucles')
+    await putLesson(ID)
+    const reader = createLessonReader(root)
+    expect(await reader.getHint(ID, 1)).toEqual({ ok: true, number: 1, text: 'Piste.' })
+    expect(await reader.getHint(ID, 2)).toEqual({ ok: true, number: 2, text: 'Notion.' })
+    expect(await reader.getHint(ID, 3)).toEqual({ ok: true, number: 3, text: 'Exemple.' })
+  })
+
+  it('garde le Markdown d’un indice (bloc de code compris)', async () => {
+    await putChapter('03-boucles')
+    await putLesson(ID, {
+      'indices.md':
+        '# Indice 1\nA.\n\n# Indice 2\nB.\n\n# Indice 3\nVoici :\n\n```python\nprint(1)\n```\n'
+    })
+    const hint = await createLessonReader(root).getHint(ID, 3)
+    expect(hint).toEqual({ ok: true, number: 3, text: 'Voici :\n\n```python\nprint(1)\n```' })
+  })
+
+  it('refuse un numéro d’indice qui n’existe pas', async () => {
+    await putChapter('03-boucles')
+    await putLesson(ID)
+    const reader = createLessonReader(root)
+    for (const bad of [0, 4, -1, 1.5, NaN, Infinity]) {
+      expect((await reader.getHint(ID, bad)).ok, String(bad)).toBe(false)
+    }
+  })
+
+  it('donne la solution', async () => {
+    await putChapter('03-boucles')
+    await putLesson(ID)
+    expect(await createLessonReader(root).getSolution(ID)).toEqual({
+      ok: true,
+      code: 'for i in range(1, 6):\n    print(i)\n'
+    })
+  })
+
+  it('ni la leçon, ni sa liste ne contiennent le texte d’un indice ni la solution', async () => {
+    await putChapter('03-boucles')
+    await putLesson(ID, {
+      'indices.md': '# Indice 1\nSECRET-1\n\n# Indice 2\nSECRET-2\n\n# Indice 3\nSECRET-3\n',
+      'solution.py': 'print("SECRET-SOLUTION")\n'
+    })
+    const reader = createLessonReader(root)
+    const sent = JSON.stringify([await reader.list(), await reader.get(ID)])
+    expect(sent).not.toContain('SECRET')
+  })
+
+  it('refuse un identifiant mal formé (tentative de chemin) ou inconnu, sans lire de fichier', async () => {
+    await putChapter('03-boucles')
+    await putLesson(ID)
+    await put('secret.txt', 'SECRET')
+    const reader = createLessonReader(root)
+    for (const bad of [
+      '../secret.txt',
+      '03-boucles/../secret.txt',
+      '..\\secret.txt',
+      '/etc/passwd',
+      ''
+    ]) {
+      expect((await reader.getHint(bad, 1)).ok, bad).toBe(false)
+      expect((await reader.getSolution(bad)).ok, bad).toBe(false)
+    }
+    expect((await reader.getHint('03-boucles/09-inconnue', 1)).ok).toBe(false)
+    expect((await reader.getSolution('03-boucles/09-inconnue')).ok).toBe(false)
+  })
+
+  it('refuse les indices et la solution d’une leçon écartée (indices mal formés)', async () => {
+    await putChapter('03-boucles')
+    await putLesson(ID, { 'indices.md': '# Indice 1\nSeulement un.\n' })
+    const reader = createLessonReader(root)
+    expect((await reader.getHint(ID, 1)).ok).toBe(false)
+    expect((await reader.getSolution(ID)).ok).toBe(false)
+  })
+
+  it('voit les modifications faites sur le disque sans redémarrage', async () => {
+    await putChapter('03-boucles')
+    await putLesson(ID)
+    const reader = createLessonReader(root)
+    expect((await reader.getHint(ID, 1)).ok && 'Piste.').toBe('Piste.')
+    await put(
+      `${ID}/indices.md`,
+      '# Indice 1\nNouvelle piste.\n\n# Indice 2\nB.\n\n# Indice 3\nC.\n'
+    )
+    expect(await reader.getHint(ID, 1)).toEqual({ ok: true, number: 1, text: 'Nouvelle piste.' })
+  })
+})
+
 describe('createLessonReader : erreurs.yaml', () => {
   const GUIDE = 'NameError:\n  titre: Nom inconnu\n  explication: Python ne connaît pas ce nom.\n'
 

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { LessonsApi } from '../hooks/useLessons'
+import type { HelpApi } from '../hooks/useHelp'
 import type { VerificationApi } from '../hooks/useVerification'
 import LessonPanel from './LessonPanel'
 import ValidatedMark from './ValidatedMark'
@@ -38,12 +39,22 @@ const verification: VerificationApi = {
   cancel: () => undefined
 }
 
+const help: HelpApi = {
+  hints: [],
+  solution: null,
+  loading: false,
+  error: null,
+  askHint: async () => undefined,
+  askSolution: async () => undefined
+}
+
 const render = (validated: string[]): string =>
   renderToStaticMarkup(
     <LessonPanel
       lessons={lessons}
       visible
       verification={verification}
+      help={help}
       canVerify
       onVerify={() => undefined}
       validated={new Set(validated)}
