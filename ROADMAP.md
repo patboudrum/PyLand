@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 5 sur 8 terminées (5E à valider par Patrick) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 5 sur 8 terminées, étape 6 en cours (6A faite) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -202,9 +202,15 @@ Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront tr
 
 **Fin d'étape 5** : l'élève clique sur Vérifier (ou F6), voit ses critères cochés ou expliqués, la leçon réussie est marquée pour la session. Vérifié aussi sur l'application **empaquetée** (`npm run build:unpack`, `dist/win-unpacked/PyLand.exe` pilotée par le port de débogage) : les fichiers de `wheels/` sont dans `resources/wheels`, l'environnement de pytest se crée (≈ 11 s, sans internet), bon code → `reussie`, mauvais code → `echec` avec le message de l'auteur, réutilisation en < 1 s, aucun processus Python ni PyLand ne reste. Non vérifié : l'installateur lui-même, Linux, macOS, une machine sans environnement de développement.
 
-### ⬜ Étape 6 : explications d'erreurs en français
+### 🔄 Étape 6 : explications d'erreurs en français
 
-- ⬜ **6A** Analyse des erreurs Python (type, message, ligne) à partir de la sortie d'erreur
+- ✅ **6A** Analyse des erreurs Python (type, message, ligne) à partir de la sortie d'erreur (à valider par Patrick : rien ne s'affiche encore)
+  - Plan validé le 19 décembre 2026, avec trois choix : lien de leçon = `lecons_liees_erreurs` de la leçon ouverte, puis champ `lecon` de `erreurs.yaml` en secours ; en mode Créer l'explication et le lien s'affichent aussi (un clic bascule en Apprendre) ; la console garde le message brut de Python et ajoute l'explication dessous
+  - `src/shared/pythonError.ts` (fonctions pures) : `parsePythonError(stderr)` renvoie `{ type, qualifiedType, message, suggestion?, frames[] }` (chaque étape : fichier, ligne, fonction, ligne de code) ou `null` s'il n'y a pas d'erreur à expliquer (`sys.exit("fini")`, texte quelconque, trace coupée). `findStudentLine(error, isStudentFile)` donne la ligne fautive **dans le fichier de l'élève** : la dernière étape qui s'y trouve (une erreur levée dans un module voisin désigne la ligne qui l'a appelé)
+  - Cas traités : erreurs d'exécution et de syntaxe (écrites sans en-tête `Traceback`), `IndentationError` sans repère, erreurs enchaînées (on garde la dernière), récursion (`[Previous line repeated]`), message multiligne ou vide, type avec module, suggestion « Did you mean: 'x'? », fins de ligne Windows, texte écrit sur stderr avant l'erreur
+  - 51 nouveaux tests (336 au total) : 18 unitaires, et 33 avec un **vrai Python 3.13** passé par le vrai `startRun` (`src/main/python/pythonErrorCorpus.test.ts`) : 26 erreurs courantes de débutants (type, message, ligne attendus), suggestion, `sys.exit`, avertissement avant l'erreur, erreur dans un module voisin (exécution ou syntaxe)
+  - Pour 6B : `KeyboardInterrupt` et `SystemExit` sont analysés comme les autres ; c'est à l'explication de décider de ne pas les traiter comme une erreur. Les `ExceptionGroup` (traces avec `+ |`) donnent `null`. Les colonnes (`^^^`) ne sont pas lues : seule la ligne est utilisée
+  - Pas d'interface à valider à la main
 - ⬜ **6B** `erreurs.yaml` : association type d'erreur et message fréquent → explication en français + leçon de rappel
 - ⬜ **6C** Affichage dans la console, ligne fautive surlignée dans l'éditeur. Les messages Python montrent le chemin du fichier temporaire (`...\pyland-runs\<id>\main.py`) : le remplacer par un nom lisible (« ton programme »)
 - ⬜ **6D** Lien vers la leçon liée (champ `lecons_liees_erreurs`)
@@ -286,4 +292,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 : plan validé, 5A faite et committée, 5B faite et committée, 5C faite et committée, 5D faite et committée, 5E faite (leçon réussie notée pendant la session, à valider par Patrick, pas encore committée) : l'étape 5 est terminée. Prochaine étape : 6 (explications d'erreurs en français), après un plan validé.
+Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 terminée. Étape 6 : plan validé, 6A faite (analyse des erreurs Python, pas encore committée). Prochaine sous-étape : 6B (`erreurs.yaml`).
