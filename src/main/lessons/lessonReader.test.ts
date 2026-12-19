@@ -399,3 +399,40 @@ describe('createLessonReader : erreurs.yaml', () => {
     expect((await reader.getErrorGuide()).get('NameError')?.title).toBe('Autre')
   })
 })
+
+describe('createLessonReader : leçons proposées après une erreur', () => {
+  async function twoLessons(): Promise<void> {
+    await putChapter('01-a')
+    await putLesson('01-a/01-x')
+    await putLesson('01-a/02-y', {
+      'meta.yaml': `${META}lecons_liees_erreurs:\n  SyntaxError: 01-a/01-x\n  NameError: 01-a/09-absente\n`
+    })
+  }
+
+  it('donne les titres des leçons utilisables et les liens de la leçon ouverte', async () => {
+    await twoLessons()
+    const lessons = await createLessonReader(root).getErrorLessons('01-a/02-y')
+    expect(lessons.currentId).toBe('01-a/02-y')
+    expect(lessons.linked).toEqual({ SyntaxError: '01-a/01-x', NameError: '01-a/09-absente' })
+    expect([...lessons.titles.keys()]).toEqual(['01-a/01-x', '01-a/02-y'])
+    expect(lessons.titles.get('01-a/01-x')).toBe('La boucle for')
+  })
+
+  it('sans leçon ouverte, ou avec une leçon inconnue ou mal écrite : aucun lien propre à une leçon', async () => {
+    await twoLessons()
+    const reader = createLessonReader(root)
+    for (const id of [null, '01-a/05-inconnue', '../../etc', '']) {
+      const lessons = await reader.getErrorLessons(id)
+      expect(lessons.linked, String(id)).toEqual({})
+      expect(lessons.currentId, String(id)).toBeNull()
+      expect(lessons.titles.size).toBe(2)
+    }
+  })
+
+  it('une leçon écartée (mal formée) n’est pas proposée', async () => {
+    await twoLessons()
+    await put('01-a/02-y/tests.py', 'def autre(): pass\n')
+    const lessons = await createLessonReader(root).getErrorLessons(null)
+    expect([...lessons.titles.keys()]).toEqual(['01-a/01-x'])
+  })
+})

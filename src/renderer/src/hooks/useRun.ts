@@ -34,8 +34,12 @@ function addOutput(state: RunState, chunk: OutputChunk): RunState {
 /** Lance du code Python et suit sa sortie en direct. */
 export function useRun(): {
   state: RunState
-  /** Lance le programme. Renvoie le résultat du lancement (null si l'appel a échoué). */
-  run: (code: string) => Promise<RunStartResult | null>
+  /**
+   * Lance le programme. `lessonId` : la leçon que l'élève est en train de faire (null en mode Créer),
+   * pour que l'explication d'une erreur propose la bonne leçon à revoir.
+   * Renvoie le résultat du lancement (null si l'appel a échoué).
+   */
+  run: (code: string, lessonId: string | null) => Promise<RunStartResult | null>
   stop: () => void
   sendInput: (text: string) => void
   clear: () => void
@@ -46,6 +50,7 @@ export function useRun(): {
   // (nouveau lancement, Effacer), pour écarter une explication qui arriverait trop tard.
   const errorText = useRef('')
   const lastCode = useRef('')
+  const lastLessonId = useRef<string | null>(null)
   const generation = useRef(0)
 
   useEffect(() => {
@@ -59,9 +64,10 @@ export function useRun(): {
       if (stopped || error || exitCode === 0 || errorText.current === '') return
       const stderr = errorText.current
       const code = lastCode.current
+      const lessonId = lastLessonId.current
       const mine = generation.current
       window.api
-        .explainError(stderr)
+        .explainError(stderr, lessonId)
         .then((result) => {
           if (mine !== generation.current) return
           const runError = buildRunError(stderr, programName ?? '', code, result)
@@ -75,25 +81,29 @@ export function useRun(): {
     }
   }, [])
 
-  const run = useCallback(async (code: string): Promise<RunStartResult | null> => {
-    generation.current++
-    errorText.current = ''
-    lastCode.current = code
-    setState({ ...INITIAL, running: true })
-    try {
-      const result = await window.api.runCode(code)
-      if (!result.ok) {
-        setState({
-          ...INITIAL,
-          startError: result.message ?? `Impossible de lancer le programme (${result.reason}).`
-        })
+  const run = useCallback(
+    async (code: string, lessonId: string | null): Promise<RunStartResult | null> => {
+      generation.current++
+      errorText.current = ''
+      lastCode.current = code
+      lastLessonId.current = lessonId
+      setState({ ...INITIAL, running: true })
+      try {
+        const result = await window.api.runCode(code)
+        if (!result.ok) {
+          setState({
+            ...INITIAL,
+            startError: result.message ?? `Impossible de lancer le programme (${result.reason}).`
+          })
+        }
+        return result
+      } catch (error) {
+        setState({ ...INITIAL, startError: String(error) })
+        return null
       }
-      return result
-    } catch (error) {
-      setState({ ...INITIAL, startError: String(error) })
-      return null
-    }
-  }, [])
+    },
+    []
+  )
 
   const stop = useCallback(() => {
     void window.api.stopCode()

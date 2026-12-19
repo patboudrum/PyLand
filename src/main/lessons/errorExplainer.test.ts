@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PythonError } from '../../shared/pythonError'
-import { explainError } from './errorExplainer'
+import { explainError, type LessonLinks } from './errorExplainer'
 import { parseErrorGuide } from './errorGuideParsing'
 import { parseYamlText } from './lessonParsing'
 
@@ -44,9 +44,21 @@ SyntaxError:
   explication: Python ne comprend pas.
 `)
 
+const TITLES = new Map([
+  ['01-bases/01-premier-print', 'Afficher un message'],
+  ['01-bases/02-plusieurs-lignes', 'Plusieurs lignes'],
+  ['02-variables/01-noms', 'Les noms']
+])
+const links = (extra: Partial<LessonLinks> = {}): LessonLinks => ({
+  linked: {},
+  currentId: null,
+  titles: TITLES,
+  ...extra
+})
+
 describe('explainError', () => {
   it('choisit le premier cas dont le motif est trouvé et remplace {nom} et {type}', () => {
-    const result = explainError(error('NameError', "name 'prenom' is not defined"), GUIDE)
+    const result = explainError(error('NameError', "name 'prenom' is not defined"), GUIDE, links())
     expect(result).toMatchObject({
       explained: true,
       explanation: {
@@ -54,15 +66,17 @@ describe('explainError', () => {
         title: 'Le nom prenom est inconnu',
         explanation: "Le nom `prenom` n'existe pas (NameError).",
         hints: ["Vérifie l'orthographe de NameError."],
-        lesson: '01-bases/01-premier-print',
+        lesson: { id: '01-bases/01-premier-print', title: 'Afficher un message' },
         known: true
       }
     })
   })
 
   it('un cas peut avoir sa propre leçon', () => {
-    const result = explainError(error('NameError', 'un autre message'), GUIDE)
-    expect(result).toMatchObject({ explanation: { lesson: '01-bases/02-plusieurs-lignes' } })
+    const result = explainError(error('NameError', 'un autre message'), GUIDE, links())
+    expect(result).toMatchObject({
+      explanation: { lesson: { id: '01-bases/02-plusieurs-lignes', title: 'Plusieurs lignes' } }
+    })
   })
 
   it('sans cas correspondant, utilise l’explication du type d’erreur', () => {
@@ -146,5 +160,85 @@ describe('explainError', () => {
     )
     const result = explainError(error('A', 'x'), guide)
     expect(result).toMatchObject({ explanation: { explanation: 'a={a}' } })
+  })
+})
+
+describe('explainError : leçon à revoir', () => {
+  const lessonOf = (
+    type: string,
+    message: string,
+    given: LessonLinks
+  ): { id: string; title: string } | undefined => {
+    const result = explainError(error(type, message), GUIDE, given)
+    if (!result.explained) throw new Error('attendu')
+    return result.explanation.lesson
+  }
+  const NAME = "name 'x' is not defined"
+
+  it('sans liste de leçons, aucun lien n’est proposé', () => {
+    expect(explainError(error('NameError', NAME), GUIDE)).toMatchObject({ explained: true })
+    expect(
+      lessonOf('NameError', NAME, { linked: {}, currentId: null, titles: new Map() })
+    ).toBeUndefined()
+  })
+
+  it('la leçon ouverte relie le type d’erreur à une leçon : elle passe avant erreurs.yaml', () => {
+    const given = links({ linked: { NameError: '02-variables/01-noms' } })
+    expect(lessonOf('NameError', NAME, given)).toEqual({
+      id: '02-variables/01-noms',
+      title: 'Les noms'
+    })
+  })
+
+  it('un lien écrit pour une erreur générale vaut pour ses erreurs filles', () => {
+    const given = links({ linked: { SyntaxError: '02-variables/01-noms' } })
+    expect(lessonOf('IndentationError', 'expected an indented block', given)?.id).toBe(
+      '02-variables/01-noms'
+    )
+    expect(lessonOf('TabError', 'inconsistent', given)?.id).toBe('02-variables/01-noms')
+    expect(lessonOf('NameError', NAME, given)?.id).toBe('01-bases/01-premier-print')
+  })
+
+  it('le lien le plus précis l’emporte sur le plus général', () => {
+    const given = links({
+      linked: {
+        SyntaxError: '01-bases/02-plusieurs-lignes',
+        IndentationError: '02-variables/01-noms'
+      }
+    })
+    expect(lessonOf('IndentationError', 'x', given)?.id).toBe('02-variables/01-noms')
+  })
+
+  it('ne propose jamais la leçon déjà ouverte', () => {
+    expect(
+      lessonOf('NameError', NAME, links({ currentId: '01-bases/01-premier-print' }))
+    ).toBeUndefined()
+  })
+
+  it('si le lien de la leçon ouverte est la leçon ouverte, repasse au lien d’erreurs.yaml', () => {
+    const given = links({
+      currentId: '02-variables/01-noms',
+      linked: { NameError: '02-variables/01-noms' }
+    })
+    expect(lessonOf('NameError', NAME, given)?.id).toBe('01-bases/01-premier-print')
+  })
+
+  it('ignore un lien vers une leçon introuvable et passe au suivant', () => {
+    const given = links({ linked: { NameError: '09-absent/01-x' } })
+    expect(lessonOf('NameError', NAME, given)?.id).toBe('01-bases/01-premier-print')
+    expect(
+      lessonOf(
+        'NameError',
+        NAME,
+        links({ titles: new Map(), linked: { NameError: '09-absent/01-x' } })
+      )
+    ).toBeUndefined()
+  })
+
+  it('une erreur sans explication écrite peut quand même avoir le lien de la leçon ouverte', () => {
+    expect(
+      lessonOf('MonErreur', 'oups', links({ linked: { MonErreur: '02-variables/01-noms' } }))?.id
+    ).toBe('02-variables/01-noms')
+    expect(lessonOf('MonErreur', 'oups', links())).toBeUndefined()
   })
 })

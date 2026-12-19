@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { describeProblems, formatDuration } from '../../../shared/lessonDisplay'
 import { viewCriteria } from '../../../shared/verifyDisplay'
 import type { LessonsApi } from '../hooks/useLessons'
@@ -27,9 +26,8 @@ function LessonPanel({
   /** Faux en mode Créer : le panneau est masqué mais reste monté (la vue en cours est conservée). */
   visible: boolean
 }): React.JSX.Element {
-  const { catalog, current, error, opening, refresh, open } = lessons
+  const { catalog, current, error, opening, listOpen, setListOpen, refresh, open } = lessons
   // La liste est visible tant qu'aucune leçon n'est ouverte, ou quand l'élève revient dessus.
-  const [listOpen, setListOpen] = useState(true)
   const showList = listOpen || current === null
 
   const choose = async (id: string): Promise<void> => {
@@ -37,7 +35,7 @@ function LessonPanel({
       setListOpen(false) // déjà dans l'éditeur : on ne remet pas le code de départ
       return
     }
-    if (await open(id)) setListOpen(false)
+    await open(id) // ouvrir une leçon fait aussi passer le panneau sur son texte
   }
 
   return (

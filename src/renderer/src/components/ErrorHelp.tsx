@@ -5,6 +5,10 @@ interface ErrorHelpProps {
   error: RunError
   /** Appelé quand l'élève clique sur « Ligne N » : l'éditeur y place le curseur. */
   onGoToLine: (line: number) => void
+  /** Appelé quand l'élève clique sur « Revoir la leçon » (identifiant de la leçon). */
+  onOpenLesson: (lessonId: string) => void
+  /** Leçon actuellement affichée dans le panneau (null en mode Créer ou sans leçon) : inutile de la proposer. */
+  visibleLessonId: string | null
 }
 
 /**
@@ -12,7 +16,12 @@ interface ErrorHelpProps {
  * Python. Les textes viennent de `erreurs.yaml` (donc d'un fichier modifiable) : ils passent par
  * le même affichage protégé que les leçons.
  */
-function ErrorHelp({ error, onGoToLine }: ErrorHelpProps): React.JSX.Element {
+function ErrorHelp({
+  error,
+  onGoToLine,
+  onOpenLesson,
+  visibleLessonId
+}: ErrorHelpProps): React.JSX.Element {
   const { explanation, line, source } = error
   return (
     <section className="error-help" aria-label="Explication de l’erreur">
@@ -41,6 +50,15 @@ function ErrorHelp({ error, onGoToLine }: ErrorHelpProps): React.JSX.Element {
             ))}
           </ul>
         </>
+      )}
+      {explanation.lesson && explanation.lesson.id !== visibleLessonId && (
+        <button
+          type="button"
+          className="error-help-lesson"
+          onClick={() => onOpenLesson(explanation.lesson!.id)}
+        >
+          Revoir la leçon « {explanation.lesson.title} »
+        </button>
       )}
     </section>
   )

@@ -33,17 +33,35 @@ function App(): React.JSX.Element {
 
   const canRun = !state.loading
   const { code, markSaved, documentId } = doc
+  const currentLessonId = lessons.current?.id ?? null
   const errorLine = errorLineToShow(runState.error, runDocumentId, documentId, code)
   const toggleRun = useCallback((): void => {
     if (runState.running) stop()
     else if (canRun) {
       // Si le document a un fichier, le lancement l'enregistre d'abord (enregistrement automatique).
       setRunDocumentId(documentId)
-      void run(code).then((result) => {
+      // La leçon ouverte compte seulement en mode Apprendre : en Créer, le code n'est pas pour elle.
+      void run(code, showsLessonPanel(mode) ? currentLessonId : null).then((result) => {
         if (result?.ok && result.file) markSaved(code, result.file.name)
       })
     }
-  }, [runState.running, canRun, code, documentId, markSaved, run, stop])
+  }, [runState.running, canRun, code, documentId, markSaved, run, stop, mode, currentLessonId])
+
+  // « Revoir la leçon » (dans l'explication d'une erreur) : passe en mode Apprendre et montre la leçon.
+  // Si l'élève annule la question « Enregistrer ? », il reste où il était.
+  const { open: openLesson, setListOpen, current: currentLesson } = lessons
+  const reviewLesson = useCallback(
+    async (id: string): Promise<void> => {
+      if (currentLesson?.id === id) {
+        // Déjà dans l'éditeur : on ne remet pas son code de départ.
+        setListOpen(false)
+        setMode('apprendre')
+      } else if (await openLesson(id)) {
+        setMode('apprendre')
+      }
+    },
+    [currentLesson, openLesson, setListOpen]
+  )
 
   // Vérifier : seulement avec une leçon en cours, en mode Apprendre, et si Python est disponible.
   const canVerify = lessons.current !== null && showsLessonPanel(mode) && canRun && !needsInstall
@@ -142,6 +160,8 @@ function App(): React.JSX.Element {
             onClear={clear}
             onInput={sendInput}
             onGoToLine={(line) => editorRef.current?.goToLine(line)}
+            onOpenLesson={(id) => void reviewLesson(id)}
+            visibleLessonId={showsLessonPanel(mode) ? currentLessonId : null}
           />
         </div>
       </div>

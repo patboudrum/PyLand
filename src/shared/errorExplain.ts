@@ -14,8 +14,11 @@ export interface ErrorExplanation {
   explanation: string
   /** Pistes à essayer, de la plus simple à la plus fine (peut être vide). */
   hints: string[]
-  /** Leçon de rappel liée à cette erreur dans `erreurs.yaml` (identifiant), si elle existe. */
-  lesson?: string
+  /**
+   * Leçon à revoir pour cette erreur, si elle existe. Choisie parmi les liens de la leçon ouverte
+   * (`lecons_liees_erreurs`), puis ceux de `erreurs.yaml` ; jamais la leçon déjà ouverte.
+   */
+  lesson?: { id: string; title: string }
   /** Faux si PyLand n'a pas d'explication écrite pour cette erreur (texte général). */
   known: boolean
 }

@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 5 sur 8 terminées, étape 6 en cours (6A à 6C faites) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 5 sur 8 terminées, étape 6 en cours (6A à 6D faites) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -231,7 +231,15 @@ Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront tr
   - **Constat pour 6E** : l'application détecte ici Python **3.14** (`py -3`), dont les messages diffèrent de 3.13 : `x = [1, 2` + ligne suivante donne « invalid syntax. Perhaps you forgot a comma? » et non « '[' was never closed ». Les motifs de `erreurs.yaml` doivent donc être vérifiés avec les deux versions (3.13 et 3.14), et le cas « forgot a comma » est à écrire
   - Non vérifié : fichier enregistré lancé depuis l'application (les boîtes de dialogue ne se pilotent pas par le port de débogage ; la réécriture est testée avec un vrai fichier et un vrai Python), très petite fenêtre, lecteur d'écran, Linux et macOS
   - Ajout au passage : `.vitest/` dans `.gitignore` (cache de Vitest)
-- ⬜ **6D** Lien vers la leçon liée (champ `lecons_liees_erreurs`)
+- ✅ **6D** Lien vers la leçon liée (champ `lecons_liees_erreurs`) (à valider par Patrick)
+  - Bouton **« Revoir la leçon « titre » »** en bas du bloc d'explication. Choix de la leçon (`chooseLesson`, dans `errorExplainer.ts`) : 1. le `lecons_liees_erreurs` de la leçon **ouverte** pour ce type d'erreur, ou pour un type plus général (un lien écrit pour `SyntaxError` vaut aussi pour `IndentationError` et `TabError`, le plus précis l'emporte) ; 2. sinon le champ `lecon` de `erreurs.yaml` (cas, puis type d'erreur). Jamais la leçon déjà ouverte, ni une leçon introuvable ou écartée (le lien suivant est alors essayé)
+  - En mode **Créer**, la leçon ouverte ne compte pas (le code n'est pas pour elle) : seul le lien de `erreurs.yaml` s'applique. Cliquer le bouton bascule en **Apprendre** et ouvre la leçon (« Enregistrer ? » si le document est modifié ; si l'élève annule, il reste où il était ; si c'est déjà la leçon en cours, son code de départ n'est pas remis). Le bouton disparaît quand sa leçon est déjà affichée dans le panneau
+  - `ErrorExplanation.lesson` devient `{ id, title }`. `LessonReader.getErrorLessons(idLeçonOuverte)` donne les liens de cette leçon, son identifiant et les titres des leçons utilisables ; `errors:explain` / `window.api.explainError(stderr, lessonId)` reçoit en plus l'identifiant de la leçon ouverte (accepté seulement s'il a la forme d'un identifiant, jamais utilisé comme chemin). `useRun().run(code, lessonId)`
+  - L'état « liste / leçon » du panneau passe dans `useLessons` (`listOpen`, `setListOpen` ; ouvrir une leçon montre son texte) pour qu'un lien puisse l'afficher
+  - 17 nouveaux tests (436 au total) : 8 de choix de la leçon (priorité, types parents, leçon courante, lien introuvable, sans liste de leçons), 3 du lecteur (titres, liens, identifiants inconnus ou malformés, leçon écartée), 3 sur le vrai `erreurs.yaml` avec un vrai Python (leçon 2 ouverte → leçon 1 proposée ; leçon 1 ouverte → rien ; erreur sans lien → rien), 3 de rendu du bouton
+  - Vérifié dans l'application lancée : leçon 2 ouverte + erreur de syntaxe → bouton vers « Afficher un message » ; clic → la leçon 1 s'ouvre, bouton masqué ; leçon 1 ouverte + même erreur → aucun bouton ; mode Créer + même erreur → bouton (lien de `erreurs.yaml`) ; clic → bascule en Apprendre. Boîte « Enregistrer ? » : le document a été ramené à son état d'origine (Ctrl+Z) avant de cliquer, car une boîte système ne se pilote pas à distance ; l'apparition de cette boîte avec un document modifié, constatée par accident, est le comportement attendu
+  - Non vérifié : la boîte « Enregistrer ? » suivie de « Annuler » depuis ce bouton (même chemin de code que le choix d'une leçon dans la liste), lecteur d'écran, Linux et macOS
+  - À savoir : l'explication reste affichée dans la console quand on ouvre une autre leçon (c'est la sortie du dernier lancement)
 - ⬜ **6E** Rédaction des explications pour les erreurs les plus courantes des débutants (`SyntaxError`, `IndentationError`, `NameError`, `TypeError`, `ZeroDivisionError`, `IndexError`, `ValueError`...)
 
 ### ⬜ Étape 7 : indices progressifs et progression
@@ -310,4 +318,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 terminée. Étape 6 : plan validé, 6A et 6B faites et committées, 6C faite (explication dans la console, ligne surlignée, chemins lisibles ; à valider par Patrick, pas encore committée). Prochaine sous-étape : 6D (lien vers la leçon liée).
+Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 terminée. Étape 6 : plan validé, 6A à 6C faites et committées, 6D faite (lien « Revoir la leçon » ; à valider par Patrick, pas encore committée). Prochaine sous-étape : 6E (rédaction des explications d'erreurs).

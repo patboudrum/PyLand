@@ -767,3 +767,19 @@ body {
 .lesson-panel-hidden {
   display: none;
 }
+
+.error-help-lesson {
+  display: block;
+  margin-top: 10px;
+  padding: 5px 12px;
+  font-size: 13px;
+  color: #fff;
+  background: #0e639c;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.error-help-lesson:hover {
+  background: #1177bb;
+}

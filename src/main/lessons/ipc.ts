@@ -1,7 +1,7 @@
 import { app, ipcMain } from 'electron'
 import { join } from 'path'
 import type { ErrorExplainResult } from '../../shared/errorExplain'
-import type { LessonCatalog, LessonGetResult } from '../../shared/lessons'
+import { LESSON_ID_PATTERN, type LessonCatalog, type LessonGetResult } from '../../shared/lessons'
 import { parsePythonError } from '../../shared/pythonError'
 import { MAX_ERROR_TEXT } from '../../shared/runError'
 import type { VerifyStartResult } from '../../shared/verify'
@@ -48,13 +48,23 @@ export function registerLessonsIpc(python: PythonIpc): void {
   ipcMain.handle('lessons:verify-cancel', () => verifier.cancel())
 
   // Explication en français d'une erreur du programme de l'élève. Le renderer ne donne que le
-  // texte d'erreur ; seule la fin compte (la dernière erreur), donc on borne sa taille.
-  ipcMain.handle('errors:explain', async (_event, stderr: unknown): Promise<ErrorExplainResult> => {
-    if (typeof stderr !== 'string') return { explained: false }
-    const error = parsePythonError(stderr.slice(-MAX_ERROR_TEXT))
-    if (!error) return { explained: false }
-    return explainError(error, await reader.getErrorGuide())
-  })
+  // texte d'erreur (seule la fin compte : la dernière erreur, donc on borne sa taille) et
+  // l'identifiant de la leçon ouverte, pour que l'explication propose la bonne leçon à revoir.
+  ipcMain.handle(
+    'errors:explain',
+    async (_event, stderr: unknown, lessonId: unknown): Promise<ErrorExplainResult> => {
+      if (typeof stderr !== 'string') return { explained: false }
+      const error = parsePythonError(stderr.slice(-MAX_ERROR_TEXT))
+      if (!error) return { explained: false }
+      const current =
+        typeof lessonId === 'string' && LESSON_ID_PATTERN.test(lessonId) ? lessonId : null
+      const [guide, lessons] = await Promise.all([
+        reader.getErrorGuide(),
+        reader.getErrorLessons(current)
+      ])
+      return explainError(error, guide, lessons)
+    }
+  )
 
   // Ne jamais laisser une vérification tourner après la fermeture de PyLand.
   app.on('before-quit', () => verifier.cancel())

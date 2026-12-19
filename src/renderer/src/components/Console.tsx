@@ -9,6 +9,10 @@ interface ConsoleProps {
   onInput: (text: string) => void
   /** Appelé quand l'élève clique sur le numéro de ligne de l'explication d'une erreur. */
   onGoToLine: (line: number) => void
+  /** Appelé quand l'élève clique sur « Revoir la leçon » dans l'explication d'une erreur. */
+  onOpenLesson: (lessonId: string) => void
+  /** Leçon actuellement affichée dans le panneau (null en mode Créer ou sans leçon). */
+  visibleLessonId: string | null
 }
 
 /** Distance (en pixels) du bas en dessous de laquelle on considère que l'élève lit la fin. */
@@ -28,7 +32,14 @@ function exitMessage(exit: NonNullable<RunState['exit']>): string {
 }
 
 /** Console de sortie : texte normal, erreurs en rouge, défilement automatique. */
-function Console({ state, onClear, onInput, onGoToLine }: ConsoleProps): React.JSX.Element {
+function Console({
+  state,
+  onClear,
+  onInput,
+  onGoToLine,
+  onOpenLesson,
+  visibleLessonId
+}: ConsoleProps): React.JSX.Element {
   const bodyRef = useRef<HTMLDivElement>(null)
   const helpRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -106,7 +117,12 @@ function Console({ state, onClear, onInput, onGoToLine }: ConsoleProps): React.J
         </pre>
         {state.error && (
           <div ref={helpRef}>
-            <ErrorHelp error={state.error} onGoToLine={onGoToLine} />
+            <ErrorHelp
+              error={state.error}
+              onGoToLine={onGoToLine}
+              onOpenLesson={onOpenLesson}
+              visibleLessonId={visibleLessonId}
+            />
           </div>
         )}
       </div>

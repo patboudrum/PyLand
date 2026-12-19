@@ -18,6 +18,7 @@ import {
   type LessonGetResult,
   type LessonProblem
 } from '../../shared/lessons'
+import type { LessonLinks } from './errorExplainer'
 import { parseErrorGuide, type ErrorGuide, type GuideProblem } from './errorGuideParsing'
 import {
   findTestNames,
@@ -41,6 +42,11 @@ export interface LessonReader {
   getVerification(id: string): Promise<LessonVerificationResult>
   /** Explications d'erreurs de `erreurs.yaml` (vides si le fichier manque ou est invalide). */
   getErrorGuide(): Promise<ErrorGuide>
+  /**
+   * Leçons que l'explication d'une erreur peut proposer de revoir, vues depuis la leçon ouverte
+   * (`null` : aucune, par exemple en mode Créer). Identifiant inconnu : pas de liens propres à la leçon.
+   */
+  getErrorLessons(currentLessonId: string | null): Promise<LessonLinks>
 }
 
 export type LessonVerificationResult =
@@ -350,6 +356,18 @@ export function createLessonReader(rootDir: string): LessonReader {
 
     async getErrorGuide() {
       return (await readErrorGuide()).guide
+    },
+
+    async getErrorLessons(currentLessonId) {
+      const { chapters } = await load()
+      const lessons = chapters.flatMap((chapter) => chapter.lessons)
+      const current =
+        currentLessonId !== null ? lessons.find((l) => l.content.id === currentLessonId) : undefined
+      return {
+        linked: current?.links ?? {},
+        currentId: current?.content.id ?? null,
+        titles: new Map(lessons.map((l) => [l.content.id, l.content.title]))
+      }
     }
   }
 }

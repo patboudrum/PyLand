@@ -20,7 +20,9 @@ const noop = (): void => undefined
 
 describe('ErrorHelp', () => {
   it('affiche le titre, la ligne, l’explication, la suggestion et les pistes', () => {
-    const html = renderToStaticMarkup(<ErrorHelp error={error} onGoToLine={noop} />)
+    const html = renderToStaticMarkup(
+      <ErrorHelp error={error} onGoToLine={noop} onOpenLesson={noop} visibleLessonId={null} />
+    )
     expect(html).toContain('Que s’est-il passé ?')
     expect(html).toContain('Python ne connaît pas le nom « prenon »')
     expect(html).toContain('Ligne 2 : print(prenon)')
@@ -30,6 +32,53 @@ describe('ErrorHelp', () => {
     expect(html).toContain('À essayer')
     expect(html).toContain('Vérifie l’orthographe.')
     expect(html).toContain('<code>prenom = ...</code>')
+  })
+
+  it('propose de revoir la leçon liée, avec son titre', () => {
+    const html = renderToStaticMarkup(
+      <ErrorHelp
+        error={{
+          ...error,
+          explanation: {
+            ...explanation,
+            lesson: { id: '01-bases/01-premier-print', title: 'Afficher un message' }
+          }
+        }}
+        onGoToLine={noop}
+        onOpenLesson={noop}
+        visibleLessonId={null}
+      />
+    )
+    expect(html).toContain('Revoir la leçon « Afficher un message »')
+  })
+
+  it('ne propose pas la leçon qui est déjà affichée dans le panneau', () => {
+    const withLesson: RunError = {
+      ...error,
+      explanation: {
+        ...explanation,
+        lesson: { id: '01-bases/01-premier-print', title: 'Afficher' }
+      }
+    }
+    const render = (visible: string | null): string =>
+      renderToStaticMarkup(
+        <ErrorHelp
+          error={withLesson}
+          onGoToLine={noop}
+          onOpenLesson={noop}
+          visibleLessonId={visible}
+        />
+      )
+    expect(render('01-bases/01-premier-print')).not.toContain('Revoir la leçon')
+    expect(render('01-bases/02-plusieurs-lignes')).toContain('Revoir la leçon')
+    expect(render(null)).toContain('Revoir la leçon')
+  })
+
+  it('n’affiche pas de bouton de leçon quand il n’y en a pas', () => {
+    const html = renderToStaticMarkup(
+      <ErrorHelp error={error} onGoToLine={noop} onOpenLesson={noop} visibleLessonId={null} />
+    )
+    expect(html).not.toContain('Revoir la leçon')
   })
 
   it('n’affiche pas de bouton de ligne ni de suggestion ni de pistes quand il n’y en a pas', () => {
@@ -42,6 +91,8 @@ describe('ErrorHelp', () => {
           explanation: { ...explanation, suggestion: undefined, hints: [] }
         }}
         onGoToLine={noop}
+        onOpenLesson={noop}
+        visibleLessonId={null}
       />
     )
     expect(html).not.toContain('error-help-line')
@@ -51,7 +102,12 @@ describe('ErrorHelp', () => {
 
   it('affiche la ligne sans son texte quand Python ne l’a pas donné', () => {
     const html = renderToStaticMarkup(
-      <ErrorHelp error={{ ...error, source: null }} onGoToLine={noop} />
+      <ErrorHelp
+        error={{ ...error, source: null }}
+        onGoToLine={noop}
+        onOpenLesson={noop}
+        visibleLessonId={null}
+      />
     )
     expect(html).toContain('Ligne 2')
     expect(html).not.toContain('Ligne 2 :')
@@ -70,6 +126,8 @@ describe('ErrorHelp', () => {
           }
         }}
         onGoToLine={noop}
+        onOpenLesson={noop}
+        visibleLessonId={null}
       />
     )
     expect(html).not.toContain('<b>')
@@ -89,7 +147,16 @@ describe('Console avec explication', () => {
     error: null
   }
   const render = (state: RunState): string =>
-    renderToStaticMarkup(<Console state={state} onClear={noop} onInput={noop} onGoToLine={noop} />)
+    renderToStaticMarkup(
+      <Console
+        state={state}
+        onClear={noop}
+        onInput={noop}
+        onGoToLine={noop}
+        onOpenLesson={noop}
+        visibleLessonId={null}
+      />
+    )
 
   it('garde le message de Python puis montre l’explication dessous', () => {
     const html = render({ ...base, error })

@@ -10,6 +10,12 @@ export interface LessonsApi {
   error: string | null
   /** Vrai pendant l'ouverture d'une leçon. */
   opening: boolean
+  /**
+   * Le panneau montre la liste des leçons plutôt que la leçon en cours. Vrai au départ, et quand
+   * l'élève revient à la liste ; faux dès qu'une leçon est ouverte.
+   */
+  listOpen: boolean
+  setListOpen: (open: boolean) => void
   /** Relit le dossier des leçons (utile à qui écrit une leçon). */
   refresh: () => Promise<void>
   /**
@@ -28,6 +34,7 @@ export function useLessons(startDocument: (code: string) => Promise<boolean>): L
   const [current, setCurrent] = useState<LessonContent | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [opening, setOpening] = useState(false)
+  const [listOpen, setListOpen] = useState(true)
   const openingRef = useRef(false)
 
   const refresh = useCallback(
@@ -61,6 +68,7 @@ export function useLessons(startDocument: (code: string) => Promise<boolean>): L
         // La leçon n'est « en cours » qu'une fois son code de départ réellement chargé.
         if (!(await startDocument(result.lesson.startCode))) return false
         setCurrent(result.lesson)
+        setListOpen(false)
         return true
       } catch (e) {
         setError(`Impossible d’ouvrir la leçon : ${String(e)}`)
@@ -73,5 +81,5 @@ export function useLessons(startDocument: (code: string) => Promise<boolean>): L
     [startDocument]
   )
 
-  return { catalog, current, error, opening, refresh, open }
+  return { catalog, current, error, opening, listOpen, setListOpen, refresh, open }
 }

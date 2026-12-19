@@ -74,9 +74,9 @@ const api = {
     ipcRenderer.invoke('lessons:verify', id, code),
   /** Annule la vérification en cours. */
   cancelVerification: (): Promise<void> => ipcRenderer.invoke('lessons:verify-cancel'),
-  /** Explication en français de la dernière erreur Python trouvée dans ce texte d'erreur. */
-  explainError: (stderr: string): Promise<ErrorExplainResult> =>
-    ipcRenderer.invoke('errors:explain', stderr),
+  /** Explication en français de la dernière erreur Python trouvée dans ce texte d'erreur, avec la leçon à revoir (`lessonId` : leçon ouverte). */
+  explainError: (stderr: string, lessonId: string | null): Promise<ErrorExplainResult> =>
+    ipcRenderer.invoke('errors:explain', stderr, lessonId),
   onRunOutput: (callback: (event: RunOutputEvent) => void) =>
     subscribe<RunOutputEvent>('python:output', callback),
   onRunExit: (callback: (event: RunExitEvent) => void) =>

@@ -24,6 +24,8 @@ const lessons: LessonsApi = {
   error: null,
   opening: false,
   refresh: async () => undefined,
+  listOpen: true,
+  setListOpen: () => undefined,
   open: async () => true
 }
 

@@ -42,10 +42,14 @@ function stderrOf(code: string): Promise<string> {
   })
 }
 
-async function explain(code: string): Promise<ErrorExplanation> {
+async function explain(code: string, lessonId: string | null = null): Promise<ErrorExplanation> {
   const error = parsePythonError(await stderrOf(code))
   expect(error, code).not.toBeNull()
-  const result = explainError(error!, await reader.getErrorGuide())
+  const result = explainError(
+    error!,
+    await reader.getErrorGuide(),
+    await reader.getErrorLessons(lessonId)
+  )
   if (!result.explained) throw new Error(`Pas d'explication pour : ${code}`)
   return result.explanation
 }
@@ -83,7 +87,21 @@ describe.skipIf(!python)('lecons/erreurs.yaml face à de vraies erreurs Python',
     const e = await explain(code)
     expect(e.type).toBe('SyntaxError')
     expect(e.title).toBe(title)
-    expect(e.lesson).toBe('01-bases/01-premier-print')
+    expect(e.lesson).toEqual({ id: '01-bases/01-premier-print', title: 'Afficher un message' })
+  })
+
+  it('SyntaxError dans la leçon 2 : la leçon 1 est à revoir (lien écrit dans meta.yaml)', async () => {
+    const e = await explain('print("a"\n', '01-bases/02-plusieurs-lignes')
+    expect(e.lesson).toEqual({ id: '01-bases/01-premier-print', title: 'Afficher un message' })
+  })
+
+  it('SyntaxError dans la leçon 1 : pas de lien vers la leçon qu’on fait déjà', async () => {
+    const e = await explain('print("a"\n', '01-bases/01-premier-print')
+    expect(e.lesson).toBeUndefined()
+  })
+
+  it('une erreur sans leçon liée n’en propose pas', async () => {
+    expect((await explain('print(1 / 0)\n')).lesson).toBeUndefined()
   })
 
   it('SyntaxError : le signe ouvert est repris dans l’explication', async () => {

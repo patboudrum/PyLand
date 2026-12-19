@@ -35,6 +35,15 @@ const PARENT: Record<string, string> = {
   JSONDecodeError: 'ValueError'
 }
 
+/** Les erreurs, de la plus précise à la plus générale connue : `TabError`, `IndentationError`, `SyntaxError`. */
+function ancestry(type: string): string[] {
+  const names: string[] = []
+  for (let name: string | undefined = type; name && !names.includes(name); name = PARENT[name]) {
+    names.push(name)
+  }
+  return names
+}
+
 /** Longueur maximale du message cherché par les motifs (protège contre un motif trop lent). */
 const MAX_MESSAGE = 2000
 /** Longueur maximale d'une valeur insérée dans un texte. */
@@ -56,13 +65,45 @@ function genericEntry(): GuideEntry {
 
 /** Entrée de l'erreur, ou de son plus proche parent connu. */
 function findEntry(guide: ErrorGuide, type: string): GuideEntry | null {
-  const seen = new Set<string>()
-  for (let name: string | undefined = type; name && !seen.has(name); name = PARENT[name]) {
-    seen.add(name)
+  for (const name of ancestry(type)) {
     const entry = guide.get(name)
     if (entry) return entry
   }
   return null
+}
+
+/** Leçons que l'explication peut proposer de revoir. */
+export interface LessonLinks {
+  /** Champ `lecons_liees_erreurs` de la leçon ouverte : type d'erreur -> leçon à revoir. */
+  linked: Readonly<Record<string, string>>
+  /** Leçon ouverte : on ne propose jamais de revoir la leçon qu'on est en train de faire. */
+  currentId: string | null
+  /** Titres des leçons utilisables : un lien n'est proposé que vers une leçon qui existe. */
+  titles: ReadonlyMap<string, string>
+}
+
+/** Aucune leçon à proposer. */
+export const NO_LESSON_LINKS: LessonLinks = { linked: {}, currentId: null, titles: new Map() }
+
+/**
+ * Leçon à revoir : d'abord celle que la leçon ouverte relie à ce type d'erreur (ou à un type
+ * plus général : `SyntaxError` vaut aussi pour `IndentationError`), sinon celle de `erreurs.yaml`.
+ * Un lien vers une leçon introuvable ou vers la leçon ouverte est ignoré.
+ */
+function chooseLesson(
+  type: string,
+  fromGuide: string | undefined,
+  links: LessonLinks
+): { id: string; title: string } | undefined {
+  const fromLesson = ancestry(type)
+    .map((name) => links.linked[name])
+    .find((id) => id !== undefined)
+  for (const id of [fromLesson, fromGuide]) {
+    if (id === undefined || id === links.currentId) continue
+    const title = links.titles.get(id)
+    if (title !== undefined) return { id, title }
+  }
+  return undefined
 }
 
 /** Valeur sûre à insérer dans un texte Markdown : une seule ligne, sans apostrophe inversée. */
@@ -78,9 +119,13 @@ function fill(template: string, values: Record<string, string>): string {
 /**
  * Explication d'une erreur : le premier cas dont le motif est trouvé dans le message, sinon
  * l'explication du type d'erreur, sinon un texte général. `{nom}` est remplacé par la valeur
- * lue dans le message.
+ * lue dans le message. `links` : leçon ouverte et leçons connues, pour choisir la leçon à revoir.
  */
-export function explainError(error: PythonError, guide: ErrorGuide): ErrorExplainResult {
+export function explainError(
+  error: PythonError,
+  guide: ErrorGuide,
+  links: LessonLinks = NO_LESSON_LINKS
+): ErrorExplainResult {
   if (NOT_ERRORS.has(error.type)) return { explained: false }
 
   const entry = findEntry(guide, error.type)
@@ -101,7 +146,7 @@ export function explainError(error: PythonError, guide: ErrorGuide): ErrorExplai
   }
 
   const source = matched ?? chosen
-  const lesson = matched ? matched.lesson : chosen.lesson
+  const lesson = chooseLesson(error.type, matched ? matched.lesson : chosen.lesson, links)
   const explanation: ErrorExplanation = {
     type: error.type,
     message: error.message,
