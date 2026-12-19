@@ -891,3 +891,36 @@ body {
   line-height: 1;
   cursor: pointer;
 }
+
+/* Recommencer : remettre le code de départ de la leçon. */
+.lesson-restart {
+  padding: 2px 10px;
+  font-size: 12px;
+  color: #ccc;
+  background: transparent;
+  border: 1px solid #444;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.lesson-restart:hover:not(:disabled) {
+  background: #2d2d2d;
+}
+
+.lesson-restart:disabled {
+  color: #777;
+  border-color: #333;
+  cursor: default;
+}
+
+.restart-confirm {
+  padding: 8px 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: #2f2a1f;
+  border-bottom: 1px solid #5a4a2c;
+}
+
+.restart-confirm p {
+  margin: 0 0 8px;
+}

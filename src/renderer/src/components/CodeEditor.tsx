@@ -8,6 +8,12 @@ type DecorationsCollection = ReturnType<MonacoEditor['createDecorationsCollectio
 export interface CodeEditorHandle {
   /** Place le curseur au début d'une ligne et y amène la vue. */
   goToLine: (line: number) => void
+  /**
+   * Sépare ce qui précède de ce qui suit dans l'historique (Ctrl+Z). À appeler juste avant de
+   * remplacer le texte de l'extérieur (Recommencer) : sinon Monaco fusionne ce remplacement avec la
+   * dernière frappe et Ctrl+Z ferait perdre un mot de plus.
+   */
+  markUndoPoint: () => void
 }
 
 interface CodeEditorProps {
@@ -68,6 +74,9 @@ function CodeEditor({
         editor.setPosition({ lineNumber: line, column: 1 })
         editor.revealLineInCenterIfOutsideViewport(line)
         editor.focus()
+      },
+      markUndoPoint() {
+        editorRef.current?.pushUndoStop()
       }
     }),
     []

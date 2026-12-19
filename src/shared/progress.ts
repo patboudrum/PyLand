@@ -3,6 +3,13 @@
 // Le renderer ne reçoit qu'une vue d'ensemble en lecture (`ProgressSnapshot`). Il ne peut rien
 // écrire lui-même : les leçons réussies, les indices ouverts et la solution vue sont notés par le
 // processus principal, au moment où ils ont lieu (vérification réussie, indice ou solution envoyé).
+// Seuls le mode (Apprendre / Créer) et le brouillon du code d'une leçon sont écrits à la demande de
+// l'interface (étape 7C).
+
+import type { AppMode } from './mode'
+
+/** Taille maximale du brouillon d'une leçon (en caractères) ; au-delà, il n'est pas enregistré. */
+export const MAX_DRAFT_LENGTH = 200_000
 
 /** Ce que PyLand sait d'une leçon pour cet élève. */
 export interface LessonProgress {
@@ -19,6 +26,8 @@ export interface ProgressSnapshot {
   lessons: Record<string, LessonProgress>
   /** Dernière leçon ouverte par l'élève (`null` : aucune). */
   lastLessonId: string | null
+  /** Dernier mode choisi par l'élève (`null` : jamais choisi). */
+  mode: AppMode | null
   /**
    * Message à montrer à l'élève quand la progression n'est pas (ou plus) enregistrée
    * normalement : fichier abîmé, version plus récente, disque inaccessible... `null` : tout va bien.

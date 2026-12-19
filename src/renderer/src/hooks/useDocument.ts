@@ -24,9 +24,10 @@ export interface DocumentApi {
   openFile: () => Promise<void>
   /**
    * Remplace le document par un nouveau document sans fichier (code de départ d'une leçon).
-   * Demande d'abord « Enregistrer ? » si besoin. Renvoie false si l'élève annule.
+   * Demande d'abord « Enregistrer ? » si besoin. Renvoie le `documentId` du nouveau document,
+   * ou `null` si l'élève annule.
    */
-  startFromText: (content: string) => Promise<boolean>
+  startFromText: (content: string) => Promise<number | null>
   saveFile: () => Promise<void>
   saveFileAs: () => Promise<void>
   /** Vrai pendant qu'une boîte de dialogue ou une lecture/écriture est en cours. */
@@ -46,6 +47,8 @@ export function useDocument(): DocumentApi {
   const [savedCode, setSavedCode] = useState(STARTER_CODE)
   const [name, setName] = useState<string | null>(null)
   const [documentId, setDocumentId] = useState(0)
+  /** Dernier numéro de document attribué (pour annoncer celui d'un nouveau document sans attendre l'affichage). */
+  const lastDocumentId = useRef(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -102,11 +105,13 @@ export function useDocument(): DocumentApi {
     setName(fileName)
   }, [])
 
-  const startDocument = useCallback((content: string, fileName: string | null) => {
+  const startDocument = useCallback((content: string, fileName: string | null): number => {
+    const id = ++lastDocumentId.current
     setCode(content)
     setSavedCode(content)
     setName(fileName)
-    setDocumentId((id) => id + 1)
+    setDocumentId(id)
+    return id
   }, [])
 
   const newFile = useCallback(
@@ -131,14 +136,13 @@ export function useDocument(): DocumentApi {
   )
 
   const startFromText = useCallback(
-    async (content: string): Promise<boolean> => {
-      let started = false
+    async (content: string): Promise<number | null> => {
+      let started: number | null = null
       await guarded(async () => {
         if (!(await ensureSaved())) return
         // Le fichier courant est oublié : Exécuter et Enregistrer ne doivent pas toucher l'ancien fichier.
         await window.api.newFile()
-        startDocument(content, null)
-        started = true
+        started = startDocument(content, null)
       })
       return started
     },

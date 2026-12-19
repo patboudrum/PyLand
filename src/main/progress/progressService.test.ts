@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { MAX_DRAFT_LENGTH } from '../../shared/progress'
 import { MIGRATIONS, createProgressService, type ProgressService } from './progressService'
 
 let base: string
@@ -47,7 +48,12 @@ describe('progression : création et enregistrement', () => {
   it('crée le fichier (et son dossier) avec le schéma à jour, et part de rien', () => {
     const service = open()
     expect(service.persistent).toBe(true)
-    expect(service.snapshot()).toEqual({ lessons: {}, lastLessonId: null, warning: null })
+    expect(service.snapshot()).toEqual({
+      lessons: {},
+      lastLessonId: null,
+      mode: null,
+      warning: null
+    })
     service.close()
     expect(existsSync(dbPath())).toBe(true)
     const raw = new DatabaseSync(dbPath())
@@ -129,7 +135,12 @@ describe('progression : création et enregistrement', () => {
     }
     for (const bad of [0, -1, 1.5, NaN, 1000]) service.recordHint(A, bad)
     service.markValidated(undefined as unknown as string)
-    expect(service.snapshot()).toEqual({ lessons: {}, lastLessonId: null, warning: null })
+    expect(service.snapshot()).toEqual({
+      lessons: {},
+      lastLessonId: null,
+      mode: null,
+      warning: null
+    })
     service.close()
     const raw = new DatabaseSync(dbPath())
     expect(raw.prepare('SELECT COUNT(*) AS n FROM lesson_progress').get()).toEqual({ n: 0 })
@@ -152,31 +163,56 @@ describe('progression : création et enregistrement', () => {
 })
 
 describe('progression : évolution du schéma', () => {
-  it('migre un ancien fichier vers la version suivante sans rien perdre', () => {
-    const v1 = open()
-    v1.markValidated(A)
-    v1.recordHint(A, 2)
-    v1.recordOpened(B)
-    v1.close()
+  it('migre un ancien fichier (version 1, sans brouillons) vers la version actuelle sans rien perdre', () => {
+    // Un fichier tel que l'écrivait PyLand 7B : schéma version 1, avec des données.
+    mkdirSync(dir, { recursive: true })
+    const old = new DatabaseSync(dbPath())
+    old.exec(MIGRATIONS[0])
+    old.exec('PRAGMA user_version = 1')
+    old.exec(
+      `INSERT INTO lesson_progress (lesson_id, validated_at, hints_used) VALUES ('${A}', '2026-12-19T10:00:00.000Z', 2);
+       INSERT INTO app_state (key, value) VALUES ('last_lesson', '${B}');`
+    )
+    old.close()
+    const raw1 = new DatabaseSync(dbPath())
+    expect(() => raw1.prepare('SELECT * FROM lesson_drafts').all()).toThrow()
+    raw1.close()
 
-    const migrations = [
-      ...MIGRATIONS,
-      'ALTER TABLE lesson_progress ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0;'
-    ]
-    const v2 = open({ migrations })
-    expect(v2.snapshot().lessons[A]).toEqual({
+    const now = open()
+    expect(now.snapshot().lessons[A]).toEqual({
       validated: true,
       hintsUsed: 2,
       solutionViewed: false
     })
-    expect(v2.snapshot().lastLessonId).toBe(B)
-    expect(v2.snapshot().warning).toBeNull()
-    v2.close()
+    expect(now.snapshot().lastLessonId).toBe(B)
+    expect(now.snapshot().warning).toBeNull()
+    // La nouvelle table fonctionne.
+    expect(now.saveDraft(A, 'x = 1\n')).toBe(true)
+    expect(reopen(now).getDraft(A)).toBe('x = 1\n')
+    now.close()
 
     const raw = new DatabaseSync(dbPath())
     expect(
       (raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
-    ).toBe(2)
+    ).toBe(MIGRATIONS.length)
+    raw.close()
+  })
+
+  it('une migration ajoutée plus tard se chaîne aux précédentes', () => {
+    const first = open()
+    first.markValidated(A)
+    first.close()
+    const migrations = [
+      ...MIGRATIONS,
+      'ALTER TABLE lesson_progress ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0;'
+    ]
+    const later = open({ migrations })
+    expect(later.snapshot().lessons[A].validated).toBe(true)
+    later.close()
+    const raw = new DatabaseSync(dbPath())
+    expect(
+      (raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
+    ).toBe(MIGRATIONS.length + 1)
     expect(() => raw.prepare('SELECT attempts FROM lesson_progress').all()).not.toThrow()
     raw.close()
   })
@@ -193,11 +229,11 @@ describe('progression : évolution du schéma', () => {
     expect(service.persistent).toBe(false)
     expect(service.snapshot().warning).toContain('ne peut pas être enregistrée')
     service.close()
-    // Le fichier n'a pas été déplacé et reste en version 1, avec ses données et sans colonne à moitié ajoutée.
+    // Le fichier n'a pas été déplacé et reste dans sa version, avec ses données et sans colonne à moitié ajoutée.
     const raw = new DatabaseSync(dbPath())
     expect(
       (raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
-    ).toBe(1)
+    ).toBe(MIGRATIONS.length)
     expect(raw.prepare('SELECT lesson_id FROM lesson_progress').all()).toHaveLength(1)
     expect(() => raw.prepare('SELECT ok FROM lesson_progress').all()).toThrow()
     raw.close()
@@ -230,6 +266,113 @@ describe('progression : évolution du schéma', () => {
 function readdirSyncNames(): string[] {
   return readdirSync(dir).sort()
 }
+
+describe('progression : mode et brouillons (7C)', () => {
+  it('mémorise le mode d’un lancement à l’autre, et ignore une valeur inconnue', () => {
+    const service = open()
+    expect(service.snapshot().mode).toBeNull()
+    service.setMode('creer')
+    service.setMode('nimporte' as 'creer')
+    expect(service.snapshot().mode).toBe('creer')
+    const again = reopen(service)
+    expect(again.snapshot().mode).toBe('creer')
+    again.setMode('apprendre')
+    expect(reopen(again).snapshot().mode).toBe('apprendre')
+  })
+
+  it('un mode inconnu dans la base est ignoré à la lecture', () => {
+    open().close()
+    const raw = new DatabaseSync(dbPath())
+    raw.exec("INSERT INTO app_state (key, value) VALUES ('mode', 'pirate')")
+    raw.close()
+    expect(open().snapshot().mode).toBeNull()
+  })
+
+  it('enregistre, relit, remplace et supprime le brouillon d’une leçon', () => {
+    const service = open()
+    expect(service.getDraft(A)).toBeNull()
+    expect(service.saveDraft(A, 'print("a")\n')).toBe(true)
+    expect(service.saveDraft(A, 'print("b")  # é\n')).toBe(true)
+    expect(service.getDraft(A)).toBe('print("b")  # é\n')
+    const again = reopen(service)
+    expect(again.getDraft(A)).toBe('print("b")  # é\n')
+    again.clearDraft(A)
+    expect(again.getDraft(A)).toBeNull()
+    expect(reopen(again).getDraft(A)).toBeNull()
+  })
+
+  it('un brouillon vide est un vrai brouillon (l’élève a tout effacé)', () => {
+    const service = open()
+    expect(service.saveDraft(A, '')).toBe(true)
+    expect(reopen(service).getDraft(A)).toBe('')
+  })
+
+  it('les brouillons sont indépendants d’une leçon à l’autre et absents du résumé envoyé à l’interface', () => {
+    const service = open()
+    service.saveDraft(A, 'SECRET-A')
+    service.saveDraft(B, 'SECRET-B')
+    expect(JSON.stringify(service.snapshot())).not.toContain('SECRET')
+    service.clearDraft(A)
+    expect(service.getDraft(B)).toBe('SECRET-B')
+  })
+
+  it('refuse un brouillon trop long et un identifiant mal formé, sans rien écrire', () => {
+    const service = open()
+    expect(service.saveDraft(A, 'x'.repeat(MAX_DRAFT_LENGTH + 1))).toBe(false)
+    expect(service.saveDraft('../x', 'a')).toBe(false)
+    expect(service.saveDraft(A, 42 as unknown as string)).toBe(false)
+    expect(service.getDraft('../x')).toBeNull()
+    expect(service.getDraft(A)).toBeNull()
+    expect(service.saveDraft(A, 'x'.repeat(MAX_DRAFT_LENGTH))).toBe(true)
+    service.close()
+    const raw = new DatabaseSync(dbPath())
+    expect(raw.prepare('SELECT COUNT(*) AS n FROM lesson_drafts').get()).toEqual({ n: 1 })
+    raw.close()
+  })
+
+  it('supprimer un brouillon qui n’existe pas ne fait rien', () => {
+    const service = open()
+    service.clearDraft(A)
+    service.clearDraft('../x')
+    expect(service.snapshot().warning).toBeNull()
+  })
+
+  it('en mémoire seule (dossier inaccessible), brouillon et mode fonctionnent pour la session', async () => {
+    await writeFile(join(base, 'un-fichier-2'), 'x')
+    const service = createProgressService({ dbPath: join(base, 'un-fichier-2', 'progression.db') })
+    opened.push(service)
+    expect(service.persistent).toBe(false)
+    service.saveDraft(A, 'code')
+    service.setMode('creer')
+    expect(service.getDraft(A)).toBe('code')
+    expect(service.snapshot().mode).toBe('creer')
+  })
+
+  it('une écriture impossible garde le brouillon pour la session et prévient', () => {
+    const service = open({ busyTimeoutMs: 30 })
+    service.saveDraft(A, 'avant')
+    const other = new DatabaseSync(dbPath())
+    other.exec('BEGIN EXCLUSIVE')
+    service.saveDraft(A, 'pendant')
+    other.exec('ROLLBACK')
+    other.close()
+    expect(service.getDraft(A)).toBe('pendant')
+    expect(service.snapshot().warning).toContain('n’a pas pu être enregistrée')
+    service.close()
+    expect(open().getDraft(A)).toBe('avant')
+  })
+
+  it('un fichier abîmé ne laisse ni brouillon ni mode de l’ancienne base', async () => {
+    const service = open()
+    service.saveDraft(A, 'ancien')
+    service.setMode('creer')
+    service.close()
+    await writeFile(dbPath(), 'pas une base '.repeat(100))
+    const fresh = open()
+    expect(fresh.getDraft(A)).toBeNull()
+    expect(fresh.snapshot().mode).toBeNull()
+  })
+})
 
 describe('progression : pannes', () => {
   it('un fichier abîmé est mis de côté, jamais supprimé, et une base neuve est créée', async () => {

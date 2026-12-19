@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import CodeEditor, { type CodeEditorHandle } from './components/CodeEditor'
 import LessonPanel from './components/LessonPanel'
 import ModeSwitch from './components/ModeSwitch'
 import Console from './components/Console'
 import { displayName } from '../../shared/document'
 import { NO_LESSON_PROGRESS } from '../../shared/progress'
-import { DEFAULT_MODE, showsLessonPanel, type AppMode } from '../../shared/mode'
+import { showsLessonPanel, type AppMode } from '../../shared/mode'
+import { canRestart, lessonToResume, resolveMode } from '../../shared/resume'
 import { PythonBadge, PythonInstallGuide } from './components/PythonStatus'
 import { usePythonDetection } from './hooks/usePythonDetection'
 import { useDocument } from './hooks/useDocument'
+import { useLessonDraft, type DraftTarget } from './hooks/useLessonDraft'
 import { useLessons } from './hooks/useLessons'
 import { useRun } from './hooks/useRun'
 import { useHelp } from './hooks/useHelp'
@@ -20,13 +22,19 @@ import { VERIFY_SHORTCUT } from '../../shared/verifyDisplay'
 function App(): React.JSX.Element {
   const doc = useDocument()
   const lessons = useLessons(doc.startFromText)
-  const [mode, setMode] = useState<AppMode>(DEFAULT_MODE)
+  const progress = useProgress()
+  // Mode : le choix de cette session, sinon celui du dernier lancement (étape 7C), sinon Apprendre.
+  const [modeChoice, setModeChoice] = useState<AppMode | null>(null)
+  const mode = resolveMode(modeChoice, progress.mode)
+  const changeMode = useCallback((next: AppMode): void => {
+    setModeChoice(next)
+    void window.api.setMode(next).catch(() => undefined) // un échec n'a pas d'importance pour l'élève
+  }, [])
   const { state, recheck } = usePythonDetection()
   const { state: runState, run, stop, sendInput, clear } = useRun()
   const editorRef = useRef<CodeEditorHandle>(null)
   // Document dont le programme a été lancé en dernier : la ligne fautive n'a de sens que pour lui.
   const [runDocumentId, setRunDocumentId] = useState<number | null>(null)
-  const progress = useProgress()
   // Le processus principal note la réussite ; on relit ensuite la progression pour la montrer.
   const verification = useVerification(lessons.current?.id ?? null, () => void progress.reload())
   const currentLessonProgress = lessons.current ? progress.lessons[lessons.current.id] : undefined
@@ -65,13 +73,61 @@ function App(): React.JSX.Element {
       if (currentLesson?.id === id) {
         // Déjà dans l'éditeur : on ne remet pas son code de départ.
         setListOpen(false)
-        setMode('apprendre')
+        changeMode('apprendre')
       } else if (await openLesson(id)) {
-        setMode('apprendre')
+        changeMode('apprendre')
       }
     },
-    [currentLesson, openLesson, setListOpen]
+    [currentLesson, openLesson, setListOpen, changeMode]
   )
+
+  // Brouillon : tant que l'éditeur contient le travail de la leçon en cours, son code est enregistré
+  // (après une courte pause de frappe) pour être retrouvé au prochain lancement.
+  const lessonDocumentActive = currentLesson !== null && lessons.lessonDocumentId === documentId
+  const draftLessonId = lessonDocumentActive ? currentLesson.id : null
+  const draftStartCode = lessonDocumentActive ? currentLesson.startCode : ''
+  const draftTarget = useMemo<DraftTarget | null>(
+    () =>
+      draftLessonId === null
+        ? null
+        : {
+            lessonId: draftLessonId,
+            startCode: draftStartCode,
+            key: `${draftLessonId}#${documentId}`
+          },
+    [draftLessonId, draftStartCode, documentId]
+  )
+  useLessonDraft(draftTarget, code)
+
+  // Recommencer : remet le code de départ dans le document de la leçon (annulable avec Ctrl+Z).
+  const { setCode } = doc
+  const restartLesson = useCallback((): void => {
+    if (draftLessonId === null) return
+    editorRef.current?.markUndoPoint()
+    setCode(draftStartCode)
+  }, [draftLessonId, draftStartCode, setCode])
+
+  // Reprise au lancement : la dernière leçon est rouverte (avec son brouillon et ses indices).
+  const lessonIds = useMemo(
+    () => lessons.catalog?.chapters.flatMap((c) => c.lessons.map((l) => l.id)) ?? null,
+    [lessons.catalog]
+  )
+  const resumeId = lessonToResume({
+    progressLoaded: progress.loaded,
+    lessonIds,
+    lastLessonId: progress.lastLessonId,
+    mode,
+    alreadyStarted: currentLesson !== null || documentId !== 0 || doc.dirty
+  })
+  // La décision est prise une seule fois, dès que la progression et la liste des leçons sont lues :
+  // passer ensuite de Créer à Apprendre ne rouvre jamais une leçon de force.
+  const resumeChecked = useRef(false)
+  const dataReady = progress.loaded && lessonIds !== null
+  useEffect(() => {
+    if (resumeChecked.current || !dataReady) return
+    resumeChecked.current = true
+    if (resumeId !== null) void Promise.resolve().then(() => openLesson(resumeId))
+  }, [dataReady, resumeId, openLesson])
 
   // Vérifier : seulement avec une leçon en cours, en mode Apprendre, et si Python est disponible.
   const canVerify = lessons.current !== null && showsLessonPanel(mode) && canRun && !needsInstall
@@ -95,12 +151,16 @@ function App(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [toggleRun, verifyCode])
 
+  // Le dernier mode et la dernière leçon sont connus après quelques millisecondes : on attend plutôt
+  // que d'afficher un instant la mauvaise disposition.
+  if (!progress.loaded) return <div className="app" />
+
   return (
     <div className="app">
       <header className="app-header">
         <div className="app-title">
           <span>PyLand</span>
-          <ModeSwitch mode={mode} onChange={setMode} />
+          <ModeSwitch mode={mode} onChange={changeMode} />
           <span
             className="doc-name"
             title={doc.dirty ? 'Modifications non enregistrées' : undefined}
@@ -167,6 +227,8 @@ function App(): React.JSX.Element {
           canVerify={canVerify}
           onVerify={verifyCode}
           validated={progress.validated}
+          canRestart={canRestart(code, currentLesson?.startCode ?? '', lessonDocumentActive)}
+          onRestart={restartLesson}
         />
         <div className="app-main">
           <div className="app-editor">

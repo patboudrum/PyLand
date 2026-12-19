@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describeProblems, formatDuration } from '../../../shared/lessonDisplay'
 import { viewCriteria } from '../../../shared/verifyDisplay'
 import type { LessonsApi } from '../hooks/useLessons'
@@ -6,6 +7,7 @@ import type { VerificationApi } from '../hooks/useVerification'
 import LessonCriteria from './LessonCriteria'
 import LessonHelp from './LessonHelp'
 import LessonMarkdown from './LessonMarkdown'
+import { RestartButton, RestartConfirm } from './LessonRestart'
 import LessonVerify from './LessonVerify'
 import ValidatedMark from './ValidatedMark'
 
@@ -17,7 +19,9 @@ function LessonPanel({
   help,
   canVerify,
   onVerify,
-  validated
+  validated,
+  canRestart,
+  onRestart
 }: {
   lessons: LessonsApi
   /** Leçons réussies pendant cette session. */
@@ -28,12 +32,19 @@ function LessonPanel({
   /** Vérifier est possible (Python disponible). */
   canVerify: boolean
   onVerify: () => void
+  /** « Recommencer » est possible : l'éditeur contient la leçon et son code a changé. */
+  canRestart: boolean
+  /** Remet le code de départ de la leçon dans l'éditeur (la confirmation est demandée ici). */
+  onRestart: () => void
   /** Faux en mode Créer : le panneau est masqué mais reste monté (la vue en cours est conservée). */
   visible: boolean
 }): React.JSX.Element {
   const { catalog, current, error, opening, listOpen, setListOpen, refresh, open } = lessons
   // La liste est visible tant qu'aucune leçon n'est ouverte, ou quand l'élève revient dessus.
   const showList = listOpen || current === null
+  // La confirmation appartient à une leçon : en ouvrir une autre la ferme (rien à réinitialiser).
+  const [confirmingFor, setConfirmingFor] = useState<string | null>(null)
+  const confirmingRestart = current !== null && confirmingFor === current.id
 
   const choose = async (id: string): Promise<void> => {
     if (current?.id === id) {
@@ -129,7 +140,17 @@ function LessonPanel({
               <button type="button" className="lesson-back" onClick={() => setListOpen(true)}>
                 ‹ Toutes les leçons
               </button>
+              <RestartButton available={canRestart} onClick={() => setConfirmingFor(current.id)} />
             </div>
+            {confirmingRestart && canRestart && (
+              <RestartConfirm
+                onCancel={() => setConfirmingFor(null)}
+                onConfirm={() => {
+                  setConfirmingFor(null)
+                  onRestart()
+                }}
+              />
+            )}
             <div className="lesson-panel-body">
               <p className="lesson-chapter-name">{current.chapterTitle}</p>
               <h1 className="lesson-title">{current.title}</h1>

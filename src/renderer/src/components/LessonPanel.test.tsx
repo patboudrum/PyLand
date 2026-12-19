@@ -22,6 +22,7 @@ const lessons: LessonsApi = {
     problems: []
   },
   current: null,
+  lessonDocumentId: null,
   error: null,
   opening: false,
   refresh: async () => undefined,
@@ -58,6 +59,8 @@ const render = (validated: string[]): string =>
       canVerify
       onVerify={() => undefined}
       validated={new Set(validated)}
+      canRestart={false}
+      onRestart={() => undefined}
     />
   )
 

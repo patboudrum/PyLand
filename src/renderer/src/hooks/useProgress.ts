@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { AppMode } from '../../../shared/mode'
 import type { LessonProgress } from '../../../shared/progress'
 
 export interface ProgressApi {
@@ -8,8 +9,10 @@ export interface ProgressApi {
   lessons: Readonly<Record<string, LessonProgress>>
   /** Leçons réussies : elles le restent d'un lancement à l'autre. */
   validated: ReadonlySet<string>
-  /** Dernière leçon ouverte, retenue d'un lancement à l'autre (utilisée à l'étape 7C). */
+  /** Dernière leçon ouverte, retenue d'un lancement à l'autre (reprise au lancement, 7C). */
   lastLessonId: string | null
+  /** Dernier mode choisi, retenu d'un lancement à l'autre (`null` : jamais choisi). */
+  mode: AppMode | null
   /** Problème d'enregistrement à signaler à l'élève, ou `null`. */
   warning: string | null
   /** Relit la progression (à appeler après un événement noté par le processus principal). */
@@ -27,6 +30,7 @@ export function useProgress(): ProgressApi {
   const [loaded, setLoaded] = useState(false)
   const [lessons, setLessons] = useState(NO_LESSONS)
   const [lastLessonId, setLastLessonId] = useState<string | null>(null)
+  const [mode, setMode] = useState<AppMode | null>(null)
   const [warning, setWarning] = useState<string | null>(null)
   /** Numéro de la dernière lecture demandée : une réponse plus ancienne est écartée. */
   const latest = useRef(0)
@@ -40,6 +44,7 @@ export function useProgress(): ProgressApi {
           if (latest.current !== mine) return
           setLessons(snapshot.lessons)
           setLastLessonId(snapshot.lastLessonId)
+          setMode(snapshot.mode)
           setWarning(snapshot.warning)
         },
         (e: unknown) => {
@@ -61,5 +66,5 @@ export function useProgress(): ProgressApi {
     [lessons]
   )
 
-  return { loaded, lessons, validated, lastLessonId, warning, reload }
+  return { loaded, lessons, validated, lastLessonId, mode, warning, reload }
 }

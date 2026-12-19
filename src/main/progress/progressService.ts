@@ -16,7 +16,9 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync, renameSync, statSync } from 'fs'
 import { basename, dirname } from 'path'
 import { LESSON_ID_PATTERN } from '../../shared/lessons'
+import { MODES, type AppMode } from '../../shared/mode'
 import {
+  MAX_DRAFT_LENGTH,
   NO_LESSON_PROGRESS,
   type LessonProgress,
   type ProgressSnapshot
@@ -37,6 +39,12 @@ export const MIGRATIONS: readonly string[] = [
    CREATE TABLE app_state (
      key TEXT PRIMARY KEY,
      value TEXT NOT NULL
+   );`,
+  // 7C : brouillon du code de l'élève, une ligne par leçon.
+  `CREATE TABLE lesson_drafts (
+     lesson_id TEXT PRIMARY KEY,
+     code TEXT NOT NULL,
+     saved_at TEXT NOT NULL
    );`
 ]
 
@@ -50,6 +58,7 @@ function isCorruption(error: unknown): boolean {
 }
 
 const LAST_LESSON_KEY = 'last_lesson'
+const MODE_KEY = 'mode'
 /** Plus grand numéro d'indice (aligné sur `HINT_COUNT`) : protège contre une valeur absurde. */
 const MAX_HINT_NUMBER = 99
 
@@ -75,6 +84,14 @@ export interface ProgressService {
   recordSolutionViewed(lessonId: string): void
   /** Note la leçon ouverte (dernière leçon, date d'ouverture). */
   recordOpened(lessonId: string): void
+  /** Mémorise le mode choisi (Apprendre / Créer). Une valeur inconnue est ignorée. */
+  setMode(mode: AppMode): void
+  /** Brouillon du code de l'élève pour une leçon (`null` : aucun). Jamais envoyé avec `snapshot()`. */
+  getDraft(lessonId: string): string | null
+  /** Enregistre le brouillon d'une leçon. Un texte trop long (plus de `MAX_DRAFT_LENGTH`) est refusé et renvoie false. */
+  saveDraft(lessonId: string, code: string): boolean
+  /** Supprime le brouillon d'une leçon (l'élève a recommencé, ou le code est revenu au départ). */
+  clearDraft(lessonId: string): void
   /** La progression est écrite dans le fichier (faux : mémoire seule). */
   readonly persistent: boolean
   /** Ferme la base. Les appels suivants ne sont plus enregistrés (la copie en mémoire reste à jour). */
@@ -101,6 +118,8 @@ export function createProgressService(options: ProgressServiceOptions): Progress
 
   const lessons = new Map<string, LessonProgress>()
   let lastLessonId: string | null = null
+  let mode: AppMode | null = null
+  const drafts = new Map<string, string>()
   let warning: string | null = null
   let db: DatabaseSync | null = null
 
@@ -142,6 +161,18 @@ export function createProgressService(options: ProgressServiceOptions): Progress
       .prepare('SELECT value FROM app_state WHERE key = ?')
       .get(LAST_LESSON_KEY) as { value: string } | undefined
     lastLessonId = last && LESSON_ID_PATTERN.test(last.value) ? last.value : null
+    const savedMode = database
+      .prepare('SELECT value FROM app_state WHERE key = ?')
+      .get(MODE_KEY) as { value: string } | undefined
+    mode = MODES.find((m) => m === savedMode?.value) ?? null
+    const draftRows = database
+      .prepare('SELECT lesson_id, code FROM lesson_drafts')
+      .all() as unknown as { lesson_id: string; code: string }[]
+    for (const row of draftRows) {
+      if (typeof row.code === 'string' && row.code.length <= MAX_DRAFT_LENGTH) {
+        drafts.set(row.lesson_id, row.code)
+      }
+    }
   }
 
   /** Ouvre la base, la met à jour et la charge. Renvoie `null` si elle est inutilisable (avertissement posé). */
@@ -190,6 +221,8 @@ export function createProgressService(options: ProgressServiceOptions): Progress
       }
       lessons.clear()
       lastLessonId = null
+      mode = null
+      drafts.clear()
       const unusable = (reason: unknown): null => {
         warn(
           `La progression ne peut pas être enregistrée sur cet ordinateur (${describeError(reason)}). ` +
@@ -246,7 +279,7 @@ export function createProgressService(options: ProgressServiceOptions): Progress
     },
 
     snapshot() {
-      return { lessons: Object.fromEntries(lessons), lastLessonId, warning }
+      return { lessons: Object.fromEntries(lessons), lastLessonId, mode, warning }
     },
 
     markValidated(lessonId) {
@@ -300,6 +333,42 @@ export function createProgressService(options: ProgressServiceOptions): Progress
         LAST_LESSON_KEY,
         lessonId
       )
+    },
+
+    setMode(newMode) {
+      if (!MODES.includes(newMode) || mode === newMode) return
+      mode = newMode
+      write(
+        `INSERT INTO app_state (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        MODE_KEY,
+        newMode
+      )
+    },
+
+    getDraft(lessonId) {
+      return valid(lessonId) ? (drafts.get(lessonId) ?? null) : null
+    },
+
+    saveDraft(lessonId, code) {
+      if (!valid(lessonId) || typeof code !== 'string' || code.length > MAX_DRAFT_LENGTH) {
+        return false
+      }
+      if (drafts.get(lessonId) === code) return true
+      drafts.set(lessonId, code)
+      write(
+        `INSERT INTO lesson_drafts (lesson_id, code, saved_at) VALUES (?, ?, ?)
+         ON CONFLICT(lesson_id) DO UPDATE SET code = excluded.code, saved_at = excluded.saved_at`,
+        lessonId,
+        code,
+        now().toISOString()
+      )
+      return true
+    },
+
+    clearDraft(lessonId) {
+      if (!valid(lessonId) || !drafts.delete(lessonId)) return
+      write('DELETE FROM lesson_drafts WHERE lesson_id = ?', lessonId)
     },
 
     close() {

@@ -12,6 +12,7 @@ import type { HintResult, LessonCatalog, LessonGetResult, SolutionResult } from 
 import type { PythonDetection } from '../shared/python'
 import type { PytestEnvResult } from '../shared/pytestEnv'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../shared/run'
+import type { AppMode } from '../shared/mode'
 import type { ProgressSnapshot } from '../shared/progress'
 import type { VerifyStartResult } from '../shared/verify'
 
@@ -74,6 +75,15 @@ const api = {
   getProgress: (): Promise<ProgressSnapshot> => ipcRenderer.invoke('progress:get'),
   /** Dit que la leçon est maintenant ouverte dans l'éditeur (pour la retrouver au prochain lancement). */
   markLessonOpened: (id: string): Promise<void> => ipcRenderer.invoke('progress:lesson-opened', id),
+  /** Mémorise le mode choisi (Apprendre / Créer) pour le prochain lancement. */
+  setMode: (mode: AppMode): Promise<void> => ipcRenderer.invoke('progress:set-mode', mode),
+  /** Brouillon du code de l'élève pour une leçon (`null` : aucun). */
+  getDraft: (id: string): Promise<string | null> => ipcRenderer.invoke('progress:get-draft', id),
+  /** Enregistre le brouillon d'une leçon (refusé s'il est trop long : renvoie false). */
+  saveDraft: (id: string, code: string): Promise<boolean> =>
+    ipcRenderer.invoke('progress:save-draft', id, code),
+  /** Supprime le brouillon d'une leçon. */
+  clearDraft: (id: string): Promise<void> => ipcRenderer.invoke('progress:clear-draft', id),
   /** Un indice de la leçon (1 à 3), lu seulement à la demande de l'élève. */
   getHint: (id: string, number: number): Promise<HintResult> =>
     ipcRenderer.invoke('lessons:hint', id, number),

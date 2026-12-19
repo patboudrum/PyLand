@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 6 sur 8 terminées ; étape 7 : 7A et 7B faites |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 7 sur 8 terminées (7C à valider par Patrick) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -253,7 +253,7 @@ Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront tr
 
 **Fin d'étape 6** : un programme qui plante affiche, sous le message de Python, une explication en français avec la ligne fautive surlignée, des pistes et un lien vers la leçon à revoir ; les chemins sont lisibles.
 
-### 🔄 Étape 7 : indices progressifs et progression
+### ✅ Étape 7 : indices progressifs et progression
 
 - ✅ **7A** Boutons d'indices et solution en dernier recours (à valider par Patrick)
   - Plan validé le 19 décembre 2026, avec ses trois choix : la solution n'est possible qu'**après les 3 indices** puis confirmation ; brouillon du code de l'élève en 7C ; pas de bouton de réinitialisation de la progression (supprimer `progression.db`)
@@ -276,7 +276,20 @@ Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront tr
   - **Vérifié dans l'application lancée** (dossier de données jetable `--user-data-dir`, ta vraie progression n'a pas été touchée) : progression vide au départ ; ouverture de leçon notée ; 2 indices notés ; bon code + F6 → réussie notée (✔ dans la liste et dans la leçon) ; fermeture et relance → ✔, dernière leçon et les 2 indices retrouvés ; 3e indice + solution → relance → les 3 indices et la solution sont revenus ; fichier de progression remplacé par du hasard → bandeau d'avertissement (fermable), ancien fichier gardé, PyLand fonctionne et enregistre dans la base neuve. Vérifié aussi dans l'application **empaquetée** (`dist/win-unpacked/PyLand.exe`) : base créée, indice et dernière leçon écrits. La base a été relue directement (contenu et `user_version` = 1)
   - Non vérifié : Linux et macOS, une machine sans l'environnement de développement, deux PyLand lancés en même temps (le délai de 2 s d'une base occupée est testé, pas ce cas réel)
   - **Un test a échoué une fois** sur 7 exécutions complètes (663 tests), juste après la fermeture de l'application empaquetée, donc sous charge ; je n'ai pas pu voir lequel et il n'a pas échoué dans les 6 exécutions suivantes (dont deux suites lancées en parallèle). Déjà observé en 6E : à surveiller
-- ⬜ **7C** Reprendre là où l'élève s'était arrêté au prochain lancement
+- ✅ **7C** Reprendre là où l'élève s'était arrêté (à valider par Patrick)
+  - **Reprise au lancement** : PyLand rouvre la **dernière leçon ouverte** (texte, code, indices déjà ouverts, solution si elle avait été vue). Décision prise **une seule fois**, quand la progression et la liste des leçons sont lues (`lessonToResume`, pure) : seulement en mode Apprendre, seulement si l'élève n'a encore rien commencé, et sans message si la leçon n'existe plus (la liste s'affiche). Passer ensuite de Créer à Apprendre ne rouvre jamais une leçon de force. En Créer, PyLand ne restaure pas de document
+  - **Mode mémorisé** (comme annoncé en 4C) : `progress:set-mode` / `window.api.setMode`, relu au lancement. `App` attend que la progression soit lue avant de s'afficher (quelques ms) pour ne jamais montrer un instant la mauvaise disposition
+  - **Brouillon du code** : le code de l'élève est enregistré par leçon (table `lesson_drafts`, **migration 2** : première vraie migration du schéma, `user_version` passe de 1 à 2 sans rien perdre) après 600 ms sans frappe (`useLessonDraft`). Il est aussi envoyé tout de suite quand on change de leçon ou de document et à la fermeture ou au rechargement de la page. Revenir exactement au code de départ **supprime** le brouillon ; le code restauré n'est jamais réécrit. Au plus 200 000 caractères. Ouvrir une leçon (liste, « Revoir la leçon », reprise) donne le brouillon s'il existe, sinon le code de départ ; le document restauré n'est **pas** « modifié » (pas de ● ni de question inutile)
+  - **Le brouillon n'est écrit que pour le document de la leçon** : après « Nouveau » ou « Ouvrir », l'éditeur contient autre chose et rien n'est enregistré pour la leçon (`lessonDocumentId`, annoncé par `startFromText` qui renvoie maintenant le numéro du nouveau document). Les brouillons ne sont jamais envoyés avec la progression (`progress:get`), seulement à la demande pour une leçon (`progress:get-draft` / `save-draft` / `clear-draft`, identifiant et taille validés)
+  - **Bouton « ↺ Recommencer »** (en-tête de la leçon) : actif seulement si le document est celui de la leçon et que le code a changé ; confirmation en ligne (« Non, je garde mon code » / « Oui, recommencer ») qui se ferme si on change de leçon. Il remet le code de départ dans le même document : **Ctrl+Z ramène tout le code** (un point d'annulation est posé juste avant ; sans lui Monaco fusionnait le remplacement avec la dernière frappe et Ctrl+Z perdait un mot de plus : trouvé en pilotant l'application)
+  - Code : `src/shared/resume.ts` (`resolveMode`, `lessonToResume`, `draftAction`, `canRestart` : pures), `ProgressService` (`setMode`, `getDraft`, `saveDraft`, `clearDraft`), `useLessonDraft`, `LessonRestart`, `useLessons` (`lessonDocumentId`, brouillon à l'ouverture), `CodeEditor.markUndoPoint`
+  - 22 nouveaux tests (685 au total) : service avec de **vrais fichiers SQLite** (mode, brouillons : enregistrer / remplacer / supprimer / vide / indépendance / refus trop long ou identifiant mal formé / absents du résumé / mémoire seule / écriture impossible / fichier abîmé ; **migration d'un vrai fichier version 1** vers la version 2 sans perte, migrations chaînées, migration en échec annulée), règles pures de reprise, rendu du bouton et de la confirmation
+  - **Vérifié dans l'application lancée** (dossier de données jetable) : brouillon écrit en base ~0,6 s après la frappe ; Recommencer (non = rien ne change, oui = code de départ, bouton grisé, brouillon supprimé), Ctrl+Z = code complet ; rechargement → leçon rouverte seule avec le brouillon, sans ● ; frappe puis rechargement après 150 ms → brouillon conservé (un rechargement dans la milliseconde qui suit la frappe n'a pas le temps d'être pris en compte) ; « Nouveau » → Recommencer grisé et brouillon de la leçon intact ; passage en Créer → relance en Créer sans leçon rouverte → passage en Apprendre = liste ; relance en Apprendre → leçon, brouillon et indice restaurés ; captures contrôlées
+  - Non vérifié : l'exécutable empaqueté après cette sous-étape (la base et `node:sqlite` l'ont été en 7B ; la table ajoutée passe par la même migration), changement de leçon avec « Enregistrer ? » (boîte système non pilotable : la logique d'envoi à ce moment est la même que pour « Nouveau »), Linux, macOS, lecteur d'écran
+  - À savoir : le document d'une leçon modifiée reste « modifié » (● et question « Enregistrer ? » en quittant) même si son brouillon est enregistré : c'est le comportement de 4B, conservé. À trancher plus tard : ne plus poser la question pour un document de leçon (le brouillon le rattrape) ?
+  - **Test instable corrigé** : `runner.test.ts` « affiche la sortie en direct » mesurait l'écart d'heure entre deux morceaux de sortie ; sous charge ils arrivaient ensemble (écart 0) et le test échouait de temps en temps (une exécution complète sur 6 en boucle ; très probablement le même échec qu'en 6E et en 7B, jamais identifié à l'époque). Il ne dépend plus de l'heure : le programme affiche « un » puis attend une réponse que le test n'envoie qu'après avoir reçu « un », donc il ne peut aboutir que si la sortie est vraiment en direct. 3 exécutions complètes depuis, sans échec (trop peu pour affirmer qu'il est guéri : à surveiller)
+
+**Fin d'étape 7** : l'élève ouvre les indices un à un, la solution n'arrive qu'en dernier recours ; sa progression, son code et son mode survivent à la fermeture de PyLand et il reprend où il s'était arrêté.
 
 ### ⬜ Étape 8 : rédaction des 10 à 15 premières leçons
 
@@ -347,4 +360,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 6 terminées et committées. Étape 7 en cours : 7A committée ; **7B faite** (progression dans SQLite, à valider par Patrick, pas encore committée). Prochaine sous-étape : 7C (reprendre au dernier endroit : dernière leçon, mode mémorisé, brouillon du code par leçon avec bouton « Recommencer »).
+Étapes 1 à 7 terminées : 7A et 7B committées, **7C faite** (reprise au lancement, mode mémorisé, brouillon du code, bouton Recommencer ; à valider par Patrick, pas encore committée). Prochaine étape : 8 (rédaction des 10 à 15 premières leçons), après un plan validé (8A).

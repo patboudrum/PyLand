@@ -116,21 +116,45 @@ describe.skipIf(!python)('startRun (avec un vrai Python)', () => {
   })
 
   it('affiche la sortie en direct, avant la fin du programme', async () => {
-    const times: number[] = []
-    const start = Date.now()
+    // Sans dépendre de l'heure (un test chronométré échoue quand la machine est chargée) : le
+    // programme affiche « un » puis attend une réponse. Si la sortie n'arrivait qu'à la fin, personne
+    // ne répondrait jamais et le programme resterait bloqué (le test échouerait alors par délai).
+    const received: string[] = []
+    let exited = false
+    let afterFirstOutput: boolean | null = null
     await new Promise<void>((resolve, reject) => {
+      let handle: RunHandle | undefined
+      let answerWanted = false
+      const answer = (): void => {
+        if (handle) handle.write('\n')
+        else answerWanted = true // la sortie est arrivée avant que startRun ait rendu la main
+      }
       startRun({
         python: python!,
-        code: 'import time\nprint("un")\ntime.sleep(1)\nprint("deux")',
+        code: 'print("un")\ninput()\nprint("deux")',
         baseDir,
         events: {
-          onOutput: () => times.push(Date.now() - start),
-          onExit: () => resolve()
+          onOutput: (_stream, text) => {
+            received.push(text)
+            if (afterFirstOutput === null) {
+              afterFirstOutput = exited
+              answer()
+            }
+          },
+          onExit: () => {
+            exited = true
+            resolve()
+          }
         }
-      }).catch(reject)
+      })
+        .then((h) => {
+          handle = h
+          if (answerWanted) h.write('\n')
+        })
+        .catch(reject)
     })
-    expect(times.length).toBeGreaterThanOrEqual(2)
-    expect(times[1] - times[0]).toBeGreaterThan(500)
+    expect(afterFirstOutput).toBe(false) // « un » est arrivé alors que le programme tournait encore
+    expect(received.join('')).toContain('deux')
   })
 
   it('input() reçoit la réponse envoyée avec write()', async () => {

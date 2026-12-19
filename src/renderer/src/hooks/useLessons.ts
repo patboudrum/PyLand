@@ -6,6 +6,12 @@ export interface LessonsApi {
   catalog: LessonCatalog | null
   /** Leçon dont le code de départ est dans l'éditeur. */
   current: LessonContent | null
+  /**
+   * Numéro (`documentId`) du document ouvert pour la leçon en cours. Tant que l'éditeur affiche ce
+   * document, son contenu est le travail de l'élève sur la leçon (brouillon enregistré, bouton
+   * « Recommencer »). Après « Nouveau » ou « Ouvrir », ce n'est plus le cas.
+   */
+  lessonDocumentId: number | null
   /** Message à afficher si la liste ou la leçon n'a pas pu être lue. */
   error: string | null
   /** Vrai pendant l'ouverture d'une leçon. */
@@ -19,8 +25,8 @@ export interface LessonsApi {
   /** Relit le dossier des leçons (utile à qui écrit une leçon). */
   refresh: () => Promise<void>
   /**
-   * Ouvre une leçon : son code de départ remplace le document (après « Enregistrer ? » si besoin).
-   * Renvoie false si la leçon n'a pas été ouverte (erreur, ou l'élève a annulé).
+   * Ouvre une leçon : son code remplace le document (après « Enregistrer ? » si besoin). C'est le
+   * brouillon de l'élève s'il en a un (étape 7C), sinon le code de départ. Renvoie false si la leçon n'a pas été ouverte (erreur, ou l'élève a annulé).
    */
   open: (id: string) => Promise<boolean>
 }
@@ -29,9 +35,10 @@ export interface LessonsApi {
  * Les leçons : liste lue au démarrage, leçon en cours.
  * `startDocument` remplace le document de l'éditeur (voir `useDocument().startFromText`).
  */
-export function useLessons(startDocument: (code: string) => Promise<boolean>): LessonsApi {
+export function useLessons(startDocument: (code: string) => Promise<number | null>): LessonsApi {
   const [catalog, setCatalog] = useState<LessonCatalog | null>(null)
   const [current, setCurrent] = useState<LessonContent | null>(null)
+  const [lessonDocumentId, setLessonDocumentId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [opening, setOpening] = useState(false)
   const [listOpen, setListOpen] = useState(true)
@@ -65,9 +72,14 @@ export function useLessons(startDocument: (code: string) => Promise<boolean>): L
           setError(result.message)
           return false
         }
-        // La leçon n'est « en cours » qu'une fois son code de départ réellement chargé.
-        if (!(await startDocument(result.lesson.startCode))) return false
+        // Le travail déjà fait sur cette leçon (brouillon) est retrouvé ; un échec de lecture n'empêche
+        // jamais d'ouvrir la leçon avec son code de départ.
+        const draft = await window.api.getDraft(id).catch(() => null)
+        // La leçon n'est « en cours » qu'une fois son code réellement chargé.
+        const documentId = await startDocument(draft ?? result.lesson.startCode)
+        if (documentId === null) return false
         setCurrent(result.lesson)
+        setLessonDocumentId(documentId)
         setListOpen(false)
         // Noté pour reprendre ici au prochain lancement ; un échec n'a aucune importance pour l'élève.
         void window.api.markLessonOpened(result.lesson.id).catch(() => undefined)
@@ -83,5 +95,15 @@ export function useLessons(startDocument: (code: string) => Promise<boolean>): L
     [startDocument]
   )
 
-  return { catalog, current, error, opening, listOpen, setListOpen, refresh, open }
+  return {
+    catalog,
+    current,
+    lessonDocumentId,
+    error,
+    opening,
+    listOpen,
+    setListOpen,
+    refresh,
+    open
+  }
 }
