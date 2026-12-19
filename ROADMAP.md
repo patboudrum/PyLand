@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 2 sur 8 (2A, 2B, 2C faites) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 2 sur 8 (2A à 2D faites, à valider à la main) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -28,9 +28,9 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 - ✅ **1B** Éditeur Monaco en Python, chargé en local (fonctionne hors ligne)
 - ✅ **1C** Détection de Python (≥ 3.13, Tkinter vérifié), pastille de version, guide d'installation par système avec bouton « Revérifier », 14 tests
 
-### 🔄 Étape 2 : exécuter du code (bouton Exécuter, console, `input()`, bouton Arrêter)
+### ✅ Étape 2 : exécuter du code (bouton Exécuter, console, `input()`, bouton Arrêter)
 
-*En cours.* L'élève écrit du code, clique sur Exécuter et voit le résultat.
+*Terminée (reste la validation à la main de 2D).* L'élève écrit du code, clique sur Exécuter et voit le résultat.
 
 - ✅ **2A** Lancer un programme Python dans un processus séparé
   - Le code de l'éditeur est écrit dans un fichier temporaire (supprimé à la fin), puis lancé avec l'exécutable du Python détecté, en mode sans tampon pour que la sortie arrive en direct
@@ -51,10 +51,12 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
   - 4 tests avec un vrai Python (réponse reçue, trois questions à la suite avec accents, `input()` sans réponse arrêtable, écriture après la fin sans plantage) ; 29 tests au total
   - Choix : champ en bas de la console (et non intégré au texte) ; pas de Ctrl+D pour la v1
   - Interface à valider à la main (focus, écho, couleur)
-- ⬜ **2D** Fenêtres graphiques et cas limites
-  - Normaliser les fins de ligne (`\r\n` sous Windows)
-  - Vérifier qu'une fenêtre Tkinter s'ouvre vraiment et qu'Arrêter la ferme
-  - Sortie très volumineuse (ne pas figer l'interface), caractères accentués, code de sortie affiché
+- ✅ **2D** Fenêtres graphiques et cas limites
+  - Fins de ligne : `\r\n` (Windows) ramenés à `\n` dans la sortie et les erreurs, même quand les deux caractères arrivent dans des morceaux différents (`src/shared/newlines.ts`)
+  - Fenêtres Tkinter : vérifié avec un vrai Python qu'une fenêtre s'ouvre réellement (visible à l'écran, malgré l'option `windowsHide`), qu'Arrêter interrompt le programme et que le processus qui la porte disparaît, et qu'une fermeture normale termine le programme avec le code 0
+  - Sortie volumineuse : la sortie est regroupée côté processus principal (un envoi toutes les 30 ms au lieu d'un par `print`), les morceaux de même flux sont fusionnés dans l'interface, et la console garde au plus 200 000 caractères (le début est supprimé, avec un message). Test : 200 000 lignes sans perte ; un programme qui affiche sans fin reste arrêtable
+  - Accents dans les messages d'erreur et code de sortie (`sys.exit(3)`) vérifiés
+  - 28 nouveaux tests ; 57 au total. Interface à valider à la main : fenêtre Tkinter ouverte depuis l'application, `while True: print("x")` puis Arrêter, message de troncature
 
 **Fin d'étape** : un élève peut écrire `name = input()` + `print(...)`, lancer, répondre, arrêter une boucle infinie, et ouvrir une fenêtre Tkinter.
 
@@ -161,4 +163,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étape 1 terminée (1A, 1B, 1C), sous-étapes 2A, 2B et 2C terminées. Prochaine sous-étape : 2D (fenêtres graphiques et cas limites).
+Étape 1 terminée (1A, 1B, 1C), étape 2 terminée (2A à 2D). Prochaine étape : 3 (ouverture et enregistrement de fichiers), à commencer après validation de 2D par Patrick.

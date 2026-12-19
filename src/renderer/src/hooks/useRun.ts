@@ -1,21 +1,31 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { OutputStream, RunExitEvent } from '../../../shared/run'
+import { appendOutput, type OutputChunk } from '../../../shared/output'
+import type { RunExitEvent } from '../../../shared/run'
 
-export interface OutputChunk {
-  /** `stdin` : ce que l'élève a tapé (affiché en écho, car le programme ne le renvoie pas). */
-  stream: OutputStream | 'stdin'
-  text: string
-}
+export type { OutputChunk }
 
 export interface RunState {
   running: boolean
   output: OutputChunk[]
+  /** Vrai si le début de la sortie a été supprimé parce qu'elle était trop volumineuse. */
+  truncated: boolean
   exit: Omit<RunExitEvent, 'runId'> | null
   /** Message si le lancement lui-même a échoué (Python absent, déjà en cours...). */
   startError: string | null
 }
 
-const INITIAL: RunState = { running: false, output: [], exit: null, startError: null }
+const INITIAL: RunState = {
+  running: false,
+  output: [],
+  truncated: false,
+  exit: null,
+  startError: null
+}
+
+function addOutput(state: RunState, chunk: OutputChunk): RunState {
+  const { chunks, truncated } = appendOutput(state.output, chunk)
+  return { ...state, output: chunks, truncated: state.truncated || truncated }
+}
 
 /** Lance du code Python et suit sa sortie en direct. */
 export function useRun(): {
@@ -29,7 +39,7 @@ export function useRun(): {
 
   useEffect(() => {
     const offOutput = window.api.onRunOutput(({ stream, text }) =>
-      setState((s) => ({ ...s, output: [...s.output, { stream, text }] }))
+      setState((s) => addOutput(s, { stream, text }))
     )
     const offExit = window.api.onRunExit(({ exitCode, signal, error, stopped }) =>
       setState((s) => ({ ...s, running: false, exit: { exitCode, signal, error, stopped } }))
@@ -60,14 +70,12 @@ export function useRun(): {
   }, [])
 
   const sendInput = useCallback((text: string) => {
-    setState((s) =>
-      s.running ? { ...s, output: [...s.output, { stream: 'stdin', text: text + '\n' }] } : s
-    )
+    setState((s) => (s.running ? addOutput(s, { stream: 'stdin', text: text + '\n' }) : s))
     void window.api.sendInput(text + '\n')
   }, [])
 
   const clear = useCallback(() => {
-    setState((s) => (s.running ? { ...s, output: [], exit: null } : INITIAL))
+    setState((s) => (s.running ? { ...s, output: [], truncated: false, exit: null } : INITIAL))
   }, [])
 
   return { state, run, stop, sendInput, clear }

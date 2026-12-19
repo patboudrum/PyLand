@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto'
 import { mkdir, rm, writeFile } from 'fs/promises'
 import { join } from 'path'
 import type { PythonDetection } from '../../shared/python'
+import { createNewlineNormalizer } from '../../shared/newlines'
 import type { OutputStream, RunExitEvent } from '../../shared/run'
 
 export type PythonOk = Extract<PythonDetection, { status: 'ok' }>
@@ -61,8 +62,17 @@ export async function startRun({
   child.stdin.on('error', () => undefined)
   child.stdout.setEncoding('utf8')
   child.stderr.setEncoding('utf8')
-  child.stdout.on('data', (text: string) => events.onOutput('stdout', text))
-  child.stderr.on('data', (text: string) => events.onOutput('stderr', text))
+  // Sous Windows, Python écrit `\r\n` : on les ramène à `\n` (un normaliseur par flux,
+  // car un `\r\n` peut être coupé entre deux morceaux).
+  const normalizers = {
+    stdout: createNewlineNormalizer(),
+    stderr: createNewlineNormalizer()
+  }
+  const emit = (stream: OutputStream, text: string): void => {
+    if (text) events.onOutput(stream, text)
+  }
+  child.stdout.on('data', (text: string) => emit('stdout', normalizers.stdout.push(text)))
+  child.stderr.on('data', (text: string) => emit('stderr', normalizers.stderr.push(text)))
 
   let finished = false
   let stopped = false
@@ -77,9 +87,11 @@ export async function startRun({
 
   child.on('error', (error) => finish({ exitCode: null, signal: null, error: error.message }))
   // `close` (et non `exit`) : on attend d'avoir reçu toute la sortie.
-  child.on('close', (exitCode, signal) =>
+  child.on('close', (exitCode, signal) => {
+    emit('stdout', normalizers.stdout.flush())
+    emit('stderr', normalizers.stderr.flush())
     finish({ exitCode, signal, ...(stopped && { stopped: true }) })
-  )
+  })
 
   return {
     runId,

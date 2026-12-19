@@ -124,3 +124,5 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Côté interface : `window.api.runCode / stopCode / sendInput / onRunOutput / onRunExit`, hook `useRun` (`run`, `stop`, `sendInput`, `clear`), composant `Console` (avec son champ de saisie). Le bouton Exécuter devient Arrêter pendant l'exécution ; F5 fait les deux.
 - `src/shared/` : code partagé main/renderer, sans dépendance Node ni DOM (types, guide d'installation).
 - Le détecteur reçoit un « runner » injectable : c'est ce qui permet de le tester sans Python réel.
+- Sortie : le runner ramène `\r\n` à `\n` (`src/shared/newlines.ts`, un normaliseur par flux). `src/main/python/outputBatcher.ts` regroupe la sortie (30 ms) avant l'IPC ; côté interface, `src/shared/output.ts` fusionne les morceaux et limite la console à 200 000 caractères.
+- Les fenêtres Tkinter s'ouvrent normalement malgré `windowsHide: true` (vérifié) ; les tests Tkinter sont ignorés sans écran (Linux sans `DISPLAY`) ou sans Tkinter.

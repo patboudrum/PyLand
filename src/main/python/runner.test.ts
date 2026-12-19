@@ -259,6 +259,161 @@ describe.skipIf(!python)('startRun (avec un vrai Python)', () => {
     await run('print(1)', python!)
     expect(await readdir(baseDir)).toEqual([])
   })
+
+  it('normalise les fins de ligne : jamais de \\r dans la sortie ni dans les erreurs', async () => {
+    const r = await run('print("un")\nprint("deux")\nprint(x)', python!)
+    expect(r.stdout).toBe('un\ndeux\n')
+    expect(r.stderr).toContain('NameError')
+    expect(r.stdout + r.stderr).not.toContain('\r')
+  })
+
+  it('renvoie le code de sortie choisi par le programme', async () => {
+    const r = await run('import sys\nsys.exit(3)', python!)
+    expect(r.exit.exitCode).toBe(3)
+    expect(r.exit.stopped).toBeUndefined()
+  })
+
+  it('gère les accents dans les messages d’erreur', async () => {
+    const r = await run('raise ValueError("Échec à Noël ✓")', python!)
+    expect(r.exit.exitCode).toBe(1)
+    expect(r.stderr).toContain('ValueError: Échec à Noël ✓')
+  })
+
+  it('gère une sortie très volumineuse (200 000 lignes) sans rien perdre', async () => {
+    const r = await run('for i in range(200000):\n    print(i)', python!)
+    expect(r.exit.exitCode).toBe(0)
+    const lines = r.stdout.split('\n')
+    expect(lines).toHaveLength(200_001) // 200 000 lignes + le vide après le dernier \n
+    expect(lines[0]).toBe('0')
+    expect(lines[199_999]).toBe('199999')
+  }, 30_000)
+
+  it('arrête un programme qui affiche sans fin', async () => {
+    let received = 0
+    let handle: RunHandle | undefined
+    const exit = await new Promise<Omit<RunExitEvent, 'runId'>>((resolve, reject) => {
+      startRun({
+        python: python!,
+        code: 'while True:\n    print("x" * 100)',
+        baseDir,
+        events: {
+          onOutput: (_stream, text) => {
+            received += text.length
+            if (received > 1_000_000) handle?.kill()
+          },
+          onExit: resolve
+        }
+      })
+        .then((h) => {
+          handle = h
+        })
+        .catch(reject)
+    })
+    expect(exit.stopped).toBe(true)
+  }, 30_000)
+})
+
+// Une vraie fenêtre ne peut s'ouvrir que s'il y a un écran (pas sous Linux sans affichage).
+const canOpenWindows =
+  !!python && python.tkinter && (process.platform !== 'linux' || !!process.env['DISPLAY'])
+
+describe.skipIf(!canOpenWindows)('fenêtres Tkinter (avec un vrai Python)', () => {
+  const tkCode = [
+    'import tkinter as tk',
+    'racine = tk.Tk()',
+    'racine.title("Test PyLand")',
+    'racine.update()',
+    'print("ouverte", racine.winfo_viewable(), flush=True)',
+    'racine.mainloop()',
+    'print("fermee", flush=True)'
+  ].join('\n')
+
+  /** Lance le programme Tkinter, attend « ouverte », puis exécute `then`. */
+  async function runTk(
+    then: (handle: RunHandle) => void
+  ): Promise<{ stdout: string; exit: Omit<RunExitEvent, 'runId'> }> {
+    let stdout = ''
+    let handle: RunHandle | undefined
+    let reacted = false
+    return new Promise((resolve, reject) => {
+      startRun({
+        python: python!,
+        code: tkCode,
+        baseDir,
+        events: {
+          onOutput: (_stream, text) => {
+            stdout += text
+            if (!reacted && stdout.includes('ouverte') && handle) {
+              reacted = true
+              then(handle)
+            }
+          },
+          onExit: (exit) => resolve({ stdout, exit })
+        }
+      })
+        .then((h) => {
+          handle = h
+        })
+        .catch(reject)
+    })
+  }
+
+  it('ouvre une vraie fenêtre, et Arrêter la ferme (le programme s’interrompt)', async () => {
+    const r = await runTk((h) => setTimeout(() => h.kill(), 500))
+    expect(r.stdout).toContain('ouverte 1') // la fenêtre est affichée à l'écran
+    expect(r.stdout).not.toContain('fermee') // mainloop() a été interrompu, pas terminé normalement
+    expect(r.exit.stopped).toBe(true)
+  }, 20_000)
+
+  it('arrête le processus Python qui porte la fenêtre', async () => {
+    let pid = 0
+    const code = tkCode.replace(
+      'print("ouverte"',
+      'import os\nprint(os.getpid(), flush=True)\nprint("ouverte"'
+    )
+    let stdout = ''
+    let handle: RunHandle | undefined
+    await new Promise<void>((resolve, reject) => {
+      startRun({
+        python: python!,
+        code,
+        baseDir,
+        events: {
+          onOutput: (_s, text) => {
+            stdout += text
+            if (!pid && stdout.includes('ouverte') && handle) {
+              pid = Number(stdout.split('\n')[0].trim())
+              handle.kill()
+            }
+          },
+          onExit: () => resolve()
+        }
+      })
+        .then((h) => {
+          handle = h
+        })
+        .catch(reject)
+    })
+    expect(pid).toBeGreaterThan(0)
+    let alive = true
+    for (let i = 0; i < 20 && alive; i++) {
+      alive = isAlive(pid)
+      if (alive) await new Promise((r) => setTimeout(r, 100))
+    }
+    if (alive) process.kill(pid, 'SIGKILL')
+    expect(alive).toBe(false)
+  }, 20_000)
+
+  it('le programme se termine normalement quand la fenêtre est fermée', async () => {
+    const code = tkCode.replace(
+      'racine.mainloop()',
+      'racine.after(300, racine.destroy)\nracine.mainloop()'
+    )
+    const r = await run(code, python!)
+    expect(r.stdout).toContain('ouverte 1')
+    expect(r.stdout).toContain('fermee')
+    expect(r.exit.exitCode).toBe(0)
+  }, 20_000)
 })
 
 describe('startRun (Python introuvable)', () => {

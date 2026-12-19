@@ -1,6 +1,7 @@
 import { app, ipcMain } from 'electron'
 import { join } from 'path'
 import { detectPython } from './detector'
+import { createOutputBatcher } from './outputBatcher'
 import { startRun, type PythonOk, type RunHandle } from './runner'
 import type { PythonDetection } from '../../shared/python'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../../shared/run'
@@ -49,13 +50,18 @@ export function registerPythonIpc(): void {
 
       let runId = ''
       let exited = false
+      // La sortie est regroupée (quelques dizaines de ms) pour ne pas saturer l'interface.
+      const batcher = createOutputBatcher((stream, text) =>
+        send('python:output', { runId, stream, text })
+      )
       const handle = await startRun({
         python: lastOk,
         code,
         baseDir: join(app.getPath('temp'), 'pyland-runs'),
         events: {
-          onOutput: (stream, text) => send('python:output', { runId, stream, text }),
+          onOutput: (stream, text) => batcher.push(stream, text),
           onExit: (exit) => {
+            batcher.flush() // la sortie doit arriver avant l'événement de fin
             exited = true
             current = null
             busy = false

@@ -69,6 +69,12 @@ function Console({ state, onClear, onInput }: ConsoleProps): React.JSX.Element {
           <span className="out-info">Clique sur « Exécuter » (F5) pour lancer ton programme.</span>
         )}
         {state.startError && <span className="out-stderr">{state.startError}</span>}
+        {state.truncated && (
+          <span className="out-info">
+            [Sortie très longue : le début a été supprimé pour garder l’application fluide.]
+            {'\n'}
+          </span>
+        )}
         {state.output.map((chunk, i) => (
           <span key={i} className={STREAM_CLASS[chunk.stream]}>
             {chunk.text}
