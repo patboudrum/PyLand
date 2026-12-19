@@ -16,6 +16,7 @@ describe('getInstallGuide', () => {
     const guide = getInstallGuide('linux')
     expect(guide.systeme).toBe('Linux')
     expect(guide.commande).toContain('python3-tk')
+    expect(guide.commande).toContain('python3-venv') // nécessaire à la correction automatique
   })
 
   it('retombe sur Linux pour un système inconnu', () => {

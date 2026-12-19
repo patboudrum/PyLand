@@ -171,6 +171,6 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 - Progression enregistrée uniquement sur l’ordinateur, sans compte en ligne
 - Contenu des leçons sous licence Creative Commons
 - Nom définitif du projet: PyLand
-- pytest : installé par PyLand dans un environnement virtuel qui lui est propre (le Python de l’élève reste celui de l’ordinateur)
+- pytest : installé par PyLand dans un environnement virtuel qui lui est propre (le Python de l’élève reste celui de l’ordinateur), **sans internet** : les fichiers d’installation de pytest sont livrés avec PyLand
 - Progression : base SQLite locale
 - Autocomplétion Pyright : intégrée à la version 1, en sous-étape 3D de la feuille de route

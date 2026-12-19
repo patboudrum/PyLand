@@ -9,6 +9,7 @@ import type {
 } from '../shared/language'
 import type { LessonCatalog, LessonGetResult } from '../shared/lessons'
 import type { PythonDetection } from '../shared/python'
+import type { PytestEnvResult } from '../shared/pytestEnv'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../shared/run'
 
 /** Écoute un canal du processus principal. Renvoie la fonction qui arrête l'écoute. */
@@ -24,6 +25,8 @@ const api = {
   platform: process.platform,
   /** Cherche un Python 3 compatible sur l'ordinateur. */
   detectPython: (): Promise<PythonDetection> => ipcRenderer.invoke('python:detect'),
+  /** Prépare l'environnement de la correction automatique (pytest) ; le crée au premier besoin. */
+  ensurePytestEnv: (): Promise<PytestEnvResult> => ipcRenderer.invoke('pytest:ensure'),
   /** Lance le code dans un processus Python séparé. */
   runCode: (code: string): Promise<RunStartResult> => ipcRenderer.invoke('python:run', code),
   /** Envoie du texte à l'entrée du programme en cours (réponse à `input()`). */

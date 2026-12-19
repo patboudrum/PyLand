@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 4 sur 8 terminées (4D à valider par Patrick) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 4 sur 8 terminées (étape 5 en cours : 5A à valider par Patrick) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -144,13 +144,20 @@ Plan validé le 19 décembre 2026. Choix : `lecons/` à la racine du dépôt (co
   - Vérifié sur l'application **empaquetée** (`npm run build:unpack`, `dist/win-unpacked/PyLand.exe` pilotée par le port de débogage) : `listLessons()` renvoie 1 chapitre, 2 leçons, aucun problème ; `getLesson` renvoie le contenu sans `solution`, `tests` ni texte des indices ; un identifiant `../../x` est refusé ; cliquer la leçon 2 affiche texte et critères (capture d'écran vérifiée : panneau, éditeur, console, sélecteur de mode)
   - Non vérifié : l'installateur lui-même (`npm run build:win`), une machine sans l'environnement de développement
 
-### ⬜ Étape 5 : bouton Vérifier et correction avec pytest
+### 🔄 Étape 5 : bouton Vérifier et correction avec pytest
 
-- ⬜ **5A** Environnement virtuel géré par PyLand (décidé)
-  - Création au premier besoin avec `python -m venv` dans le dossier de données de l'application, puis installation de pytest
-  - Premier lancement : l'installation demande internet. Pour garder l'application utilisable hors ligne, prévoir d'embarquer les fichiers d'installation de pytest (wheels) avec PyLand
-  - Linux : `venv` demande parfois un paquet en plus (`python3-venv` sur Ubuntu/Debian) : l'ajouter au guide d'installation et détecter le cas
-  - Message clair en français si la création échoue, et possibilité de réessayer
+Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront trois fixtures fournies par un plugin pytest que PyLand génère : `code` (texte du code de l'élève), `run(entrees=[...])` (exécute le code de l'élève dans un **sous-processus à part**, avec son propre délai, et renvoie la sortie ; `input()` est alimenté par la liste) et `output` (raccourci pour `run()`). Les résultats sont lus dans un fichier JSON écrit par le plugin, pas dans l'affichage de pytest. Un délai global protège l'ensemble de la vérification.
+
+- ✅ **5A** Environnement virtuel géré par PyLand (à valider à la main)
+  - `src/main/python/pytestEnv.ts` (indépendant d'Electron, commande injectable) : `createPytestEnv({ venvDir, wheelsDir }).ensure(python)`. Crée l'environnement au premier besoin avec `python -m venv` dans le dossier de données de l'application (`%APPDATA%\pyland\pytest-env` sous Windows), puis installe pytest avec `pip install --no-index --find-links wheels` : **aucun accès à internet**
+  - Marqueur `pyland-env.json` dans l'environnement : Python utilisé (chemin et version) et liste des fichiers d'installation. Si l'un change, l'environnement est recréé ; sinon il est réutilisé après un contrôle (`import pytest`, environ 0,3 s). Un environnement abîmé (pytest disparu, Python désinstallé) est donc réparé tout seul
+  - Fichiers d'installation : `wheels/` à la racine (ignoré par git, ≈ 1,8 Mo : pytest 9.2.0, pluggy, iniconfig, packaging, pygments, colorama), téléchargés par `npm run fetch:wheels` (`scripts/fetch-wheels.mjs`, lancé aussi avant `build:unpack`, `build:win`, `build:mac` et `build:linux` ; ne fait rien si le dossier est complet). Copiés dans `resources/wheels` par `extraResources`
+  - Échecs : messages en français + détail technique, jamais mémorisés (on peut réessayer). Cas traités : Python absent, fichiers d'installation absents, `venv` indisponible (Linux : commande `sudo apt install python3-venv`, ajoutée aussi au guide d'installation), délais dépassés (création 120 s, installation 180 s), disque plein. Un échec supprime l'environnement à moitié créé ; seul un dossier qui ressemble à un environnement (ou vide) est supprimé
+  - Des demandes simultanées partagent un seul travail
+  - Canal IPC `pytest:ensure`, `window.api.ensurePytestEnv()` (renvoie `{ ok, pytestVersion, created }` ou l'échec ; le chemin du Python de l'environnement reste dans le processus principal). Rien ne l'appelle encore : le bouton Vérifier arrive en 5D
+  - 16 nouveaux tests + 1 (guide Linux) ; 213 au total. 12 tests simulés (messages, délais, refus de supprimer un dossier étranger, réessai, appels simultanés) et 4 avec un **vrai Python et un vrai pytest** (création et vrai test pytest réussi dans l'environnement, réutilisation en 0,3 s, réparation après désinstallation de pytest, recréation quand la version de Python change). Vérifié aussi dans l'application lancée en développement : 1er appel 10 s (`created: true`), 2e appel 0,3 s (`created: false`)
+  - Note : ici `py -3` désigne Python 3.14, qui n'a pas pip chez lui ; la création de l'environnement fonctionne quand même, car `venv` fournit son propre pip
+  - Non vérifié : coupure réelle d'internet pendant l'installation (`--no-index` l'interdit, mais je n'ai pas débranché le réseau), Linux et macOS, application empaquetée (wheels dans `resources/wheels`) : à voir avec `build:unpack` en fin d'étape
 - ⬜ **5B** Lancer `tests.py` sur le code de l'élève avec le Python de cet environnement, dans un processus séparé, avec limite de temps (boucle infinie = échec propre, pas de blocage)
 - ⬜ **5C** Lire les résultats test par test (quel critère est réussi ou échoué)
 - ⬜ **5D** Critères cochés au fur et à mesure dans le panneau de leçon, message quand tout est réussi
@@ -217,6 +224,8 @@ Plan validé le 19 décembre 2026. Choix : `lecons/` à la racine du dépôt (co
 
 **19 décembre 2026**
 
+- **pytest hors ligne** : les fichiers d'installation de pytest sont embarqués avec PyLand (`wheels/`, non versionné, téléchargé par `npm run fetch:wheels` au build) ; l'installation dans l'environnement virtuel se fait sans internet
+- **Tests de leçon** : fixtures `code`, `run(entrees)` et `output` fournies par un plugin pytest de PyLand (API validée avant l'étape 8)
 - **Leçons** : `lecons/` à la racine du dépôt, copié dans `resources/lecons` de l'application (`extraResources`) ; `chapitre.yaml` = `titre` + `description` ; `indices.md` = sections `# Indice 1` à `# Indice 3` ; titre affiché pris dans `meta.yaml` (pas de titre `#` dans `lecon.md`) ; mode Apprendre au démarrage
 
 **18 décembre 2026**
@@ -235,8 +244,7 @@ Points à trancher avant l'étape concernée.
 | --- | --- | --- |
 | **Licence des leçons** : quelle variante Creative Commons ? | fin de la version 1 | CC BY-SA (partage dans les mêmes conditions) est cohérente avec un projet libre ; CC BY est plus permissive |
 | **Plan des 10 à 15 leçons** | 8 | À rédiger avec Patrick (voir 8A) |
-| **Embarquer pytest hors ligne** : fournir les fichiers d'installation avec PyLand, ou accepter une connexion internet au premier lancement | 5 | Je recommande de les embarquer (principe « fonctionne hors ligne », élèves en classe sans internet) |
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 4 : plan validé, 4A faite et committée, 4A à 4C faites et committées, 4D faite (leçons d'essai et emballage, à valider par Patrick). Prochaine étape : 5 (bouton Vérifier et correction avec pytest), après un plan validé.
+Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 : plan validé, 5A faite (environnement virtuel avec pytest hors ligne, à valider par Patrick, pas encore committée). Prochaine sous-étape : 5B (lancer `tests.py` sur le code de l'élève).

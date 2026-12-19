@@ -4,3 +4,5 @@ out
 .DS_Store
 .eslintcache
 *.log*
+# Fichiers d'installation de pytest, téléchargés par `npm run fetch:wheels`
+wheels

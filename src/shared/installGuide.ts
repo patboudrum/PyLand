@@ -42,6 +42,6 @@ export function getInstallGuide(platform: string): InstallGuide {
       'Si ta distribution ne propose pas une version assez récente, télécharge Python depuis python.org.',
       'Reviens ici et clique sur « Revérifier ».'
     ],
-    commande: 'sudo apt install python3 python3-tk'
+    commande: 'sudo apt install python3 python3-tk python3-venv'
   }
 }

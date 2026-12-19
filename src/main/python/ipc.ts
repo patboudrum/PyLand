@@ -1,11 +1,13 @@
 import { app, ipcMain } from 'electron'
 import { join } from 'path'
 import { detectPython } from './detector'
+import { createPytestEnv, type PytestEnvOutcome } from './pytestEnv'
 import type { FileService } from '../files/fileService'
 import { createOutputBatcher } from './outputBatcher'
 import { resolveRunTarget } from './runTarget'
 import { startRun, type PythonOk, type RunHandle } from './runner'
 import type { PythonDetection } from '../../shared/python'
+import type { PytestEnvResult } from '../../shared/pytestEnv'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../../shared/run'
 
 const MAX_CODE_LENGTH = 1_000_000
@@ -15,6 +17,13 @@ const MAX_INPUT_LENGTH = 100_000
 export interface PythonIpc {
   /** Le Python détecté (lance la détection si elle n'a pas encore eu lieu). null s'il n'y en a pas. */
   ensurePython: () => Promise<PythonOk | null>
+  /** Prépare l'environnement de pytest (le crée au premier besoin). */
+  ensurePytestEnv: () => Promise<PytestEnvOutcome>
+}
+
+/** Fichiers d'installation de pytest : `wheels/` à la racine en développement, dans les ressources une fois installée. */
+function wheelsRoot(): string {
+  return app.isPackaged ? join(process.resourcesPath, 'wheels') : join(app.getAppPath(), 'wheels')
 }
 
 export function registerPythonIpc(files: FileService): PythonIpc {
@@ -37,7 +46,33 @@ export function registerPythonIpc(files: FileService): PythonIpc {
     return lastOk
   }
 
+  // L'environnement de pytest vit dans le dossier de données de PyLand, jamais chez l'élève.
+  const pytestEnv = createPytestEnv({
+    venvDir: join(app.getPath('userData'), 'pytest-env'),
+    wheelsDir: wheelsRoot()
+  })
+
+  async function ensurePytestEnv(): Promise<PytestEnvOutcome> {
+    const python = await ensurePython()
+    if (!python) {
+      return {
+        ok: false,
+        reason: 'python-absent',
+        message: 'Python est introuvable : la correction automatique en a besoin.'
+      }
+    }
+    return pytestEnv.ensure(python)
+  }
+
   ipcMain.handle('python:detect', () => detect())
+
+  // Le chemin du Python de l'environnement reste dans le processus principal.
+  ipcMain.handle('pytest:ensure', async (): Promise<PytestEnvResult> => {
+    const outcome = await ensurePytestEnv()
+    return outcome.ok
+      ? { ok: true, pytestVersion: outcome.pytestVersion, created: outcome.created }
+      : outcome
+  })
 
   ipcMain.handle('python:run', async (event, code: unknown): Promise<RunStartResult> => {
     if (typeof code !== 'string' || code.length > MAX_CODE_LENGTH) {
@@ -112,5 +147,5 @@ export function registerPythonIpc(files: FileService): PythonIpc {
   // Ne jamais laisser un programme d'élève tourner après la fermeture de PyLand.
   app.on('before-quit', () => current?.kill())
 
-  return { ensurePython }
+  return { ensurePython, ensurePytestEnv }
 }

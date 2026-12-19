@@ -106,6 +106,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - `npm run lint` : vérification du style de code
 - `npm run build` : typecheck + compilation dans `out/`
 - `npm run build:win` : installateur Windows
+- `npm run fetch:wheels` : télécharge les fichiers d'installation de pytest dans `wheels/` (internet requis ; lancé automatiquement par les commandes `build:*` ; `-- --force` pour retélécharger)
 
 - `npm test` : tests unitaires (Vitest, fichiers `*.test.ts` à côté du code)
 - Simuler l'absence de Python (dev uniquement) : `PYLAND_SIMULATE_NO_PYTHON=1 npm run dev`
@@ -142,6 +143,13 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Une leçon mal formée est écartée et signalée dans `problems`, sans gêner les autres.
 - Interface : hook `useLessons` (liste, leçon en cours, ouverture) + `LessonPanel` (liste ou texte) + `LessonMarkdown` (`react-markdown` : HTML brut ignoré, liens non cliquables, images ignorées). Ouvrir une leçon = `useDocument().startFromText(depart.py)` (nouveau document sans fichier, « Enregistrer ? » si modifié). Le titre affiché vient de `meta.yaml` : `lecon.md` ne commence pas par un titre `#`.
 - Modes : `src/shared/mode.ts` + `ModeSwitch` (état dans `App`, Apprendre au démarrage). En Créer, `LessonPanel` est masqué (`visible={false}`) mais reste monté pour garder sa vue ; le document n'est jamais touché par un changement de mode.
+
+## Environnement de pytest
+
+- `src/main/python/pytestEnv.ts` (indépendant d'Electron, commande injectable, testé avec un vrai Python) : `createPytestEnv({ venvDir, wheelsDir }).ensure(python)` crée au premier besoin un environnement virtuel dans `userData/pytest-env` et y installe pytest **sans internet** (`pip install --no-index --find-links wheels`). Résultat : le Python de l'environnement (`venvPythonPath`) à utiliser pour lancer pytest, ou un échec avec message français.
+- Marqueur `pyland-env.json` (Python de base + liste des wheels) : si l'un change, l'environnement est recréé ; sinon réutilisé après un `import pytest`. Des appels simultanés partagent un seul travail ; un échec n'est jamais mémorisé.
+- `wheels/` (non versionné) : `npm run fetch:wheels` (version de pytest fixée dans `scripts/fetch-wheels.mjs`). En dev : `wheels/` à la racine ; installée : `resources/wheels` (`extraResources`).
+- Canal `pytest:ensure` / `window.api.ensurePytestEnv()` (le chemin du Python de l'environnement ne quitte pas le processus principal) ; `PythonIpc.ensurePytestEnv()` pour les autres modules du processus principal. Types et messages d'échec : `src/shared/pytestEnv.ts`.
 
 ## Exécution du code de l'élève
 
