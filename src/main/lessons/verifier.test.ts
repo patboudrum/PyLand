@@ -397,16 +397,88 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
           baseDir: workDir()
         })
         const good = await verifier.verify('01-bases/01-premier-print', 'print("Bonjour")\n')
-        expect(good).toMatchObject({ ok: true, result: { status: 'termine' } })
+        expect(good).toEqual({
+          ok: true,
+          result: {
+            status: 'reussie',
+            criteria: [
+              { text: 'Le programme affiche un message', state: 'reussi' },
+              { text: 'Le message est « Bonjour »', state: 'reussi' }
+            ]
+          }
+        })
         const bad = await verifier.verify('01-bases/01-premier-print', 'print("Salut")\n')
-        expect(bad.ok && bad.result.status === 'termine' && bad.result.tests).toEqual([
-          { name: 'test_affiche_un_message', outcome: 'passed' },
+        expect(bad).toEqual({
+          ok: true,
+          result: {
+            status: 'echec',
+            criteria: [
+              { text: 'Le programme affiche un message', state: 'reussi' },
+              {
+                text: 'Le message est « Bonjour »',
+                state: 'echoue',
+                // Le message écrit par l'auteur de la leçon, sans le détail technique de pytest.
+                message: 'Ton programme affiche « Salut » au lieu de « Bonjour ».'
+              }
+            ]
+          }
+        })
+        // Programme qui ne s'arrête pas : les deux critères échouent, avec le message de PyLand.
+        const loop = await verifier.verify('01-bases/01-premier-print', 'while True:\n    pass\n')
+        expect(loop.ok && loop.result.status).toBe('echec')
+        expect(loop.ok && 'criteria' in loop.result && loop.result.criteria).toEqual([
           {
-            name: 'test_affiche_bonjour',
-            outcome: 'failed',
-            message: expect.stringContaining('Salut')
+            text: 'Le programme affiche un message',
+            state: 'echoue',
+            message: expect.stringContaining('pas arrêté après 5 secondes')
+          },
+          {
+            text: 'Le message est « Bonjour »',
+            state: 'echoue',
+            message: expect.stringContaining('pas arrêté après 5 secondes')
           }
         ])
+      },
+      T
+    )
+
+    it(
+      'ne montre à l’élève aucun charabia de pytest : assert sans message, exception du test, pytest.fail',
+      async () => {
+        const testsSource = [
+          'def test_nu(output):',
+          '    assert len(output.splitlines()) == 2',
+          'def test_exception(output):',
+          '    assert output.splitlines()[5] == "x"',
+          'def test_fail(output):',
+          '    import pytest',
+          '    pytest.fail("Il manque quelque chose.")',
+          'def test_message(output):',
+          '    assert False, "Mon message."',
+          ''
+        ].join('\n')
+        const criteria = ['test_nu', 'test_exception', 'test_fail', 'test_message'].map((t) => ({
+          text: t,
+          test: t
+        }))
+        const verifier = createLessonVerifier({
+          reader: { getVerification: async () => ({ ok: true, testsSource, criteria }) },
+          ensurePytestEnv: okEnv,
+          baseDir: workDir()
+        })
+        const result = await verifier.verify('01-bases/x', 'print(1)')
+        expect(result).toEqual({
+          ok: true,
+          result: {
+            status: 'echec',
+            criteria: [
+              { text: 'test_nu', state: 'echoue' },
+              { text: 'test_exception', state: 'echoue' },
+              { text: 'test_fail', state: 'echoue', message: 'Il manque quelque chose.' },
+              { text: 'test_message', state: 'echoue', message: 'Mon message.' }
+            ]
+          }
+        })
       },
       T
     )
@@ -445,7 +517,16 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
         await new Promise((r) => setTimeout(r, 200))
         verifier.cancel()
         release()
-        expect(await pending).toEqual({ ok: true, result: { status: 'annule', tests: [] } })
+        expect(await pending).toEqual({
+          ok: true,
+          result: {
+            status: 'annule',
+            criteria: [
+              { text: 'Le programme affiche un message', state: 'non-execute' },
+              { text: 'Le message est « Bonjour »', state: 'non-execute' }
+            ]
+          }
+        })
       },
       T
     )

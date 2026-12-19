@@ -68,7 +68,7 @@ const api = {
   listLessons: (): Promise<LessonCatalog> => ipcRenderer.invoke('lessons:list'),
   /** Une leçon (texte, code de départ, critères), par identifiant. */
   getLesson: (id: string): Promise<LessonGetResult> => ipcRenderer.invoke('lessons:get', id),
-  /** Vérifie le code avec les tests de la leçon (résultat brut de pytest ; le tri par critère vient en 5C). */
+  /** Vérifie le code avec les tests de la leçon : état de chaque critère (réussi, échoué avec message, non exécuté). */
   verifyLesson: (id: string, code: string): Promise<VerifyStartResult> =>
     ipcRenderer.invoke('lessons:verify', id, code),
   /** Annule la vérification en cours. */

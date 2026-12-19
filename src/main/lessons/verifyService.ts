@@ -5,6 +5,7 @@ import type { VerifyStartResult } from '../../shared/verify'
 import type { PytestEnvOutcome } from '../python/pytestEnv'
 import type { LessonReader } from './lessonReader'
 import { startVerification, type VerifyHandle, type VerifyOptions } from './verifier'
+import { buildVerification } from './verifyResults'
 
 export interface LessonVerifier {
   /** Vérifie le code de l'élève avec les tests de la leçon `id`. */
@@ -60,7 +61,12 @@ export function createLessonVerifier(options: LessonVerifierOptions): LessonVeri
             ...(env.detail ? { detail: env.detail } : {})
           }
         }
-        if (cancelRequested) return { ok: true, result: { status: 'annule', tests: [] } }
+        if (cancelRequested) {
+          return {
+            ok: true,
+            result: buildVerification({ status: 'annule', tests: [] }, lesson.criteria)
+          }
+        }
 
         handle = startVerification({
           pythonPath: env.python,
@@ -70,7 +76,7 @@ export function createLessonVerifier(options: LessonVerifierOptions): LessonVeri
           timeoutMs: options.timeoutMs,
           runTimeoutSeconds: options.runTimeoutSeconds
         })
-        return { ok: true, result: await handle.result }
+        return { ok: true, result: buildVerification(await handle.result, lesson.criteria) }
       } catch (error) {
         return { ok: false, reason: 'erreur', message: String(error) }
       } finally {

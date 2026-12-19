@@ -1,7 +1,8 @@
 // Types partagés pour la vérification d'une leçon (bouton Vérifier).
 //
-// 5B : résultat « brut » de pytest, test par test. L'association avec les critères de la leçon
-// (cochés / non cochés) vient en 5C.
+// Deux niveaux : le résultat « brut » de pytest, test par test (`RawVerification`, interne au
+// processus principal), puis le résultat par critère de la leçon (`LessonVerification`), qui est
+// ce que reçoit l'interface.
 
 export type RawTestOutcome = 'passed' | 'failed' | 'error' | 'skipped'
 
@@ -26,9 +27,34 @@ export type RawVerification =
   /** pytest n'a pas pu fonctionner (plantage, installation abîmée...). */
   | { status: 'erreur'; message: string; detail?: string }
 
+/** État d'un critère de la leçon après vérification. */
+export interface CriterionResult {
+  /** Texte du critère, tel qu'affiché dans le panneau de leçon (même ordre que `LessonContent.criteria`). */
+  text: string
+  /**
+   * `reussi` : coché. `echoue` : le test a échoué. `non-execute` : le test n'a pas pu aller au bout
+   * (limite de temps, annulation) : ni coché, ni marqué en échec.
+   */
+  state: 'reussi' | 'echoue' | 'non-execute'
+  /** Pour un échec : explication destinée à l'élève, quand l'auteur de la leçon en a écrit une. */
+  message?: string
+}
+
+/** Résultat de « Vérifier », critère par critère. */
+export type LessonVerification =
+  /** Tous les critères sont réussis : la leçon est validée. */
+  | { status: 'reussie'; criteria: CriterionResult[] }
+  /** La vérification est allée au bout, mais certains critères ne sont pas réussis. */
+  | { status: 'echec'; criteria: CriterionResult[] }
+  /** Limite de temps globale dépassée : les critères sans résultat sont `non-execute`. */
+  | { status: 'delai'; criteria: CriterionResult[] }
+  | { status: 'annule'; criteria: CriterionResult[] }
+  | { status: 'erreur-de-lecon'; message: string }
+  | { status: 'erreur'; message: string; detail?: string }
+
 /** Réponse du canal `lessons:verify`. */
 export type VerifyStartResult =
-  | { ok: true; result: RawVerification }
+  | { ok: true; result: LessonVerification }
   | {
       ok: false
       reason: 'deja-en-cours' | 'python-absent' | 'environnement' | 'lecon' | 'erreur'

@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 4 sur 8 terminées (étape 5 en cours : 5B à valider par Patrick) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 4 sur 8 terminées (étape 5 en cours : 5C à valider par Patrick) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -164,13 +164,21 @@ Plan validé le 19 décembre 2026. Les tests de leçon (`tests.py`) recevront tr
   - Le code de l'élève tourne dans **son propre sous-processus**, jamais dans pytest : délai de 5 s par exécution (arbre de processus arrêté), sortie gardée à 1 Mo au plus (un affichage sans fin ne remplit pas la mémoire), `input()` alimenté par la liste `entrees` puis entrée fermée (une saisie de trop donne `EOFError`), pas de fenêtre noire sous Windows
   - Limite de temps **globale** de 30 s : au-delà, tout l'arbre de processus est arrêté (statut `delai`, avec les résultats déjà obtenus). Annulation possible à tout moment (`annule`), y compris pendant la préparation de l'environnement
   - Les résultats sont écrits par le plugin au fur et à mesure (`results.jsonl`) et lus par `parseResults` : lecture indépendante de l'affichage de pytest. Statuts (`src/shared/verify.ts`) : `termine`, `delai`, `annule`, `erreur-de-lecon` (`tests.py` cassé : erreur de syntaxe, import impossible), `erreur` (pytest ne fonctionne pas, ou `tests.py` sans aucun test)
-  - `src/main/lessons/verifyService.ts` : enchaînement lecture des tests (`reader.getVerification`, nouvelle méthode réservée au processus principal) → environnement de 5A → vérification. Une seule vérification à la fois (`deja-en-cours`). Canaux `lessons:verify` (identifiant + code) et `lessons:verify-cancel` ; `window.api.verifyLesson(id, code)` / `cancelVerification()`. Le résultat est encore **brut** (test par test, messages tels que donnés par pytest) : le tri par critère et le nettoyage des messages viennent en 5C
+  - `src/main/lessons/verifyService.ts` : enchaînement lecture des tests (`reader.getVerification`, nouvelle méthode réservée au processus principal) → environnement de 5A → vérification. Une seule vérification à la fois (`deja-en-cours`). Canaux `lessons:verify` (identifiant + code) et `lessons:verify-cancel` ; `window.api.verifyLesson(id, code)` / `cancelVerification()`. Le résultat était encore **brut** à ce stade (test par test) : le tri par critère et le nettoyage des messages sont venus en 5C
   - `tests.py` des deux leçons d'essai réécrits avec les fixtures et des messages pour l'élève (« Ton programme affiche « Salut » au lieu de « Bonjour » »)
   - 26 nouveaux tests (239 au total), la plupart avec un **vrai Python et un vrai pytest** : solutions des leçons du dépôt réussies et codes de départ échoués, messages d'échec, `code`, accents, `input()`, erreur de syntaxe de l'élève, `tests.py` cassé ou vide, boucle infinie (une seule exécution, plus aucun processus ensuite), affichage sans fin, limite globale (test lent arrêté, processus disparu), annulation (en cours, avant le départ, pendant la préparation), dossier temporaire supprimé, refus d'un second Vérifier, identifiants en forme de chemin refusés. Vérifié aussi dans l'application compilée : bon code, mauvais code (message d'échec reçu), boucle infinie (5,9 s), leçon inconnue, deux appels simultanés (le second refusé) ; aucun processus Python ne reste
   - Points laissés à 5C : un test qui échoue pendant la préparation de la fixture (`output`, par exemple boucle infinie) est signalé `error` et non `failed` : les deux comptent comme « critère non réussi » ; le message brut contient `AssertionError: ...` et le détail de la comparaison de pytest, à nettoyer avant l'affichage
   - Non vérifié : Linux et macOS, application empaquetée (le plugin est intégré au code compilé, donc ne devrait rien demander de plus que `wheels`)
   - À valider à la main : voir la liste de test donnée avec la sous-étape
-- ⬜ **5C** Lire les résultats test par test (quel critère est réussi ou échoué)
+- ✅ **5C** Résultats lus critère par critère (à valider à la main)
+  - `src/main/lessons/verifyResults.ts` (fonctions pures) : `buildVerification(raw, criteria)` associe chaque critère de `meta.yaml` à sa fonction de test et rend, **dans l'ordre de `meta.yaml`**, `{ text, state: 'reussi' | 'echoue' | 'non-execute', message? }`. Types dans `src/shared/verify.ts` (`CriterionResult`, `LessonVerification`)
+  - Statut global : `reussie` (tous les critères réussis : leçon validée), `echec`, `delai` (limite globale : ce qui avait fini reste coché, le reste est « non exécuté »), `annule`, `erreur-de-lecon`, `erreur`. Une annulation ou un délai ne valident jamais la leçon, même si tout avait fini
+  - Un critère est « réussi » seulement si son test a tourné jusqu'au bout sans être ignoré ; un test paramétré (`test_x[...]`) l'est si toutes ses variantes le sont ; un test en `error` (préparation de `output`) compte comme un échec ; un test de `tests.py` relié à aucun critère est ignoré ; une leçon sans critère n'est jamais validée
+  - **Messages nettoyés** (`cleanFailureMessage`) : on garde le texte écrit par l'auteur de la leçon (`assert x == 2, "Il faut afficher 2."`, `pytest.fail("...")`, messages de PyLand comme « Ton programme ne s'est pas arrêté... ») et on jette le détail technique de pytest. Sans message d'auteur (`assert` nu, exception dans le test comme `IndexError`), aucun message : l'interface affichera un texte neutre. 300 caractères au plus. Forme réelle observée avec pytest 9 : le préfixe `AssertionError: ` est toujours présent, même sans message d'auteur
+  - `lessons:verify` renvoie désormais ce résultat par critère (et plus le résultat brut de 5B) ; le brut reste interne au processus principal
+  - 19 nouveaux tests (258 au total) : 14 de conversion pures (ordre, paramétrage, ignorés, délai, annulation, erreurs, messages) et 5 avec un **vrai pytest** (bon code, mauvais code avec le message de l'auteur, boucle infinie, annulation pendant la préparation, `assert` nu / exception / `pytest.fail` / message d'auteur). Vérifié aussi dans l'application compilée (leçon « plusieurs lignes » : bon code, une seule ligne, boucle infinie)
+  - Règle d'écriture pour les leçons (étape 8) : mettre un message pour l'élève dans chaque `assert` de `tests.py`, sinon l'élève n'a que le texte du critère
+  - Pas d'interface à valider à la main : rien ne s'affiche avant 5D. À tester dans la console (voir la liste donnée avec la sous-étape)
 - ⬜ **5D** Critères cochés au fur et à mesure dans le panneau de leçon, message quand tout est réussi
 - ⬜ **5E** Leçon validée : état conservé pour l'étape 7
 
@@ -258,4 +266,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 : plan validé, 5A faite et committée, 5B faite (lancement de `tests.py` sur le code de l'élève, à valider par Patrick, pas encore committée). Prochaine sous-étape : 5C (lire les résultats critère par critère).
+Étapes 1 à 3 terminées. Étape 4 terminée. Étape 5 : plan validé, 5A faite et committée, 5B faite et committée, 5C faite (résultats critère par critère, à valider par Patrick, pas encore committée). Prochaine sous-étape : 5D (bouton Vérifier et critères cochés dans le panneau de leçon).
