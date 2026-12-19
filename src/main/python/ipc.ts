@@ -12,7 +12,12 @@ const MAX_CODE_LENGTH = 1_000_000
 const MAX_INPUT_LENGTH = 100_000
 
 /** Branche la détection de Python et l'exécution de code sur les canaux IPC. */
-export function registerPythonIpc(files: FileService): void {
+export interface PythonIpc {
+  /** Le Python détecté (lance la détection si elle n'a pas encore eu lieu). null s'il n'y en a pas. */
+  ensurePython: () => Promise<PythonOk | null>
+}
+
+export function registerPythonIpc(files: FileService): PythonIpc {
   let lastOk: PythonOk | null = null
   let current: RunHandle | null = null
   let busy = false
@@ -25,6 +30,11 @@ export function registerPythonIpc(files: FileService): void {
     const detection = await detectPython(process.platform)
     lastOk = detection.status === 'ok' ? detection : null
     return detection
+  }
+
+  async function ensurePython(): Promise<PythonOk | null> {
+    if (!lastOk) await detect()
+    return lastOk
   }
 
   ipcMain.handle('python:detect', () => detect())
@@ -101,4 +111,6 @@ export function registerPythonIpc(files: FileService): void {
 
   // Ne jamais laisser un programme d'élève tourner après la fermeture de PyLand.
   app.on('before-quit', () => current?.kill())
+
+  return { ensurePython }
 }

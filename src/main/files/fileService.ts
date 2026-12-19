@@ -31,9 +31,17 @@ export interface FileService {
   newDocument: () => void
   /** Chemin du fichier courant (null pour un document sans nom). */
   getCurrentPath: () => string | null
+  /**
+   * Chemin du document pour l'aide à la saisie : le fichier courant, ou un chemin fictif
+   * dans le dossier par défaut pour un document sans nom (rien n'est jamais écrit à cet endroit).
+   */
+  getDocumentPath: () => string
+  /** Dossier proposé par défaut dans les boîtes de dialogue. */
+  defaultDir: string
 }
 
 const DEFAULT_FILE_NAME = 'programme.py'
+const UNTITLED_FILE_NAME = '__sans_titre__.py'
 
 export function createFileService({ dialogs, defaultDir }: FileServiceOptions): FileService {
   let currentPath: string | null = null
@@ -45,6 +53,8 @@ export function createFileService({ dialogs, defaultDir }: FileServiceOptions): 
 
   return {
     getCurrentPath: () => currentPath,
+    getDocumentPath: () => currentPath ?? join(defaultDir, UNTITLED_FILE_NAME),
+    defaultDir,
 
     async open() {
       await ensureDefaultDir()

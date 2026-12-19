@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { FileOpenResult, FileSaveResult, UnsavedChoice } from '../shared/files'
+import type { CompletionQuery, CompletionSuggestion } from '../shared/language'
 import type { PythonDetection } from '../shared/python'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../shared/run'
 
@@ -40,6 +41,9 @@ const api = {
   confirmClose: (): Promise<void> => ipcRenderer.invoke('window:close-confirmed'),
   /** La fenêtre est en cours de fermeture alors que le document est modifié. */
   onCloseRequested: (callback: () => void) => subscribe<void>('window:close-requested', callback),
+  /** Suggestions d'autocomplétion à la position du curseur (Pyright). */
+  complete: (query: CompletionQuery): Promise<CompletionSuggestion[]> =>
+    ipcRenderer.invoke('lang:complete', query),
   onRunOutput: (callback: (event: RunOutputEvent) => void) =>
     subscribe<RunOutputEvent>('python:output', callback),
   onRunExit: (callback: (event: RunExitEvent) => void) =>

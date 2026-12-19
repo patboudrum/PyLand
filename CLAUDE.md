@@ -123,6 +123,14 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Fermeture de la fenêtre : `src/main/files/closeGuard.ts` + `guardWindowClose()` interceptent `close` si le document est modifié et demandent à l'interface de trancher.
 - Éditeur : `CodeEditor` reçoit `documentId` (propriété `path` de Monaco) ; chaque nouveau document ou fichier ouvert crée un nouveau texte, donc un historique Ctrl+Z vierge.
 
+## Autocomplétion (Pyright)
+
+- `src/main/language/pyrightService.ts` : lance le serveur de langage Pyright (`pyright/langserver.index.js`) avec `process.execPath` + `ELECTRON_RUN_AS_NODE=1` (pas besoin de Node chez l'élève), dialogue en JSON-RPC (`vscode-languageserver-protocol`). Indépendant d'Electron (commande et chemins injectés), testé avec le vrai Pyright et le vrai Python.
+- Une requête = texte complet + position (`lang:complete`) ; le renderer ne donne jamais de chemin (`FileService.getDocumentPath()` : fichier courant, ou chemin fictif `__sans_titre__.py` jamais écrit). Le dossier du document est passé à Pyright en `extraPaths` (serveur relancé si le dossier change) ; son dossier de travail reste `Documents\PyLand` (Pyright le parcourt : ne jamais lui donner un gros dossier).
+- Pyright ne demande que les sections `python` et `pyright` : les réglages d'analyse sont sous `python.analysis` **imbriqué** dans la réponse « python ». Pas de vérification de types, pas d'`import` automatiques, noms en `_` cachés (`src/shared/language.ts`).
+- Côté éditeur : `src/renderer/src/python-language.ts` (fournisseur Monaco) et `languageBridge.ts` (conversions pures). `wordBasedSuggestions` désactivé.
+- Le serveur démarre à l'avance (`warmUp`), s'arrête avec PyLand, se relance seul s'il tombe.
+
 ## Exécution du code de l'élève
 
 - `src/main/python/runner.ts` : lance `python -u` sur l'exécutable détecté (pas le lanceur `py`) et renvoie la sortie en direct. Deux modes : `{ code, baseDir }` (code écrit dans un dossier temporaire, supprimé à la fin) ou `{ filePath }` (fichier de l'élève lancé à sa place, dossier courant = son dossier, jamais modifié ni supprimé). `PYTHONDONTWRITEBYTECODE=1` évite les `__pycache__`.

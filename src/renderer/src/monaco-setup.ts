@@ -5,6 +5,7 @@ import * as monaco from 'monaco-editor/editor/editor.api.js'
 import './monaco-features'
 import 'monaco-editor/languages/definitions/python/register.js'
 import { loader } from '@monaco-editor/react'
+import { registerPythonLanguage } from './python-language'
 import editorWorker from 'monaco-editor/editor/editor.worker.js?worker'
 
 self.MonacoEnvironment = {
@@ -13,3 +14,4 @@ self.MonacoEnvironment = {
 }
 
 loader.config({ monaco })
+registerPythonLanguage()

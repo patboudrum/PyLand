@@ -3,6 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { guardWindowClose, registerFilesIpc } from './files/ipc'
+import { registerLanguageIpc } from './language/ipc'
 import { registerPythonIpc } from './python/ipc'
 
 function createWindow(): void {
@@ -51,9 +52,13 @@ app.whenReady().then(() => {
   })
 
   const files = registerFilesIpc()
-  registerPythonIpc(files)
+  const python = registerPythonIpc(files)
+  const language = registerLanguageIpc(files, python)
 
   createWindow()
+
+  // Le serveur d'autocomplétion démarre à l'avance : la première suggestion arrive alors sans attente.
+  void language.warmUp(files.getDocumentPath())
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

@@ -21,7 +21,11 @@ function CodeEditor({ value, onChange, documentId }: CodeEditorProps): React.JSX
         automaticLayout: true,
         tabSize: 4,
         insertSpaces: true,
-        scrollBeyondLastLine: false
+        scrollBeyondLastLine: false,
+        // Les suggestions viennent de Pyright (qui connaît Python), pas des mots déjà tapés.
+        wordBasedSuggestions: 'off',
+        quickSuggestions: { other: true, comments: false, strings: false },
+        suggestOnTriggerCharacters: true
       }}
     />
   )

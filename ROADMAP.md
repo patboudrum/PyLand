@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 3 sur 8 (3A, 3B et 3C faites ; 3C à valider à la main) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 3 sur 8 (3A à 3C validées, 3D-1 + 3D-2 faites (à valider à la main)) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -89,7 +89,18 @@ Plan validé : un seul document à la fois (pas d'onglets) ; Exécuter sur un fi
   - 11 nouveaux tests (4 sur le choix du fichier, 7 avec un vrai Python : dossier courant et `__file__`, `import` entre fichiers, lecture d'un fichier voisin, aucun `__pycache__`, erreurs avec le vrai nom de fichier, arrêt, temporaire inchangé) ; 97 au total
   - Point à garder pour l'étape 6 : un fichier de l'élève nommé comme un module standard (`random.py`, `turtle.py`...) masque ce module, d'où des erreurs déroutantes ; prévoir une explication dédiée
   - Interface à valider à la main : voir la liste de test donnée avec la sous-étape
-- ⬜ **3D** Autocomplétion avec Pyright (décidé : ici, une fois les fichiers gérés). Pyright tourne sous Node.js : il faudra l'embarquer avec l'application et le brancher à Monaco
+- 🔄 **3D** Autocomplétion avec Pyright (plan validé le 18 décembre 2026 ; essai de faisabilité : serveur lancé avec le Node d'Electron en ~120 ms, première suggestion ~350 ms, suivantes de 1 à 30 ms)
+  - ✅ **3D-1 + 3D-2** Service Pyright et suggestions dans l'éditeur
+    - Processus principal : `src/main/language/pyrightService.ts` lance `langserver.index.js` avec `process.execPath` + `ELECTRON_RUN_AS_NODE=1` (l'élève n'a pas besoin de Node), JSON-RPC via `vscode-languageserver-protocol`. Indépendant d'Electron, testé avec le vrai Pyright et le vrai Python
+    - Chaque requête (`lang:complete`) transporte le texte complet et la position : pas d'état à synchroniser. Le renderer ne donne jamais de chemin ; le processus principal utilise le fichier courant, ou un chemin fictif `Documents\PyLand\__sans_titre__.py` (jamais écrit) pour un document sans nom
+    - `import` entre fichiers : le dossier du document est donné à Pyright en chemin de recherche (`extraPaths`) ; le serveur est relancé quand le dossier change (le dossier de travail de Pyright reste petit, car il le parcourt). Réglages imbriqués dans la section `python` (Pyright ne demande que `python` et `pyright`)
+    - Pas de vérification de types (`typeCheckingMode: off`), pas de suggestions d'`import` automatiques. Noms commençant par `_` cachés tant que l'élève ne tape pas `_`. 200 suggestions au plus
+    - Robustesse : délai de 3 s par requête (liste vide), serveur bloqué relancé après 3 délais d'affilée, relance automatique après un arrêt, pause de 30 s après 3 arrêts en 30 s, serveur arrêté à la fermeture de PyLand, démarrage anticipé (`warmUp`) au lancement
+    - Pont Monaco : `src/renderer/src/python-language.ts` + conversions pures `languageBridge.ts`. Fenêtre de suggestions automatique en tapant et après `.`, Ctrl+Espace aussi ; suggestions « mots du document » désactivées
+    - 35 nouveaux tests ; 132 au total. Vérifié aussi : dans l'application lancée en développement, le serveur Pyright démarre (processus Electron en mode Node) et disparaît avec l'application
+    - Interface à valider à la main : voir la liste de test donnée avec la sous-étape
+  - ⬜ **3D-3** Survol (info-bulle sur un nom) et aide à la signature (paramètres de `print(` pendant la saisie), docs et types des suggestions, finitions
+  - ⬜ **3D-4** Emballage : `pyright` dans `asarUnpack` de `electron-builder.yml`, vérification avec `npm run build:unpack` que l'application empaquetée trouve Pyright (+29 Mo environ)
 
 ### ⬜ Étape 4 : panneau de leçon qui lit le dossier des leçons
 
@@ -187,4 +198,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étape 1 terminée (1A, 1B, 1C), étape 2 terminée (2A à 2D), 3A validée et committée, 3B validée et committée, 3C faite (Exécuter enregistre automatiquement puis lance le fichier à sa vraie place). Prochaine sous-étape : 3D (autocomplétion Pyright), qui demande un plan détaillé à valider avant de coder, après validation de 3C par Patrick.
+Étape 1 terminée (1A, 1B, 1C), étape 2 terminée (2A à 2D), 3A validée et committée, 3A à 3C validées et committées, 3D-1 + 3D-2 faites (service Pyright et autocomplétion dans l'éditeur), à valider à la main par Patrick. Prochaine sous-étape : 3D-3 (survol et aide à la signature).

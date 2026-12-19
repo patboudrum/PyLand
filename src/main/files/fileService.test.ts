@@ -282,6 +282,26 @@ describe('enregistrer sous et nouveau document', () => {
   })
 })
 
+describe('chemin du document pour l\u2019aide à la saisie', () => {
+  it('est un chemin fictif du dossier par défaut tant que le document n\u2019a pas de nom', async () => {
+    const service = createFileService({ dialogs: fakeDialogs({}).dialogs, defaultDir })
+    expect(service.getDocumentPath()).toBe(join(defaultDir, '__sans_titre__.py'))
+    expect(existsSync(service.getDocumentPath())).toBe(false)
+  })
+
+  it('devient le fichier courant après un enregistrement, et redevient fictif après Nouveau', async () => {
+    const file = join(root, 'chemin.py')
+    const service = createFileService({
+      dialogs: fakeDialogs({ save: [file] }).dialogs,
+      defaultDir
+    })
+    await service.save('x = 1\n')
+    expect(service.getDocumentPath()).toBe(file)
+    service.newDocument()
+    expect(service.getDocumentPath()).toBe(join(defaultDir, '__sans_titre__.py'))
+  })
+})
+
 describe('fonctions utilitaires', () => {
   it('withPyExtension', () => {
     expect(withPyExtension('/a/b/essai')).toBe('/a/b/essai.py')
