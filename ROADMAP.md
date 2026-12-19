@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 3 sur 8 terminées ; étape 4 en cours (4A faite) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 4 sur 8 terminées (4D à valider par Patrick) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -111,7 +111,7 @@ Plan validé : un seul document à la fois (pas d'onglets) ; Exécuter sur un fi
     - Vérifié avec `npm run build:unpack` (environ 20 s) : l'application empaquetée (`dist/win-unpacked/PyLand.exe`) lance bien `...\app.asar.unpacked\node_modules\pyright\langserver.index.js` avec son propre exécutable, et le serveur disparaît à la fermeture. Une vraie session de complétion, survol et signature avec l'exécutable empaqueté donne les mêmes résultats et les mêmes temps qu'en développement (initialisation ~115 ms, première suggestion ~340 ms)
     - Non vérifié : l'installateur lui-même (`npm run build:win`, étape « Avant de passer à la version 2 »), une machine sans l'environnement de développement, et l'affichage des suggestions dans la fenêtre empaquetée
 
-### 🔄 Étape 4 : panneau de leçon qui lit le dossier des leçons
+### ✅ Étape 4 : panneau de leçon qui lit le dossier des leçons
 
 Plan validé le 19 décembre 2026. Choix : `lecons/` à la racine du dépôt (copié dans les ressources de l'application par `extraResources`, en 4D) ; paquet `yaml` pour lire les fichiers de leçon ; `react-markdown` pour afficher le texte (jamais de HTML brut, images ignorées) ; mode **Apprendre** au démarrage ; panneau de largeur fixe (~400 px) ; `solution.py`, `tests.py` et le texte des indices ne sont jamais envoyés à l'interface avant leur étape.
 
@@ -137,7 +137,12 @@ Plan validé le 19 décembre 2026. Choix : `lecons/` à la racine du dépôt (co
   - Logique dans `src/shared/mode.ts` (`AppMode`, `DEFAULT_MODE`, `showsLessonPanel`) ; composant `ModeSwitch`. Le mode n'est pas mémorisé d'un lancement à l'autre (prévu avec l'étape 7C)
   - 3 nouveaux tests ; 197 au total
   - À valider à la main : démarrage en Apprendre ; passer en Créer masque le panneau et élargit l'éditeur ; revenir en Apprendre retrouve la leçon ouverte et le code tapé ; Exécuter, F5 et les raccourcis de fichiers fonctionnent dans les deux modes
-- ⬜ **4D** Une leçon d'essai complète pour valider le format de bout en bout
+- ✅ **4D** Leçons d'essai complètes et emballage (à valider à la main)
+  - Le contenu provisoire de 4B devient `lecons/01-bases/` (chapitre « Les bases ») : `01-premier-print` et `02-plusieurs-lignes`, avec tous les fichiers du format, `debloque: []` et un `lecons_liees_erreurs` (`SyntaxError` → leçon 1) qui exerce la vérification des liens
+  - Contrôle avec un vrai pytest 9 (environnement jetable hors du dépôt, mini-harnais maison) : pour chaque leçon, `solution.py` réussit tous les tests et `depart.py` en échoue. **Pas encore automatisé** : ce sera le contrôle 8C, une fois la mécanique de l'étape 5 en place. Les `tests.py` restent des brouillons (fixture `output`, à fixer en 5B)
+  - `electron-builder.yml` : `extraResources` copie `lecons/` dans `resources/lecons`, à côté de l'application (les leçons restent de simples fichiers)
+  - Vérifié sur l'application **empaquetée** (`npm run build:unpack`, `dist/win-unpacked/PyLand.exe` pilotée par le port de débogage) : `listLessons()` renvoie 1 chapitre, 2 leçons, aucun problème ; `getLesson` renvoie le contenu sans `solution`, `tests` ni texte des indices ; un identifiant `../../x` est refusé ; cliquer la leçon 2 affiche texte et critères (capture d'écran vérifiée : panneau, éditeur, console, sélecteur de mode)
+  - Non vérifié : l'installateur lui-même (`npm run build:win`), une machine sans l'environnement de développement
 
 ### ⬜ Étape 5 : bouton Vérifier et correction avec pytest
 
@@ -208,7 +213,14 @@ Plan validé le 19 décembre 2026. Choix : `lecons/` à la racine du dépôt (co
 
 ---
 
-## Décisions récentes (18 décembre 2026)
+## Décisions récentes
+
+**19 décembre 2026**
+
+- **Leçons** : `lecons/` à la racine du dépôt, copié dans `resources/lecons` de l'application (`extraResources`) ; `chapitre.yaml` = `titre` + `description` ; `indices.md` = sections `# Indice 1` à `# Indice 3` ; titre affiché pris dans `meta.yaml` (pas de titre `#` dans `lecon.md`) ; mode Apprendre au démarrage
+
+**18 décembre 2026**
+
 
 - **pytest** : installé par PyLand dans un environnement virtuel qui lui est propre (étape 5A)
 - **Autocomplétion Pyright** : sous-étape 3D
@@ -223,9 +235,8 @@ Points à trancher avant l'étape concernée.
 | --- | --- | --- |
 | **Licence des leçons** : quelle variante Creative Commons ? | fin de la version 1 | CC BY-SA (partage dans les mêmes conditions) est cohérente avec un projet libre ; CC BY est plus permissive |
 | **Plan des 10 à 15 leçons** | 8 | À rédiger avec Patrick (voir 8A) |
-| **Où ranger les leçons** dans le dépôt et dans l'application installée | 4 | Proposition : `lecons/` à la racine du dépôt, copié dans les ressources de l'application au moment du build |
 | **Embarquer pytest hors ligne** : fournir les fichiers d'installation avec PyLand, ou accepter une connexion internet au premier lancement | 5 | Je recommande de les embarquer (principe « fonctionne hors ligne », élèves en classe sans internet) |
 
 ## Dernière mise à jour
 
-Étapes 1 à 3 terminées. Étape 4 : plan validé, 4A faite et committée, 4B faite et committée, 4C faite (modes Apprendre / Créer, à valider par Patrick). Prochaine sous-étape : 4D (leçon d'essai complète).
+Étapes 1 à 3 terminées. Étape 4 : plan validé, 4A faite et committée, 4A à 4C faites et committées, 4D faite (leçons d'essai et emballage, à valider par Patrick). Prochaine étape : 5 (bouton Vérifier et correction avec pytest), après un plan validé.

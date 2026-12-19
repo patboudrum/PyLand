@@ -5,3 +5,4 @@ criteres:
     test: test_affiche_un_message
   - texte: Le message est « Bonjour »
     test: test_affiche_bonjour
+debloque: []

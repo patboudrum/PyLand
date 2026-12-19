@@ -109,6 +109,8 @@ lecons_liees_erreurs:
   SyntaxError: 01-bases/04-blocs-indentation
 ```
 
+**Autres fichiers** : `chapitre.yaml` contient `titre` et, facultativement, `description`. `indices.md` contient trois sections `# Indice 1`, `# Indice 2`, `# Indice 3`. Les noms de dossiers s'écrivent `01-nom` (minuscules sans accent) et fixent l'ordre. Le titre d'une leçon vient de `meta.yaml` : `lecon.md` ne commence pas par un titre.
+
 **Vérification d’un exercice**
 
 1. L’élève clique sur Vérifier.

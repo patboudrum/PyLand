@@ -5,3 +5,7 @@ criteres:
     test: test_deux_lignes
   - texte: La première ligne est « Bonjour » et la seconde « PyLand »
     test: test_contenu
+debloque: []
+# Si l'élève oublie un guillemet ou une parenthèse, on le renvoie à la première leçon.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
