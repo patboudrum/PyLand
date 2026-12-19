@@ -131,6 +131,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Côté éditeur : `src/renderer/src/python-language.ts` (fournisseurs Monaco : suggestions, détail, survol, aide à la signature) et `languageBridge.ts` (conversions pures). `wordBasedSuggestions` désactivé. Canaux : `lang:complete`, `lang:resolve` (détail d'une suggestion, par numéro dans la dernière liste), `lang:hover`, `lang:signature`.
 - Dans le service, toute requête passe par `request()` (délai de 3 s, relance, synchronisation du texte) ; toute défaillance donne un résultat vide, jamais une erreur dans l'éditeur. Le paramètre actif d'une signature se lit dans la signature, pas dans l'ensemble.
 - Le serveur démarre à l'avance (`warmUp`), s'arrête avec PyLand, se relance seul s'il tombe.
+- Application empaquetée : `pyright` est dans `asarUnpack` (`electron-builder.yml`) ; `toUnpackedPath` (`serverPath.ts`) redirige `app.asar` vers `app.asar.unpacked`. Vérification : `npm run build:unpack`, puis lancer `dist/win-unpacked/PyLand.exe` (le dossier `dist` n'est pas versionné).
 
 ## Exécution du code de l'élève
 

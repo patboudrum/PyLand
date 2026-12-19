@@ -11,6 +11,8 @@ files:
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
   - resources/**
+  # Pyright (autocomplétion) est lancé comme un programme à part : il ne peut pas rester dans l'archive.
+  - node_modules/pyright/**
 win:
   executableName: PyLand
 nsis:

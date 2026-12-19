@@ -12,7 +12,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 3 sur 8 (3A à 3D-2 validées, 3D-3 faite (à valider à la main)) |
+| **1** | IDE de base + leçons avec correction automatique | 🔄 étape 3 sur 8 terminée (3A à 3D-4 ; 3D-4 vérifiée sur l'application empaquetée, à valider) |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
 | 3 | Concepteur d'interface Tkinter | ⬜ |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
@@ -60,7 +60,7 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 **Fin d'étape** : un élève peut écrire `name = input()` + `print(...)`, lancer, répondre, arrêter une boucle infinie, et ouvrir une fenêtre Tkinter.
 
-### 🔄 Étape 3 : ouverture et enregistrement de fichiers
+### ✅ Étape 3 : ouverture et enregistrement de fichiers
 
 Plan validé : un seul document à la fois (pas d'onglets) ; Exécuter sur un fichier nommé l'enregistre automatiquement avant de le lancer (3C) ; boîtes de dialogue ouvertes dans `Documents\PyLand` (créé au besoin).
 
@@ -89,7 +89,7 @@ Plan validé : un seul document à la fois (pas d'onglets) ; Exécuter sur un fi
   - 11 nouveaux tests (4 sur le choix du fichier, 7 avec un vrai Python : dossier courant et `__file__`, `import` entre fichiers, lecture d'un fichier voisin, aucun `__pycache__`, erreurs avec le vrai nom de fichier, arrêt, temporaire inchangé) ; 97 au total
   - Point à garder pour l'étape 6 : un fichier de l'élève nommé comme un module standard (`random.py`, `turtle.py`...) masque ce module, d'où des erreurs déroutantes ; prévoir une explication dédiée
   - Interface à valider à la main : voir la liste de test donnée avec la sous-étape
-- 🔄 **3D** Autocomplétion avec Pyright (plan validé le 18 décembre 2026 ; essai de faisabilité : serveur lancé avec le Node d'Electron en ~120 ms, première suggestion ~350 ms, suivantes de 1 à 30 ms)
+- ✅ **3D** Autocomplétion avec Pyright (plan validé le 18 décembre 2026 ; essai de faisabilité : serveur lancé avec le Node d'Electron en ~120 ms, première suggestion ~350 ms, suivantes de 1 à 30 ms)
   - ✅ **3D-1 + 3D-2** Service Pyright et suggestions dans l'éditeur
     - Processus principal : `src/main/language/pyrightService.ts` lance `langserver.index.js` avec `process.execPath` + `ELECTRON_RUN_AS_NODE=1` (l'élève n'a pas besoin de Node), JSON-RPC via `vscode-languageserver-protocol`. Indépendant d'Electron, testé avec le vrai Pyright et le vrai Python
     - Chaque requête (`lang:complete`) transporte le texte complet et la position : pas d'état à synchroniser. Le renderer ne donne jamais de chemin ; le processus principal utilise le fichier courant, ou un chemin fictif `Documents\PyLand\__sans_titre__.py` (jamais écrit) pour un document sans nom
@@ -106,7 +106,10 @@ Plan validé : un seul document à la fois (pas d'onglets) ; Exécuter sur un fi
     - 13 nouveaux tests (survol d'un module et d'une fonction de l'élève, zone survolée, rien sur un espace vide, signature de `print(`, avancement du paramètre actif, rien hors d'un appel, détail d'une suggestion, numéros inconnus, conversions Monaco) ; 148 au total
     - À décider plus tard (cahier des charges, principe 3) : Pyright affiche des types qui déroutent un débutant (`Unknown`, `(function) def`, `str | None`) et en anglais. Pistes : simplifier ou traduire ces textes ; pas fait ici
     - Interface à valider à la main : voir la liste de test donnée avec la sous-étape
-  - ⬜ **3D-4** Emballage : `pyright` dans `asarUnpack` de `electron-builder.yml`, vérification avec `npm run build:unpack` que l'application empaquetée trouve Pyright (+29 Mo environ)
+  - ✅ **3D-4** Emballage de Pyright dans l'application installée
+    - `node_modules/pyright/**` ajouté à `asarUnpack` (`electron-builder.yml`) : Pyright (24 Mo décompressé) est placé dans `resources/app.asar.unpacked`, à côté de l'archive ; `toUnpackedPath` y redirige le chemin du serveur
+    - Vérifié avec `npm run build:unpack` (environ 20 s) : l'application empaquetée (`dist/win-unpacked/PyLand.exe`) lance bien `...\app.asar.unpacked\node_modules\pyright\langserver.index.js` avec son propre exécutable, et le serveur disparaît à la fermeture. Une vraie session de complétion, survol et signature avec l'exécutable empaqueté donne les mêmes résultats et les mêmes temps qu'en développement (initialisation ~115 ms, première suggestion ~340 ms)
+    - Non vérifié : l'installateur lui-même (`npm run build:win`, étape « Avant de passer à la version 2 »), une machine sans l'environnement de développement, et l'affichage des suggestions dans la fenêtre empaquetée
 
 ### ⬜ Étape 4 : panneau de leçon qui lit le dossier des leçons
 
@@ -204,4 +207,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-Étape 1 terminée (1A, 1B, 1C), étape 2 terminée (2A à 2D), 3A validée et committée, 3A à 3D-2 validées et committées, 3D-3 faite (survol, aide à la signature, détail des suggestions), à valider à la main par Patrick. Prochaine sous-étape : 3D-4 (emballage de Pyright dans l'application installée).
+Étapes 1 à 3 terminées. Étape 3 : 3A à 3D-3 validées et committées ; 3D-4 faite (Pyright emballé dans l'application, vérifié sur la version empaquetée), à valider par Patrick. Prochaine étape : 4 (panneau de leçon qui lit le dossier des leçons), après un plan validé.
