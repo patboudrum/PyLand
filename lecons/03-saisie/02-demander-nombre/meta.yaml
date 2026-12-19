@@ -1,0 +1,14 @@
+titre: Demander un nombre
+duree_minutes: 10
+criteres:
+  - texte: Le programme demande deux nombres avec input et les convertit avec int
+    test: test_demande_deux_nombres
+  - texte: Pour 3 et 4, le dernier nombre affiché est 7
+    test: test_somme_3_et_4
+  - texte: Avec d'autres nombres (10 et 25, puis -5 et 2), la somme est juste
+    test: test_autres_nombres
+debloque: []
+# Un guillemet ou une parenthèse oubliés, ou un nom de variable mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  NameError: 02-variables/01-variables

@@ -1,0 +1,14 @@
+titre: Demander un texte
+duree_minutes: 7
+criteres:
+  - texte: Le programme pose une question avec input
+    test: test_utilise_input
+  - texte: Si on répond « Léa », il affiche « Bonjour, Léa ! »
+    test: test_bonjour_lea
+  - texte: Avec un autre prénom, il dit bonjour à ce prénom
+    test: test_autre_prenom
+debloque: []
+# Un guillemet ou une parenthèse oubliés, ou un nom de variable mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  NameError: 02-variables/01-variables
