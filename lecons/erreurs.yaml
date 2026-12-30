@@ -339,6 +339,7 @@ TypeError:
         - "Si tu as besoin de modifier des éléments, utilise une liste."
     - motif: unhashable type
       titre: Cette valeur ne peut pas servir de clé
+      lecon: 10-dictionnaires/01-creer
       explication: |
         Tu essaies d'utiliser une liste comme **clé** d'un dictionnaire (ou comme élément d'un ensemble). Une liste peut changer, donc Python ne l'accepte pas.
       pistes:
@@ -443,6 +444,7 @@ KeyError:
     - "Vérifie l'orthographe de la clé : `\"Nom\"` et `\"nom\"` sont deux clés différentes."
     - "Affiche le dictionnaire avec `print(...)` pour voir les clés qu'il contient."
     - "Pour éviter l'erreur, utilise `mon_dictionnaire.get(cle)` : il donne `None` si la clé est absente."
+  lecon: 10-dictionnaires/01-creer
   cas:
     - motif: ^(?<cle>.+)$
       titre: La clé « {cle} » n'est pas dans le dictionnaire
@@ -482,10 +484,12 @@ ValueError:
         - "Vérifie qu'il n'y a pas de lettre ni d'espace dans la réponse tapée."
     - motif: values to unpack
       titre: Le nombre de valeurs ne correspond pas
+      lecon: 10-dictionnaires/02-parcourir
       explication: |
         Tu essaies de répartir plusieurs valeurs dans plusieurs noms (`a, b = ...`), mais il n'y a pas autant de valeurs que de noms.
       pistes:
         - "Compte les noms à gauche du `=` et les valeurs à droite : il en faut autant."
+        - "Dans une boucle sur un dictionnaire, n'oublie pas `.items()` : `for cle, valeur in mon_dictionnaire.items():`."
         - "Si les valeurs viennent d'un texte découpé avec `.split()`, affiche-le pour voir combien de morceaux il donne."
     - motif: x not in list|is not in list
       titre: Cette valeur n'est pas dans la liste

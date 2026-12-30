@@ -1,0 +1,15 @@
+titre: Parcourir un dictionnaire
+duree_minutes: 10
+criteres:
+  - texte: Le programme parcourt le panier avec une boucle for
+    test: test_utilise_une_boucle
+  - texte: Chaque article est affiché avec son prix
+    test: test_articles
+  - texte: Le total (9) est calculé et affiché à la fin
+    test: test_total
+debloque: []
+# Une accolade, un guillemet ou un `:` oubliés, une ligne mal décalée, un nom mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables

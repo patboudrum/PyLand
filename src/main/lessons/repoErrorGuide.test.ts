@@ -770,7 +770,7 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
     })
 
     it('une erreur sans leçon liée n’en propose pas', async () => {
-      expect((await explain(python, { code: 'print({}["a"])\n' })).lesson).toBeUndefined()
+      expect((await explain(python, { code: 'def f():\n    f()\nf()\n' })).lesson).toBeUndefined()
     })
 
     // Liens écrits dans `erreurs.yaml` (8C), hors de toute leçon (mode Créer) : seul `erreurs.yaml` compte.
@@ -796,6 +796,13 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
       ['AttributeError (texte)', '"abc".append("d")\n', '09-texte/01-transformer'],
       ['AttributeError (None)', 'x = None\nx.append(1)\n', '07-fonctions/01-fonctions'],
       ['TypeError (case d’un texte)', 'x = "abc"\nx[0] = "z"\n', '09-texte/01-transformer'],
+      ['KeyError', 'print({}["a"])\n', '10-dictionnaires/01-creer'],
+      ['TypeError (clé)', 'x = {}\nx[[1]] = 2\n', '10-dictionnaires/01-creer'],
+      [
+        'ValueError (items oublié)',
+        'for c, v in {"pain": 2}:\n    pass\n',
+        '10-dictionnaires/02-parcourir'
+      ],
       ['TypeError (texte + nombre)', 'print("a" + 1)\n', '02-variables/03-texte'],
       ['TypeError (texte comparé)', 'print("5" > 3)\n', '03-saisie/02-demander-nombre'],
       ['TypeError (arguments)', 'def f(x):\n    pass\nf(1, 2)\n', '07-fonctions/01-fonctions']

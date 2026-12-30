@@ -410,7 +410,8 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 - ✅ **9B** Chapitre 09 Le texte (2 leçons ; validé par Patrick) : transformer (`upper`, `lower`, `strip`, `replace`) ; découper (indices, `split`, `join`)
   - Liens d'erreurs : `AttributeError` (mauvais type) et affectation d'une case → transformer ; `AttributeError` sur `None` → fonctions ; position trop grande dans un texte → découper
   - Choix à relire : `strip`, `lower`, `replace`, `split` et `join` sont exigés (c'est l'objet des leçons) ; ici, majuscules et espaces comptent
-- ⬜ **9C** Chapitre 10 Les dictionnaires (3 leçons) : créer, lire, modifier (`in`, `get`) ; parcourir (`items`) ; liste de dictionnaires
+- ✅ **9C** Chapitre 10 Les dictionnaires (3 leçons ; validé par Patrick) : créer, lire, modifier (`in`, `get`) ; parcourir (`items`) ; liste de dictionnaires
+  - Liens d'erreurs : `KeyError` et clé impossible (`unhashable`) → créer ; « nombre de valeurs » (souvent `.items()` oublié, piste ajoutée) → parcourir
 - ⬜ **9D** Chapitre 11 Les modules (3 leçons) : `import` et `random` ; `math` et `datetime` ; projet « Le nombre secret, version hasard »
 - ⬜ **9E** Chapitre 12 Prévoir les erreurs (2 leçons) : `try` / `except` ; redemander jusqu'à une bonne réponse
 - ⬜ **9F** Chapitre 13 Projet : carnet d'adresses avec menu, en mémoire (1 leçon)
@@ -430,7 +431,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 | --- | --- |
 | ~~`UnboundLocalError`~~ | fait en 9A |
 | ~~`AttributeError`~~ | fait en 9B (cas d'un module : 9D) |
-| `KeyError`, `TypeError` sur les clés | 9C |
+| ~~`KeyError`, `TypeError` sur les clés~~ | fait en 9C |
 | `ImportError`, `ModuleNotFoundError`, cas `random` et `math` de `ValueError` / `IndexError` | 9D |
 | `OSError`, `FileNotFoundError`, `PermissionError`, `UnicodeDecodeError` | 9G |
 | Erreurs de `sqlite3` | 9H (explications à écrire : absentes d'`erreurs.yaml`) |
@@ -495,4 +496,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée.
+30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée.

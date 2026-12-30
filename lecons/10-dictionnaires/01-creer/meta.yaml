@@ -1,0 +1,15 @@
+titre: Créer un dictionnaire
+duree_minutes: 12
+criteres:
+  - texte: Le stock contient 8 kiwis et 4 poires
+    test: test_stock_modifie
+  - texte: Le programme affiche la quantité du fruit demandé
+    test: test_fruit_connu
+  - texte: Pour un fruit absent, il affiche « Inconnu »
+    test: test_fruit_inconnu
+debloque: []
+# Une accolade, un guillemet ou un `:` oubliés, une ligne mal décalée, un nom mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables

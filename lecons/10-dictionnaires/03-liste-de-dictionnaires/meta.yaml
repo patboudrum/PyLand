@@ -1,0 +1,15 @@
+titre: Une liste de dictionnaires
+duree_minutes: 12
+criteres:
+  - texte: Max est ajouté à la liste avec un score de 10
+    test: test_ajoute_max
+  - texte: Le programme parcourt la liste et choisit avec if
+    test: test_boucle_et_condition
+  - texte: Il affiche seulement les joueurs qui ont au moins 10 points
+    test: test_affichage
+debloque: []
+# Une accolade, un guillemet ou un `:` oubliés, une ligne mal décalée, un nom mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables
