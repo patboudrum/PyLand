@@ -4,6 +4,8 @@
 import ast
 import re
 
+from pyland_plugin import simplifie
+
 FRUITS = ["pomme", "banane", "cerise", "kiwi"]
 
 
@@ -37,7 +39,7 @@ def test_ajoute_kiwi(code, run):
     sortie = lancer(run, ajout="print(fruits)")
     lignes = sortie.strip().splitlines()
     liste = lignes[-1] if lignes else ""
-    assert liste == str(FRUITS), f"À la fin du programme, la liste fruits doit contenir {FRUITS}. Elle contient : {liste or 'rien'}."
+    assert simplifie(liste) == simplifie(str(FRUITS)), f"À la fin du programme, la liste fruits doit contenir {FRUITS}. Elle contient : {liste or 'rien'}."
 
 
 def test_deuxieme_fruit(code, run):
@@ -46,7 +48,7 @@ def test_deuxieme_fruit(code, run):
     sortie = lancer(run)
     lignes = sortie.strip().splitlines()
     premiere = lignes[0].strip() if lignes else ""
-    assert premiere == "banane", f"Le premier affichage doit être le deuxième fruit, « banane » : l'indice commence à 0, donc le deuxième est fruits[1]. {constat(sortie)}"
+    assert simplifie(premiere) == "banane", f"Le premier affichage doit être le deuxième fruit, « banane » : l'indice commence à 0, donc le deuxième est fruits[1]. {constat(sortie)}"
 
 
 def test_boucle_et_nombre(code, run):
@@ -60,6 +62,6 @@ def test_boucle_et_nombre(code, run):
     assert longueur, "Compte les fruits avec len(fruits) : n'écris pas le nombre à la main."
     sortie = lancer(run)
     lignes = [ligne.strip() for ligne in sortie.strip().splitlines()]
-    assert lignes[1:5] == FRUITS, f"Après le deuxième fruit, la boucle doit afficher les quatre fruits, un par ligne : {', '.join(FRUITS)} (le kiwi doit déjà être ajouté). {constat(sortie)}"
+    assert [simplifie(ligne) for ligne in lignes[1:5]] == FRUITS, f"Après le deuxième fruit, la boucle doit afficher les quatre fruits, un par ligne : {', '.join(FRUITS)} (le kiwi doit déjà être ajouté). {constat(sortie)}"
     dernier = re.findall(r"-?\d+", lignes[-1])
     assert dernier == ["4"], f"La dernière ligne doit donner le nombre de fruits, 4. {constat(sortie)}"

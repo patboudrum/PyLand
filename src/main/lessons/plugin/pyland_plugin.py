@@ -12,6 +12,11 @@ Fixtures fournies aux fonctions de test :
   affiché en cas de plantage), ``.code_retour`` et ``.ok``.
 - ``output`` : raccourci pour ``run()`` (le programme est lancé sans réponse à ``input()``).
 
+Fonction à importer dans ``tests.py`` (``from pyland_plugin import simplifie``) :
+
+- ``simplifie(texte)`` : le texte sans majuscules, accents ni ponctuation, espaces réduits à un seul,
+  lignes conservées. Sert à comparer un message sans refuser l'élève pour un point ou un accent.
+
 Une même exécution (mêmes ``entrees``, ``delai`` et ``ajout``) n'est faite qu'une fois, même si plusieurs
 tests la demandent. Un programme qui ne s'arrête pas fait échouer les tests qui en ont besoin,
 avec un message clair, sans jamais bloquer pytest.
@@ -25,12 +30,21 @@ import os
 import subprocess
 import sys
 import threading
+import unicodedata
 
 import pytest
 
 MAX_OUTPUT_BYTES = 1_000_000  # au-delà, la suite de la sortie est jetée (boucle d'affichage infinie)
 DEFAULT_RUN_TIMEOUT = 5.0
 CREATE_NO_WINDOW = 0x08000000  # Windows : pas de fenêtre noire pour le programme de l'élève
+
+
+def simplifie(texte):
+    """Le texte sans majuscules, accents ni ponctuation ; les mots et les lignes restent séparés."""
+    decompose = unicodedata.normalize("NFD", str(texte).casefold())
+    sans_accents = "".join(c for c in decompose if not unicodedata.combining(c))
+    lignes = "".join(c if c.isalnum() or c == "\n" else " " for c in sans_accents).split("\n")
+    return "\n".join(" ".join(ligne.split()) for ligne in lignes).strip()
 
 
 class Sortie(str):

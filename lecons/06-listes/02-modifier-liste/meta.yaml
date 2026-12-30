@@ -1,0 +1,15 @@
+titre: Modifier une liste
+duree_minutes: 12
+criteres:
+  - texte: La première note est remplacée par 14 et la note 7 est retirée
+    test: test_remplace_et_retire
+  - texte: La liste est triée, puis affichée
+    test: test_triee_et_affichee
+  - texte: La meilleure note et la moyenne sont calculées et affichées
+    test: test_meilleure_et_moyenne
+debloque: []
+# Un crochet ou une parenthèse manquants, un nom de variable mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables

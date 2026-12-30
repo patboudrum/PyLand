@@ -1,4 +1,5 @@
 # `output` : ce que le programme de l'élève a affiché (fourni par PyLand).
+from pyland_plugin import simplifie
 
 
 def test_deux_lignes(output):
@@ -7,5 +8,4 @@ def test_deux_lignes(output):
 
 
 def test_contenu(output):
-    lignes = output.strip().splitlines()
-    assert lignes == ["Bonjour", "PyLand"], "Les lignes doivent être « Bonjour » puis « PyLand »."
+    assert simplifie(output).splitlines() == ["bonjour", "pyland"], "Les lignes doivent être « Bonjour » puis « PyLand »."

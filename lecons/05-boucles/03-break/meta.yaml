@@ -1,0 +1,15 @@
+titre: Sortir d'une boucle
+duree_minutes: 10
+criteres:
+  - texte: Le programme utilise une boucle while et break
+    test: test_utilise_break
+  - texte: Avec « python » du premier coup, il affiche seulement « Accès autorisé »
+    test: test_premier_coup
+  - texte: Il affiche « Mauvais mot de passe » à chaque erreur, puis « Accès autorisé »
+    test: test_plusieurs_essais
+debloque: []
+# Un `:` oublié ou une faute de frappe, un nom de variable mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables

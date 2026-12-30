@@ -784,11 +784,13 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
         '03-saisie/01-demander-texte'
       ],
       ['ValueError', 'int("abc")\n', '03-saisie/02-demander-nombre'],
+      ['ValueError (float)', 'float("3,5")\n', '03-saisie/03-nombres-virgule'],
+      ['ValueError (remove)', '[1].remove(2)\n', '06-listes/02-modifier-liste'],
       ['IndexError', 'print([1][3])\n', '06-listes/01-listes'],
       [
         'UnboundLocalError',
         'def f():\n    print(x)\n    x = 1\nf()\n',
-        '07-fonctions/01-fonctions'
+        '07-fonctions/03-variables-locales'
       ],
       ['TypeError (texte + nombre)', 'print("a" + 1)\n', '02-variables/03-texte'],
       ['TypeError (texte comparé)', 'print("5" > 3)\n', '03-saisie/02-demander-nombre'],

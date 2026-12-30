@@ -1,0 +1,17 @@
+titre: Les variables d'une fonction
+duree_minutes: 12
+criteres:
+  - texte: ajouter_points reçoit le score et les points, et renvoie le résultat
+    test: test_entree_et_sortie
+  - texte: ajouter_points donne le bon résultat avec d'autres scores
+    test: test_autres_scores
+  - texte: Le programme range le nouveau score et affiche 15
+    test: test_affiche_15
+debloque: []
+# UnboundLocalError est l'erreur de départ de cette leçon : sans son propre lien, elle suivrait
+# celui de NameError (son type parent) et renverrait vers les variables.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
+  UnboundLocalError: 07-fonctions/03-variables-locales
+  NameError: 02-variables/01-variables

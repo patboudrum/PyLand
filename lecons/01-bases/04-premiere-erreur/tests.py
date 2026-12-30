@@ -1,5 +1,6 @@
 # `output` : ce que le programme de l'élève a affiché (fourni par PyLand).
 # `output.ok` est vrai quand le programme s'est terminé sans erreur.
+from pyland_plugin import simplifie
 
 
 def test_sans_erreur(output):
@@ -7,5 +8,4 @@ def test_sans_erreur(output):
 
 
 def test_affichage(output):
-    lignes = output.strip().splitlines()
-    assert lignes == ["Bonjour", "Au revoir"], "Le programme doit afficher « Bonjour » puis « Au revoir », chacun sur sa ligne."
+    assert simplifie(output).splitlines() == ["bonjour", "au revoir"], "Le programme doit afficher « Bonjour » puis « Au revoir », chacun sur sa ligne."

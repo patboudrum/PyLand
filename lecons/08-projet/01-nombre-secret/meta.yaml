@@ -12,4 +12,5 @@ debloque: []
 lecons_liees_erreurs:
   SyntaxError: 01-bases/01-premier-print
   IndentationError: 04-conditions/01-si-sinon
+  UnboundLocalError: 07-fonctions/03-variables-locales
   NameError: 02-variables/01-variables

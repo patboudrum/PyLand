@@ -1,0 +1,14 @@
+titre: Les nombres à virgule
+duree_minutes: 10
+criteres:
+  - texte: Le programme convertit le prix avec float
+    test: test_utilise_float
+  - texte: Pour un prix de 2.5 et une quantité de 3, il affiche 7.50
+    test: test_total_simple
+  - texte: Avec d'autres prix, le total a toujours deux chiffres après la virgule
+    test: test_autres_totaux
+debloque: []
+# Un guillemet ou une accolade mal fermés, ou un nom de variable mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  NameError: 02-variables/01-variables

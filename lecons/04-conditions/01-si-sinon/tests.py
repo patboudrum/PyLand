@@ -2,6 +2,8 @@
 # à ses input() avec la liste donnée et renvoie ce qu'il a affiché (fournis par PyLand).
 import ast
 
+from pyland_plugin import simplifie
+
 MAJEUR = "Tu es majeur."
 MINEUR = "Tu es mineur."
 
@@ -20,8 +22,8 @@ def verifie(run, age, attendu, interdit):
     affiche = sortie.strip()[:120]
     constat = f"Il affiche : « {affiche} »." if affiche else "Il n'affiche rien pour l'instant."
     assert sortie.ok, f"Ton programme s'arrête sur une erreur quand on répond {age}. Exécute-le, réponds dans le champ de saisie et lis le message."
-    assert attendu in sortie, f"Pour l'âge {age}, le programme doit afficher « {attendu} ». {constat}"
-    assert interdit not in sortie, f"Pour l'âge {age}, le programme ne doit pas afficher « {interdit} ». {constat}"
+    assert simplifie(attendu) in simplifie(sortie), f"Pour l'âge {age}, le programme doit afficher « {attendu} ». {constat}"
+    assert simplifie(interdit) not in simplifie(sortie), f"Pour l'âge {age}, le programme ne doit pas afficher « {interdit} ». {constat}"
 
 
 def test_majeur_et_mineur(run):

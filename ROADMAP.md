@@ -398,12 +398,15 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 
 27 leçons s'ajoutent aux 16 existantes. Même méthode qu'en 8B : une notion par leçon, tests et mauvaises réponses essayées, arrêt après chaque sous-étape pour que Patrick teste. **Ne jamais renommer un dossier de leçon existant** : la progression des élèves est enregistrée sous ce nom. Les ajouts aux anciens chapitres se placent donc à la fin du chapitre, et les nouveaux chapitres commencent à 09.
 
-- ⬜ **9A** Compléter les bases (5 leçons dans les chapitres existants)
+- ✅ **9A** Compléter les bases (5 leçons dans les chapitres existants ; validé par Patrick)
   - `03-saisie/03` Les nombres à virgule : `float`, `round`, affichage à deux décimales
   - `05-boucles/03` Sortir d'une boucle : `while True` et `break`
   - `06-listes/02` Modifier une liste : remplacer, retirer, trier, `in`, `sum`, `min`, `max`
   - `07-fonctions/02` Plusieurs paramètres : valeurs par défaut, fonction sans `return`
   - `07-fonctions/03` Variables d'une fonction : ce qui existe dedans et dehors (`UnboundLocalError`)
+  - Liens d'erreurs ajoutés : `UnboundLocalError` → variables d'une fonction, `float(...)` → nombres à virgule, `remove` d'une valeur absente → modifier une liste
+  - Vérifié : tests du dépôt, et 49 réponses d'élèves (bonnes et mauvaises) essayées avec un vrai pytest. Choix à relire : dans « Modifier une liste », seule la liste finale compte (remplacer la 2e note au lieu de la 1re, puis retirer l'autre, est accepté) ; `global` est refusé dans « Les variables d'une fonction »
+  - Corrigé après l'essai de Patrick : `"Accès autorisé."` (point final) était refusé dans « Sortir d'une boucle ». Dans cette leçon et dans « Plusieurs paramètres », accents, majuscules et ponctuation des messages ne comptent plus. Même assouplissement, à la demande de Patrick, dans 10 des 16 premières leçons qui jugent un message (fonction commune `simplifie` du plugin, 20 réponses contrôlées dans `repoLessonsSolutions.test.ts`)
 - ⬜ **9B** Chapitre 09 Le texte (2 leçons) : transformer (`upper`, `lower`, `strip`, `replace`) ; découper (indices, `split`, `join`)
 - ⬜ **9C** Chapitre 10 Les dictionnaires (3 leçons) : créer, lire, modifier (`in`, `get`) ; parcourir (`items`) ; liste de dictionnaires
 - ⬜ **9D** Chapitre 11 Les modules (3 leçons) : `import` et `random` ; `math` et `datetime` ; projet « Le nombre secret, version hasard »
@@ -423,7 +426,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 
 | Erreur | Leçon à venir |
 | --- | --- |
-| `UnboundLocalError` | 9A, variables d'une fonction |
+| ~~`UnboundLocalError`~~ | fait en 9A |
 | `AttributeError` | 9B (texte) ; cas `None` → fonctions |
 | `KeyError`, `TypeError` sur les clés | 9C |
 | `ImportError`, `ModuleNotFoundError`, cas `random` et `math` de `ValueError` / `IndexError` | 9D |
@@ -490,4 +493,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé.
+30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée.

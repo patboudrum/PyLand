@@ -2,6 +2,8 @@
 import io
 import tokenize
 
+from pyland_plugin import simplifie
+
 
 def commentaires(code):
     """Les vrais commentaires du code (un `#` dans un texte entre guillemets n'en est pas un)."""
@@ -24,6 +26,6 @@ def test_ligne_desactivee(code):
 
 
 def test_affichage(output):
-    lignes = output.strip().splitlines()
-    assert "Message secret" not in lignes, "« Message secret » s'affiche encore : la ligne qui l'affiche doit être désactivée."
-    assert lignes == ["Bonjour", "Au revoir"], "Le programme doit afficher « Bonjour » puis « Au revoir », chacun sur sa ligne."
+    lignes = simplifie(output).splitlines()
+    assert "message secret" not in lignes, "« Message secret » s'affiche encore : la ligne qui l'affiche doit être désactivée."
+    assert lignes == ["bonjour", "au revoir"], "Le programme doit afficher « Bonjour » puis « Au revoir », chacun sur sa ligne."

@@ -1,6 +1,8 @@
 # `code` : le texte du programme de l'élève ; `output` : ce qu'il a affiché (fournis par PyLand).
 import ast
 
+from pyland_plugin import simplifie
+
 
 def arbre(code):
     try:
@@ -17,7 +19,7 @@ def ligne(output, numero):
 def test_phrase(output):
     trouve = ligne(output, 0)
     assert trouve is not None, "Ton programme n'affiche encore rien : affiche la phrase « Léa habite à Lyon »."
-    assert trouve.strip() == "Léa habite à Lyon", f"La première ligne affiche « {trouve.strip()} » au lieu de « Léa habite à Lyon »."
+    assert simplifie(trouve) == simplifie("Léa habite à Lyon"), f"La première ligne affiche « {trouve.strip()} » au lieu de « Léa habite à Lyon »."
 
 
 def test_variables_utilisees(code):

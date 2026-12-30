@@ -229,7 +229,7 @@ UnboundLocalError:
   pistes:
     - "Mets la ligne qui donne sa valeur au nom **avant** la ligne qui l'utilise."
     - "Si tu voulais utiliser une variable créée en dehors de la fonction, passe-la plutôt à la fonction, entre ses parenthèses : `def f(x):`."
-  lecon: 07-fonctions/01-fonctions
+  lecon: 07-fonctions/03-variables-locales
   cas:
     - motif: local variable '(?<nom>[^']+)'
       titre: La variable « {nom} » n'a pas encore de valeur
@@ -464,7 +464,7 @@ ValueError:
         - "Vérifie qu'il n'y a ni lettre, ni espace, ni virgule dans la réponse tapée."
     - motif: "could not convert string to float: '(?<texte>[^']*)'"
       titre: Impossible de transformer « {texte} » en nombre à virgule
-      lecon: 03-saisie/02-demander-nombre
+      lecon: 03-saisie/03-nombres-virgule
       explication: |
         `float(...)` a reçu un texte qui n'est pas un nombre. Attention : en Python, la virgule décimale s'écrit avec un **point**.
       pistes:
@@ -479,7 +479,7 @@ ValueError:
         - "Si les valeurs viennent d'un texte découpé avec `.split()`, affiche-le pour voir combien de morceaux il donne."
     - motif: x not in list|is not in list
       titre: Cette valeur n'est pas dans la liste
-      lecon: 06-listes/01-listes
+      lecon: 06-listes/02-modifier-liste
       explication: |
         Tu demandes de retirer ou de chercher dans la liste une valeur qui n'y est pas.
       pistes:

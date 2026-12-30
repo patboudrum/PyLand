@@ -1,6 +1,8 @@
 # `code` : le texte du programme de l'élève ; `output` : ce qu'il a affiché (fournis par PyLand).
 import ast
 
+from pyland_plugin import simplifie
+
 
 def arbre(code):
     try:
@@ -38,5 +40,4 @@ def test_variable_affichee(code):
 
 
 def test_affichage(output):
-    lignes = output.strip().splitlines()
-    assert lignes == ["Paris", "Lyon"], "Le programme doit afficher « Paris » puis « Lyon », chacun sur sa ligne."
+    assert simplifie(output).splitlines() == ["paris", "lyon"], "Le programme doit afficher « Paris » puis « Lyon », chacun sur sa ligne."

@@ -137,7 +137,7 @@ Le projet avance en quatre versions, chacune utilisable et testable. Aucune date
 7. Indices progressifs et enregistrement de la progression
 8. Rédaction des 16 premières leçons (bases, variables, saisie, conditions, boucles, listes, fonctions, un petit projet)
 
-**Leçons à ajouter plus tard** (hors des 16 premières, à planifier après les retours des premiers testeurs) : les dictionnaires, les bases de données SQLite (module `sqlite3`), la lecture et l'écriture de fichiers, les modules et `import` (dont `random`), la gestion des exceptions (`try` / `except`), les classes et les objets. Les leçons sur les interfaces graphiques (Tkinter, PySide6) accompagneront les versions 3 et 4. Liste ouverte : d'autres sujets pourront s'y ajouter.
+**Leçons à ajouter plus tard** (hors des 16 premières, à planifier après les retours des premiers testeurs) : les dictionnaires, les bases de données SQLite (module `sqlite3`), la lecture et l'écriture de fichiers, les modules et `import` (dont `random`), la gestion des exceptions (`try` / `except`), les classes et les objets. Les leçons sur les interfaces graphiques (Tkinter, PySide6) accompagneront les versions 3 et 4. Liste ouverte : d'autres sujets pourront s'y ajouter. Plan validé le 30 décembre 2026 : 27 leçons de plus, qui complètent aussi les bases (détail : étape 9 de `ROADMAP.md`).
 
 ## Méthode de travail en vibe coding
 

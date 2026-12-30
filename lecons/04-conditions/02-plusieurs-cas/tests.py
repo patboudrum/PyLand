@@ -2,7 +2,11 @@
 # à ses input() avec la liste donnée et renvoie ce qu'il a affiché (fournis par PyLand).
 import ast
 
+from pyland_plugin import simplifie
+
 INVALIDE = "Note invalide"
+# « Très bien » avant « Bien » : une ligne qui finit par « très bien » finit aussi par « bien ».
+MENTIONS = ["Très bien", "Bien", "Passable", "Insuffisant", INVALIDE]
 
 
 def mention_attendue(note):
@@ -33,6 +37,11 @@ def test_utilise_elif(code):
     assert elif_present, "Utilise elif pour enchaîner les cas : if ... elif ... elif ... else."
 
 
+def mention_finale(ligne):
+    """La mention sur laquelle se termine la ligne, ou None."""
+    return next((m for m in MENTIONS if simplifie(ligne).endswith(simplifie(m))), None)
+
+
 def verifie(run, note):
     attendu = mention_attendue(note)
     sortie = run([str(note)])
@@ -41,9 +50,9 @@ def verifie(run, note):
     derniere = lignes[-1] if lignes else ""
     constat = f"Il affiche : « {sortie.strip()[:120]} »." if lignes else "Il n'affiche rien pour l'instant."
     # La question posée par input() se retrouve devant la mention : on regarde la fin de la ligne.
-    assert derniere.endswith(attendu), f"Pour la note {note}, le programme doit afficher « {attendu} ». {constat}"
+    assert mention_finale(derniere) == attendu, f"Pour la note {note}, le programme doit afficher « {attendu} ». {constat}"
     # Une seule mention : aucune autre ne doit apparaître.
-    autres = [m for m in ("Très bien", "Bien", "Passable", "Insuffisant", INVALIDE) if m != attendu and m in sortie]
+    autres = [ligne for ligne in lignes[:-1] if mention_finale(ligne)]
     assert not autres, f"Pour la note {note}, le programme doit afficher une seule mention (« {attendu} »). {constat}"
 
 
