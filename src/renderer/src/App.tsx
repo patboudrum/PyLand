@@ -5,6 +5,7 @@ import ModeSwitch from './components/ModeSwitch'
 import Console from './components/Console'
 import FileDialog from './components/FileDialog'
 import UnsavedDialog from './components/UnsavedDialog'
+import ResetDialog from './components/ResetDialog'
 import { displayName } from '../../shared/document'
 import { NO_LESSON_PROGRESS } from '../../shared/progress'
 import { showsLessonPanel, type AppMode } from '../../shared/mode'
@@ -99,7 +100,7 @@ function App(): React.JSX.Element {
           },
     [draftLessonId, draftStartCode, documentId]
   )
-  useLessonDraft(draftTarget, code)
+  const discardDraft = useLessonDraft(draftTarget, code)
 
   // Recommencer : remet le code de départ dans le document de la leçon (annulable avec Ctrl+Z).
   const { setCode } = doc
@@ -108,6 +109,31 @@ function App(): React.JSX.Element {
     editorRef.current?.markUndoPoint()
     setCode(draftStartCode)
   }, [draftLessonId, draftStartCode, setCode])
+
+  // Réinitialiser la progression (après confirmation) : tout ce que l'interface garde en mémoire sur
+  // les leçons est aussi oublié. Un fichier enregistré par l'élève reste ouvert dans l'éditeur.
+  const [reset, setReset] = useState<{ busy: boolean; error: string | null } | null>(null)
+  const { discardDocument, name: documentName } = doc
+  const { close: closeLesson } = lessons
+  const { reset: resetHelp } = help
+  const { cancel: cancelVerification } = verification
+  const { reload: reloadProgress } = progress
+  const resetProgress = async (): Promise<void> => {
+    setReset({ busy: true, error: null })
+    // Rien ne doit réécrire la progression après son effacement.
+    cancelVerification()
+    discardDraft()
+    const done = await window.api.resetProgress().catch(() => false)
+    if (!done) {
+      setReset({ busy: false, error: 'La progression n’a pas pu être effacée. Réessaie.' })
+      return
+    }
+    if (lessonDocumentActive && documentName === null) await discardDocument()
+    closeLesson()
+    resetHelp()
+    await reloadProgress()
+    setReset(null)
+  }
 
   // Reprise au lancement : la dernière leçon est rouverte (avec son brouillon et ses indices).
   const lessonIds = useMemo(
@@ -231,6 +257,7 @@ function App(): React.JSX.Element {
           validated={progress.validated}
           canRestart={canRestart(code, currentLesson?.startCode ?? '', lessonDocumentActive)}
           onRestart={restartLesson}
+          onReset={() => setReset({ busy: false, error: null })}
         />
         <div className="app-main">
           <div className="app-editor">
@@ -254,6 +281,16 @@ function App(): React.JSX.Element {
       </div>
       {doc.unsavedName !== null && (
         <UnsavedDialog name={doc.unsavedName} onAnswer={doc.answerUnsaved} />
+      )}
+      {reset !== null && (
+        <ResetDialog
+          busy={reset.busy}
+          error={reset.error}
+          onCancel={() => {
+            if (!reset.busy) setReset(null)
+          }}
+          onConfirm={() => void resetProgress()}
+        />
       )}
       <FileDialog />
       {needsInstall && <PythonInstallGuide detection={state.detection} onRecheck={recheck} />}

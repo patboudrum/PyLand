@@ -28,6 +28,11 @@ export interface DocumentApi {
    * ou `null` si l'élève annule.
    */
   startFromText: (content: string) => Promise<number | null>
+  /**
+   * Vide l'éditeur **sans** demander « Enregistrer ? » : réservé à la réinitialisation de la
+   * progression, où l'élève a déjà confirmé que le code des leçons est effacé.
+   */
+  discardDocument: () => Promise<void>
   saveFile: () => Promise<void>
   saveFileAs: () => Promise<void>
   /** Nom à afficher dans « Enregistrer les modifications ? » tant que la question est posée, sinon null. */
@@ -180,6 +185,15 @@ export function useDocument(): DocumentApi {
     [guarded, ensureSaved, startDocument]
   )
 
+  const discardDocument = useCallback(
+    () =>
+      guarded(async () => {
+        await window.api.newFile()
+        startDocument('', null)
+      }),
+    [guarded, startDocument]
+  )
+
   const saveFile = useCallback(
     () => guarded(async () => void (await write(window.api.saveFile))),
     [guarded, write]
@@ -243,6 +257,7 @@ export function useDocument(): DocumentApi {
     newFile,
     openFile,
     startFromText,
+    discardDocument,
     saveFile,
     saveFileAs,
     unsavedName,

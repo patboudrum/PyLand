@@ -92,6 +92,12 @@ export interface ProgressService {
   saveDraft(lessonId: string, code: string): boolean
   /** Supprime le brouillon d'une leçon (l'élève a recommencé, ou le code est revenu au départ). */
   clearDraft(lessonId: string): void
+  /**
+   * Efface la progression de toutes les leçons (réussites, indices, solutions vues, brouillons,
+   * dernière leçon). Le mode choisi est gardé. Définitif. Renvoie false si le fichier n'a pas pu être
+   * écrit : rien n'est alors effacé.
+   */
+  resetAll(): boolean
   /** La progression est écrite dans le fichier (faux : mémoire seule). */
   readonly persistent: boolean
   /** Ferme la base. Les appels suivants ne sont plus enregistrés (la copie en mémoire reste à jour). */
@@ -369,6 +375,29 @@ export function createProgressService(options: ProgressServiceOptions): Progress
     clearDraft(lessonId) {
       if (!valid(lessonId) || !drafts.delete(lessonId)) return
       write('DELETE FROM lesson_drafts WHERE lesson_id = ?', lessonId)
+    },
+
+    resetAll() {
+      if (db !== null) {
+        try {
+          db.exec('BEGIN')
+          db.exec('DELETE FROM lesson_progress')
+          db.exec('DELETE FROM lesson_drafts')
+          db.prepare('DELETE FROM app_state WHERE key = ?').run(LAST_LESSON_KEY)
+          db.exec('COMMIT')
+        } catch {
+          try {
+            db.exec('ROLLBACK')
+          } catch {
+            // aucune transaction en cours
+          }
+          return false
+        }
+      }
+      lessons.clear()
+      drafts.clear()
+      lastLessonId = null
+      return true
     },
 
     close() {

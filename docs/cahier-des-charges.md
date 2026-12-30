@@ -171,6 +171,7 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 - Python : celui déjà installé sur l’ordinateur de l’élève ; s’il manque, l’IDE guide son installation
 - Projet gratuit et libre (open source), code sous licence LGPL 3.0
 - Progression enregistrée uniquement sur l’ordinateur, sans compte en ligne
+- Un bouton au bas de la liste des leçons réinitialise la progression de **toutes** les leçons (réussites, indices, solutions vues, code des leçons), après confirmation ; les fichiers enregistrés par l’élève ne sont pas touchés
 - Contenu des leçons (dossier `lecons/`) sous licence Creative Commons BY-SA 4.0 (réutilisation libre avec mention de la source ; les versions modifiées restent sous la même licence) ; texte dans `lecons/LICENSE`
 - Nom définitif du projet: PyLand
 - pytest : installé par PyLand dans un environnement virtuel qui lui est propre (le Python de l’élève reste celui de l’ordinateur), **sans internet** : les fichiers d’installation de pytest sont livrés avec PyLand

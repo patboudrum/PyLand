@@ -9,7 +9,8 @@ const base: HelpApi = {
   loading: false,
   error: null,
   askHint: async () => undefined,
-  askSolution: async () => undefined
+  askSolution: async () => undefined,
+  reset: () => undefined
 }
 
 const render = (help: Partial<HelpApi>, confirming = false, hintCount = 3): string =>

@@ -100,6 +100,8 @@ const api = {
     ipcRenderer.invoke('progress:save-draft', id, code),
   /** Supprime le brouillon d'une leçon. */
   clearDraft: (id: string): Promise<void> => ipcRenderer.invoke('progress:clear-draft', id),
+  /** Efface la progression de toutes les leçons. false : rien n'a été effacé. */
+  resetProgress: (): Promise<boolean> => ipcRenderer.invoke('progress:reset'),
   /** Un indice de la leçon (1 à 3), lu seulement à la demande de l'élève. */
   getHint: (id: string, number: number): Promise<HintResult> =>
     ipcRenderer.invoke('lessons:hint', id, number),

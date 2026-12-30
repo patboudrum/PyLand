@@ -476,3 +476,39 @@ describe('progression : pannes', () => {
     expect(snapshot.lastLessonId).toBeNull()
   })
 })
+
+describe('progression : réinitialisation', () => {
+  it('efface leçons, brouillons et dernière leçon, même après réouverture ; le mode reste', () => {
+    const service = open()
+    service.markValidated(A)
+    service.recordHint(B, 2)
+    service.recordSolutionViewed(B)
+    service.recordOpened(B)
+    service.saveDraft(A, 'x = 1\n')
+    service.setMode('creer')
+
+    expect(service.resetAll()).toBe(true)
+
+    const empty = { lessons: {}, lastLessonId: null, mode: 'creer', warning: null }
+    expect(service.snapshot()).toEqual(empty)
+    expect(service.getDraft(A)).toBeNull()
+    const again = reopen(service)
+    expect(again.snapshot()).toEqual(empty)
+    expect(again.getDraft(A)).toBeNull()
+  })
+
+  it('si le fichier est verrouillé, rien n’est effacé', () => {
+    const service = open({ busyTimeoutMs: 30 })
+    service.markValidated(A)
+    service.saveDraft(A, 'x = 1\n')
+    const other = new DatabaseSync(dbPath())
+    other.exec('BEGIN EXCLUSIVE')
+    expect(service.resetAll()).toBe(false)
+    other.exec('ROLLBACK')
+    other.close()
+
+    expect(service.snapshot().lessons[A].validated).toBe(true)
+    expect(service.getDraft(A)).toBe('x = 1\n')
+    expect(reopen(service).snapshot().lessons[A].validated).toBe(true)
+  })
+})

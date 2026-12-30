@@ -29,6 +29,8 @@ export interface LessonsApi {
    * brouillon de l'élève s'il en a un (étape 7C), sinon le code de départ. Renvoie false si la leçon n'a pas été ouverte (erreur, ou l'élève a annulé).
    */
   open: (id: string) => Promise<boolean>
+  /** Referme la leçon en cours et revient à la liste (l'éditeur n'est pas touché ici). */
+  close: () => void
 }
 
 /**
@@ -95,6 +97,13 @@ export function useLessons(startDocument: (code: string) => Promise<number | nul
     [startDocument]
   )
 
+  const close = useCallback((): void => {
+    setCurrent(null)
+    setLessonDocumentId(null)
+    setError(null)
+    setListOpen(true)
+  }, [])
+
   return {
     catalog,
     current,
@@ -104,6 +113,7 @@ export function useLessons(startDocument: (code: string) => Promise<number | nul
     listOpen,
     setListOpen,
     refresh,
-    open
+    open,
+    close
   }
 }

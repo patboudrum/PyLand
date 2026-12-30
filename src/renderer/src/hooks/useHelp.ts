@@ -13,6 +13,8 @@ export interface HelpApi {
   askHint: () => Promise<void>
   /** Affiche la solution (la confirmation est demandée par l'interface avant). */
   askSolution: () => Promise<void>
+  /** Oublie tout ce qui a été ouvert (réinitialisation de la progression). */
+  reset: () => void
 }
 
 /** Ce que la progression enregistrée sait de l'aide d'une leçon (`null` : pas encore lue). */
@@ -139,12 +141,19 @@ export function useHelp(
     }
   }, [lessonId, byLesson, hintCount])
 
+  const reset = useCallback((): void => {
+    restored.current.clear()
+    setByLesson({})
+    setFailure(null)
+  }, [])
+
   return {
     hints: current.hints,
     solution: current.solution,
     loading,
     error: failure !== null && failure.lessonId === lessonId ? failure.message : null,
     askHint,
-    askSolution
+    askSolution,
+    reset
   }
 }

@@ -28,7 +28,8 @@ const lessons: LessonsApi = {
   refresh: async () => undefined,
   listOpen: true,
   setListOpen: () => undefined,
-  open: async () => true
+  open: async () => true,
+  close: () => undefined
 }
 
 const verification: VerificationApi = {
@@ -46,7 +47,8 @@ const help: HelpApi = {
   loading: false,
   error: null,
   askHint: async () => undefined,
-  askSolution: async () => undefined
+  askSolution: async () => undefined,
+  reset: () => undefined
 }
 
 const render = (validated: string[]): string =>
@@ -61,6 +63,7 @@ const render = (validated: string[]): string =>
       validated={new Set(validated)}
       canRestart={false}
       onRestart={() => undefined}
+      onReset={() => undefined}
     />
   )
 

@@ -21,7 +21,8 @@ function LessonPanel({
   onVerify,
   validated,
   canRestart,
-  onRestart
+  onRestart,
+  onReset
 }: {
   lessons: LessonsApi
   /** Leçons réussies pendant cette session. */
@@ -36,6 +37,8 @@ function LessonPanel({
   canRestart: boolean
   /** Remet le code de départ de la leçon dans l'éditeur (la confirmation est demandée ici). */
   onRestart: () => void
+  /** Demande à effacer la progression de toutes les leçons (la confirmation est demandée après). */
+  onReset: () => void
   /** Faux en mode Créer : le panneau est masqué mais reste monté (la vue en cours est conservée). */
   visible: boolean
 }): React.JSX.Element {
@@ -130,6 +133,11 @@ function LessonPanel({
                   ))}
                 </ul>
               </details>
+            )}
+            {catalog !== null && catalog.chapters.length > 0 && (
+              <button type="button" className="lesson-reset" onClick={onReset}>
+                Réinitialiser la progression…
+              </button>
             )}
           </div>
         </>

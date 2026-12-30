@@ -25,8 +25,11 @@ export interface DraftTarget {
  *   départ) n'est jamais réécrit.
  * - Un échec d'enregistrement est silencieux : le brouillon est un filet de sécurité, il ne doit
  *   jamais gêner l'élève.
+ *
+ * Renvoie une fonction qui abandonne ce qui attend d'être envoyé (réinitialisation de la
+ * progression : un brouillon en attente ne doit pas réapparaître après l'effacement).
  */
-export function useLessonDraft(target: DraftTarget | null, code: string): void {
+export function useLessonDraft(target: DraftTarget | null, code: string): () => void {
   const latestCode = useRef(code)
   /** Code déjà enregistré (ou de départ / restauré) pour la cible actuelle. */
   const known = useRef<string | null>(null)
@@ -79,9 +82,17 @@ export function useLessonDraft(target: DraftTarget | null, code: string): void {
     timer.current = setTimeout(flush, DEBOUNCE_MS)
   }, [code, lessonId, startCode, flush])
 
+  const discard = useCallback((): void => {
+    if (timer.current !== null) clearTimeout(timer.current)
+    timer.current = null
+    pending.current = null
+  }, [])
+
   // Fermeture ou rechargement de la fenêtre.
   useEffect(() => {
     window.addEventListener('beforeunload', flush)
     return () => window.removeEventListener('beforeunload', flush)
   }, [flush])
+
+  return discard
 }

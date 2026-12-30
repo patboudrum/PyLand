@@ -543,6 +543,23 @@ body {
   word-break: break-word;
 }
 
+.lesson-reset {
+  display: block;
+  margin-top: 24px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: #999;
+  background: transparent;
+  border: 1px solid #444;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.lesson-reset:hover {
+  color: #ddd;
+  background: #2d2d2d;
+}
+
 .lesson-chapter-name {
   margin: 0;
   font-size: 12px;
@@ -1030,6 +1047,15 @@ body {
 .modal-button:disabled {
   color: #888;
   cursor: default;
+}
+
+.modal-button-danger {
+  color: #fff;
+  background: #a1352f;
+}
+
+.modal-button-danger:hover:not(:disabled) {
+  background: #bd423b;
 }
 
 .modal-button-primary {

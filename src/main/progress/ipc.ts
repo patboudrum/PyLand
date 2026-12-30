@@ -12,7 +12,8 @@ import { createProgressService, type ProgressService } from './progressService'
  * Le renderer peut **lire** (`progress:get`), dire quelle leçon il vient d'ouvrir
  * (`progress:lesson-opened`), mémoriser le mode (`progress:set-mode`) et gérer le brouillon du code
  * d'une leçon (`progress:get-draft` / `save-draft` / `clear-draft`). Les réussites, indices et solutions vues sont notés ici, par le
- * processus principal, au moment où ils ont lieu : l'interface ne peut pas les fabriquer.
+ * processus principal, au moment où ils ont lieu : l'interface ne peut pas les fabriquer. Elle peut
+ * seulement tout effacer (`progress:reset`), après confirmation de l'élève.
  */
 export function registerProgressIpc(): ProgressService {
   const service = createProgressService({ dbPath: join(app.getPath('userData'), 'progression.db') })
@@ -42,6 +43,8 @@ export function registerProgressIpc(): ProgressService {
   ipcMain.handle('progress:clear-draft', (_event, id: unknown): void => {
     if (isId(id)) service.clearDraft(id)
   })
+
+  ipcMain.handle('progress:reset', (): boolean => service.resetAll())
 
   app.on('before-quit', () => service.close())
   return service
