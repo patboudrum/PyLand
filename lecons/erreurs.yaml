@@ -31,8 +31,8 @@
 # modification de ce fichier : npm test.
 #
 # Le champ « lecon » désigne une leçon existante du dossier lecons/ (le lecteur signale un lien cassé).
-# Il manque encore des leçons pour KeyError, AttributeError, RecursionError, ImportError, OSError... :
-# leur champ « lecon » sera ajouté avec les leçons sur les dictionnaires, les modules, les fichiers.
+# Il manque encore des leçons pour OSError et les autres erreurs de fichiers : leur champ « lecon » sera
+# ajouté avec les leçons sur les fichiers. Aucune leçon n'est prévue pour RecursionError.
 
 # ---------------------------------------------------------------------------
 # Erreurs d'écriture : Python n'a même pas pu commencer le programme
@@ -217,6 +217,14 @@ NameError:
     - "Pour écrire du texte, il faut des guillemets : `print(\"Bonjour\")` et non `print(Bonjour)`."
   lecon: 02-variables/01-variables
   cas:
+    - motif: Did you forget to import '(?<module>[^']+)'
+      titre: Il manque la ligne « import {module} »
+      lecon: 11-modules/01-import-random
+      explication: |
+        Tu utilises `{module}`, qui est un **module** de Python. Avant de s'en servir, un programme doit l'importer, et cette ligne manque.
+      pistes:
+        - "Écris `import {module}` tout en haut de ton programme."
+        - "Si `{module}` devait être une variable à toi, crée-la avant cette ligne : `{module} = ...`."
     - motif: name '(?<nom>[^']+)' is not defined
       titre: Python ne connaît pas le nom « {nom} »
       explication: |
@@ -431,6 +439,7 @@ IndexError:
         - "Pour ajouter un élément à la fin, utilise `ma_liste.append(valeur)`."
     - motif: empty sequence
       titre: Impossible de choisir dans une liste vide
+      lecon: 11-modules/01-import-random
       explication: |
         Tu demandes à `random.choice(...)` de choisir un élément, mais la liste est vide : il n'y a rien à choisir.
       pistes:
@@ -500,16 +509,26 @@ ValueError:
         - "Vérifie avant avec `if valeur in ma_liste:`."
     - motif: math domain error|expected a nonnegative input
       titre: Ce calcul n'est pas possible avec ce nombre
+      lecon: 11-modules/02-math-datetime
       explication: |
         La fonction de maths ne sait pas calculer avec ce nombre : par exemple, la racine carrée d'un nombre négatif n'existe pas.
       pistes:
         - "Affiche le nombre avant le calcul pour vérifier sa valeur."
     - motif: empty range
       titre: L'intervalle de nombres est vide
+      lecon: 11-modules/01-import-random
       explication: |
         Tu as donné à `random` un plus grand nombre **avant** un plus petit : l'intervalle est vide, il n'y a aucun nombre à tirer.
       pistes:
         - "Mets le plus petit nombre en premier : `random.randint(1, 6)`."
+    - motif: day is out of range for month|day -?[0-9]+ must be in range|month must be in 1[.][.]12
+      titre: Cette date n'existe pas
+      lecon: 11-modules/02-math-datetime
+      explication: |
+        Tu demandes une date qui n'est pas dans le calendrier : par exemple un 30 février, un 31 avril ou un mois numéro 13.
+      pistes:
+        - "L'ordre est **année, mois, jour** : `date(2027, 7, 14)` est le 14 juillet 2027."
+        - "Le mois va de 1 à 12, et le jour ne dépasse pas la longueur du mois (28, 29, 30 ou 31)."
 
 UnicodeDecodeError:
   titre: Un fichier n'est pas lisible comme du texte
@@ -529,6 +548,7 @@ AttributeError:
   cas:
     - motif: has the same name as the standard library module named '(?<module>[^']+)'
       titre: Ton fichier porte le nom d'un module de Python
+      lecon: 11-modules/01-import-random
       explication: |
         Ton fichier s'appelle comme le module `{module}` de Python. Quand tu écris `import {module}`, Python prend donc **ton fichier** au lieu du vrai module, et il n'y trouve pas ce qu'il cherche.
       pistes:
@@ -536,6 +556,7 @@ AttributeError:
         - "Supprime ensuite, s'il existe, le dossier `__pycache__` à côté de ton fichier."
     - motif: "module '(?<module>[^']+)' has no attribute '(?<nom>[^']+)'"
       titre: Le module « {module} » ne contient pas « {nom} »
+      lecon: 11-modules/01-import-random
       explication: |
         Tu demandes `{nom}` au module `{module}`, mais il n'a rien de ce nom.
       pistes:
@@ -569,9 +590,11 @@ ImportError:
   pistes:
     - "Vérifie l'orthographe, majuscules comprises : `import random` et non `import Random`."
     - "Vérifie que le nom existe vraiment dans le module."
+  lecon: 11-modules/01-import-random
   cas:
     - motif: has the same name as the standard library module named '(?<module>[^']+)'
       titre: Ton fichier porte le nom d'un module de Python
+      lecon: 11-modules/01-import-random
       explication: |
         Ton fichier s'appelle comme le module `{module}` de Python. Quand tu l'importes, Python prend donc **ton fichier** au lieu du vrai module, et il n'y trouve pas ce que tu demandes.
       pistes:
@@ -579,6 +602,7 @@ ImportError:
         - "Supprime ensuite, s'il existe, le dossier `__pycache__` à côté de ton fichier."
     - motif: cannot import name '(?<nom>[^']+)' from '(?<module>[^']+)'
       titre: « {nom} » n'existe pas dans le module « {module} »
+      lecon: 11-modules/01-import-random
       explication: |
         Le module `{module}` existe, mais il ne contient rien qui s'appelle `{nom}`.
       pistes:
@@ -593,9 +617,11 @@ ModuleNotFoundError:
   pistes:
     - "Vérifie l'orthographe, majuscules comprises : `import random` et non `import Random`."
     - "Si c'est un fichier à toi, il doit être enregistré dans le **même dossier** que ton programme."
+  lecon: 11-modules/01-import-random
   cas:
     - motif: No module named '(?<module>[^']+)'
       titre: Python ne trouve pas le module « {module} »
+      lecon: 11-modules/01-import-random
       explication: |
         Python ne connaît aucun module appelé `{module}`. Soit son nom est mal écrit, soit c'est un module qui n'est pas fourni avec Python et qui n'est pas installé.
       pistes:

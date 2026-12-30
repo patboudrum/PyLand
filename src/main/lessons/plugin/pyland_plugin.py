@@ -3,12 +3,15 @@
 Fixtures fournies aux fonctions de test :
 
 - ``code``   : le texte du code de l'élève (pour vérifier qu'il utilise ``for``, ``if``...).
-- ``run(entrees=None, delai=None, ajout=None)`` : exécute le code de l'élève dans un processus à
+- ``run(entrees=None, delai=None, ajout=None, avant=None)`` : exécute le code de l'élève dans un processus à
   part et renvoie ce qu'il a affiché. ``entrees`` est la liste des réponses données à ``input()``.
   ``delai`` : secondes avant d'abandonner (5 par défaut). ``ajout`` : lignes de Python ajoutées
   à la fin du programme de l'élève et exécutées dans le même processus (par exemple
   ``ajout="print(carre(5))"`` pour essayer une fonction que l'élève a écrite) ; l'élève ne voit
-  jamais cet ajout. Le texte renvoyé a aussi les attributs ``.erreurs`` (ce que Python a
+  jamais cet ajout. ``avant`` : lignes de Python exécutées **avant** le programme de l'élève, dans
+  le même processus mais avec leurs propres variables (par exemple pour remplacer
+  ``random.randint`` et fixer le hasard). Un ``import`` écrit dans ``avant`` ne profite donc pas au
+  programme de l'élève : s'il a oublié le sien, il a bien l'erreur. Le texte renvoyé a aussi les attributs ``.erreurs`` (ce que Python a
   affiché en cas de plantage), ``.code_retour`` et ``.ok``.
 - ``output`` : raccourci pour ``run()`` (le programme est lancé sans réponse à ``input()``).
 
@@ -17,8 +20,8 @@ Fonction à importer dans ``tests.py`` (``from pyland_plugin import simplifie``)
 - ``simplifie(texte)`` : le texte sans majuscules, accents ni ponctuation, espaces réduits à un seul,
   lignes conservées. Sert à comparer un message sans refuser l'élève pour un point ou un accent.
 
-Une même exécution (mêmes ``entrees``, ``delai`` et ``ajout``) n'est faite qu'une fois, même si plusieurs
-tests la demandent. Un programme qui ne s'arrête pas fait échouer les tests qui en ont besoin,
+Une même exécution (mêmes ``entrees``, ``delai``, ``ajout`` et ``avant``) n'est faite qu'une fois,
+même si plusieurs tests la demandent. Un programme qui ne s'arrête pas fait échouer les tests qui en ont besoin,
 avec un message clair, sans jamais bloquer pytest.
 
 Chaque résultat de test est écrit dans le fichier ``PYLAND_RESULTS_FILE`` (une ligne JSON par
@@ -118,23 +121,26 @@ def _text(chunks):
     return b"".join(chunks).decode("utf-8", errors="replace").replace("\r\n", "\n")
 
 
-def _program_file(ajout):
-    """Le fichier à lancer : celui de l'élève, ou une copie avec l'ajout du test à la fin."""
+def _program_file(ajout, avant):
+    """Le fichier à lancer : celui de l'élève, ou une copie complétée par le test."""
     student = _student_file()
-    if not ajout:
+    if not ajout and not avant:
         return student
-    with open(student, encoding="utf-8") as f:
+    with open(student, encoding="utf-8-sig") as f:
         text = f.read()
+    if avant:
+        # `exec` avec son propre dictionnaire : les noms créés par `avant` restent invisibles.
+        text = f"exec({avant!r}, {{'__name__': '_pyland_avant'}})\n" + text
     # Un retour à la ligne puis l'ajout à gauche : il termine un bloc resté ouvert (`def`, `if`...).
     combined = os.path.join(os.path.dirname(student), f"_pyland_essai_{len(_executions)}.py")
     with open(combined, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text + "\n" + ajout + "\n")
+        f.write(text + "\n" + (ajout or "") + "\n")
     return combined
 
 
-def _execute(entrees, delai, ajout=None):
+def _execute(entrees, delai, ajout=None, avant=None):
     seconds = _default_timeout() if delai is None else delai
-    student = _program_file(ajout)
+    student = _program_file(ajout, avant)
     env = dict(os.environ)
     env.update(PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1")
     options = {}
@@ -194,10 +200,10 @@ def code():
 
 @pytest.fixture
 def run():
-    def _run(entrees=None, delai=None, ajout=None):
-        key = (tuple(entrees) if entrees is not None else None, delai, ajout)
+    def _run(entrees=None, delai=None, ajout=None, avant=None):
+        key = (tuple(entrees) if entrees is not None else None, delai, ajout, avant)
         if key not in _executions:
-            _executions[key] = _execute(entrees, delai, ajout)
+            _executions[key] = _execute(entrees, delai, ajout, avant)
         outcome = _executions[key]
         if isinstance(outcome, _TooLong):
             seconds = int(outcome.seconds) if outcome.seconds == int(outcome.seconds) else outcome.seconds

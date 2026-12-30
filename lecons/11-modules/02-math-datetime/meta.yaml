@@ -1,0 +1,15 @@
+titre: Calculer avec math et datetime
+duree_minutes: 15
+criteres:
+  - texte: Le programme utilise math.ceil et date
+    test: test_utilise_les_modules
+  - texte: Il affiche le bon nombre de pots de peinture
+    test: test_pots
+  - texte: Il affiche le nombre de jours entre les deux dates
+    test: test_jours
+debloque: []
+# Une parenthèse oubliée, une ligne mal décalée. Pas de NameError ici : un import oublié doit
+# renvoyer vers la leçon choisie par erreurs.yaml.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon

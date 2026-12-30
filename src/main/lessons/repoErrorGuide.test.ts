@@ -591,6 +591,19 @@ const EXAMPLES: Example[] = [
     title: "L'intervalle de nombres est vide"
   },
   {
+    nom: 'jour impossible',
+    code: 'from datetime import date\ndate(2027, 2, 30)\n',
+    type: 'ValueError',
+    title: "Cette date n'existe pas",
+    contient: ['année, mois, jour']
+  },
+  {
+    nom: 'mois impossible',
+    code: 'from datetime import date\ndate(2027, 13, 1)\n',
+    type: 'ValueError',
+    title: "Cette date n'existe pas"
+  },
+  {
     nom: 'autre ValueError (texte général du type)',
     code: 'chr(-1)\n',
     type: 'ValueError',
@@ -628,6 +641,13 @@ const EXAMPLES: Example[] = [
     title: 'La valeur est « rien » (None)'
   },
   // --- Import
+  {
+    nom: 'import oublié',
+    code: 'print(random.randint(1, 6))\n',
+    type: 'NameError',
+    title: 'Il manque la ligne « import random »',
+    contient: ['`import random`']
+  },
   {
     nom: 'module absent',
     code: 'import nopemodule\n',
@@ -802,6 +822,26 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
         'ValueError (items oublié)',
         'for c, v in {"pain": 2}:\n    pass\n',
         '10-dictionnaires/02-parcourir'
+      ],
+      ['NameError (import oublié)', 'print(math.pi)\n', '11-modules/01-import-random'],
+      ['ModuleNotFoundError', 'import Random\n', '11-modules/01-import-random'],
+      ['ImportError', 'from random import randit\n', '11-modules/01-import-random'],
+      [
+        'AttributeError (module)',
+        'import random\nrandom.randit(1, 6)\n',
+        '11-modules/01-import-random'
+      ],
+      ['IndexError (choice)', 'import random\nrandom.choice([])\n', '11-modules/01-import-random'],
+      [
+        'ValueError (bornes)',
+        'import random\nrandom.randint(6, 1)\n',
+        '11-modules/01-import-random'
+      ],
+      ['ValueError (racine)', 'import math\nmath.sqrt(-1)\n', '11-modules/02-math-datetime'],
+      [
+        'ValueError (date)',
+        'from datetime import date\ndate(2027, 2, 30)\n',
+        '11-modules/02-math-datetime'
       ],
       ['TypeError (texte + nombre)', 'print("a" + 1)\n', '02-variables/03-texte'],
       ['TypeError (texte comparé)', 'print("5" > 3)\n', '03-saisie/02-demander-nombre'],

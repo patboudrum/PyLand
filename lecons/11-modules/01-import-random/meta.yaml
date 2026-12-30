@@ -1,0 +1,15 @@
+titre: Importer un module, tirer au hasard
+duree_minutes: 12
+criteres:
+  - texte: Le programme importe le module random
+    test: test_importe
+  - texte: Il lance un dé de 1 à 6 et affiche le résultat
+    test: test_de
+  - texte: Il tire au sort un prénom de la liste et l'affiche
+    test: test_prenom
+debloque: []
+# Une parenthèse ou un guillemet oubliés, une ligne mal décalée. Pas de NameError ici : un import
+# oublié doit renvoyer vers la leçon choisie par erreurs.yaml.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon

@@ -292,6 +292,67 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
     )
   })
 
+  describe('run(avant=...) : préparer le terrain avant le programme de l’élève', () => {
+    const AVANT = [
+      'AVANT = "import random\\nsecret_du_test = 1\\nrandom.randint = lambda a, b: 42"',
+      ''
+    ].join('\n')
+
+    it.each([
+      ['import random', 'import random\nprint(random.randint(1, 100))\n'],
+      ['from random import randint', 'from random import randint\nprint(randint(1, 100))\n'],
+      ['BOM en tête de fichier', '\ufeffimport random\nprint(random.randint(1, 100))\n']
+    ])(
+      'fixe le hasard : %s',
+      async (_nom, student) => {
+        const tests = `${AVANT}def test_a(run):\n    assert run(avant=AVANT).strip() == "42"\n`
+        expect(names(await verify(student, tests), 'passed')).toEqual(['test_a'])
+      },
+      T
+    )
+
+    it(
+      'ne donne à l’élève ni son import ni ses variables, et ne change pas son code',
+      async () => {
+        const student = 'print("secret_du_test" in globals())\nprint(random.randint(1, 100))\n'
+        const tests = [
+          `${AVANT}def test_import_oublie(run):`,
+          '    sortie = run(avant=AVANT)',
+          '    assert not sortie.ok',
+          '    assert "forget to import" in sortie.erreurs',
+          '    assert sortie.strip() == "False"',
+          'def test_code(code, run):',
+          '    run(avant=AVANT)',
+          '    assert "42" not in code',
+          ''
+        ].join('\n')
+        const result = await verify(student, tests)
+        expect(names(result, 'passed')).toEqual(['test_import_oublie', 'test_code'])
+      },
+      T
+    )
+
+    it(
+      'se combine avec les réponses et l’ajout, et relance quand il change',
+      async () => {
+        const student = 'import random\nn = input()\nx = random.randint(1, 6)'
+        const tests = [
+          `${AVANT}def test_combine(run):`,
+          '    assert run(["Léa"], ajout="print(n, x)", avant=AVANT).strip() == "Léa 42"',
+          'def test_autre(run):',
+          '    autre = AVANT.replace("42", "7")',
+          '    assert run(["Léa"], ajout="print(n, x)", avant=autre).strip() == "Léa 7"',
+          'def test_sans(run):',
+          '    assert run(["Léa"], ajout="print(n, x <= 6)").strip() == "Léa True"',
+          ''
+        ].join('\n')
+        const result = await verify(student, tests)
+        expect(names(result, 'passed')).toHaveLength(3)
+      },
+      T
+    )
+  })
+
   describe('robustesse face au code de l’élève', () => {
     it(
       'une boucle infinie échoue proprement, ne s’exécute qu’une fois et ne laisse aucun processus',

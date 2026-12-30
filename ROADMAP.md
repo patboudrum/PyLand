@@ -412,7 +412,10 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - Choix à relire : `strip`, `lower`, `replace`, `split` et `join` sont exigés (c'est l'objet des leçons) ; ici, majuscules et espaces comptent
 - ✅ **9C** Chapitre 10 Les dictionnaires (3 leçons ; validé par Patrick) : créer, lire, modifier (`in`, `get`) ; parcourir (`items`) ; liste de dictionnaires
   - Liens d'erreurs : `KeyError` et clé impossible (`unhashable`) → créer ; « nombre de valeurs » (souvent `.items()` oublié, piste ajoutée) → parcourir
-- ⬜ **9D** Chapitre 11 Les modules (3 leçons) : `import` et `random` ; `math` et `datetime` ; projet « Le nombre secret, version hasard »
+- ✅ **9D** Chapitre 11 Les modules (3 leçons ; validé par Patrick) : `import` et `random` ; `math` et `datetime` ; projet « Le nombre secret, version hasard »
+  - Liens d'erreurs : import raté, nom absent d'un module, `random` mal utilisé → `random` ; calcul impossible → `math` et `datetime`. Deux explications ajoutées : `import` oublié, date qui n'existe pas
+  - Vérifié : 31 réponses d'élèves (bonnes et mauvaises) dans `repoModulesLessons.test.ts`. Choix à relire : `randint`, `choice`, `math.ceil` et `.days` sont exigés ; dans le projet, `randrange(1, 101)` est accepté aussi ; `date.today()` est montré mais pas exigé (le résultat changerait chaque jour)
+  - Limite connue : `randint(...)` ou `date(...)` sans import reçoit l'explication générale de `NameError`, car Python ne signale l'import oublié que pour le nom d'un module
 - ⬜ **9E** Chapitre 12 Prévoir les erreurs (2 leçons) : `try` / `except` ; redemander jusqu'à une bonne réponse
 - ⬜ **9F** Chapitre 13 Projet : carnet d'adresses avec menu, en mémoire (1 leçon)
 - ⬜ **9G** Chapitre 14 Les fichiers (3 leçons) : lire (`with open`) ; écrire et ajouter ; garder un dictionnaire en JSON
@@ -422,7 +425,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 
 **À développer dans PyLand avant certaines leçons**
 
-- ⬜ Avant 9D : pouvoir fixer le hasard pendant la vérification (la fixture `run` ne sait ajouter du code qu'à la **fin** du programme ; il faut pouvoir agir avant)
+- ✅ Avant 9D : pouvoir fixer le hasard pendant la vérification (`run(avant=...)` : lignes exécutées avant le programme de l'élève, sans lui donner leurs variables)
 - ⬜ Avant 9G : un dossier durable par leçon. Aujourd'hui, Exécuter lance le code d'une leçon dans un dossier temporaire supprimé à la fin : un fichier ou une base créés par l'élève disparaissent aussitôt. Prévoir aussi des fichiers fournis avec la leçon, et un dossier propre à chaque exécution de test
 
 **Erreurs à relier à leur leçon au fur et à mesure** (`erreurs.yaml`)
@@ -430,9 +433,9 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 | Erreur | Leçon à venir |
 | --- | --- |
 | ~~`UnboundLocalError`~~ | fait en 9A |
-| ~~`AttributeError`~~ | fait en 9B (cas d'un module : 9D) |
+| ~~`AttributeError`~~ | fait en 9B (cas d'un module : fait en 9D) |
 | ~~`KeyError`, `TypeError` sur les clés~~ | fait en 9C |
-| `ImportError`, `ModuleNotFoundError`, cas `random` et `math` de `ValueError` / `IndexError` | 9D |
+| ~~`ImportError`, `ModuleNotFoundError`, cas `random` et `math` de `ValueError` / `IndexError`~~ | fait en 9D |
 | `OSError`, `FileNotFoundError`, `PermissionError`, `UnicodeDecodeError` | 9G |
 | Erreurs de `sqlite3` | 9H (explications à écrire : absentes d'`erreurs.yaml`) |
 | `RecursionError` | aucune leçon prévue |
@@ -496,4 +499,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée.
+30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée.
