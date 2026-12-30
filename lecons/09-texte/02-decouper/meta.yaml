@@ -1,0 +1,15 @@
+titre: Découper un texte
+duree_minutes: 12
+criteres:
+  - texte: Le programme utilise split et join
+    test: test_utilise_split_et_join
+  - texte: Pour « Le chat dort », il affiche 3, L et Le-chat-dort
+    test: test_le_chat_dort
+  - texte: Avec d'autres phrases, le résultat est juste aussi
+    test: test_autres_phrases
+debloque: []
+# Un guillemet ou une parenthèse oubliés, une ligne mal décalée, un nom mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables

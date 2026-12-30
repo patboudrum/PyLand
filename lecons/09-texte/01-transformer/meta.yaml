@@ -1,0 +1,15 @@
+titre: Transformer un texte
+duree_minutes: 12
+criteres:
+  - texte: Le programme utilise strip, lower et replace
+    test: test_utilise_les_outils
+  - texte: « Super Chat », avec des espaces autour, devient « super_chat »
+    test: test_super_chat
+  - texte: D'autres pseudos sont bien transformés aussi
+    test: test_autres_pseudos
+debloque: []
+# Un guillemet ou une parenthèse oubliés, une ligne mal décalée, un nom mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables

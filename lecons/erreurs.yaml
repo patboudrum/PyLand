@@ -331,6 +331,7 @@ TypeError:
         - "Si elle est décimale (`2.5`), utilise `//` pour une division entière, ou `int(...)`."
     - motif: "'(?<objet>[^']+)' object does not support item assignment"
       titre: Cette valeur ne peut pas être modifiée case par case
+      lecon: 09-texte/01-transformer
       explication: |
         Les textes (`str`) et les tuples ne se modifient pas : on ne peut pas changer une de leurs cases avec `x[0] = ...`. Seules les listes et les dictionnaires le permettent.
       pistes:
@@ -398,7 +399,16 @@ IndexError:
     - "Affiche `len(...)` pour voir combien d'éléments il y a vraiment."
   lecon: 06-listes/01-listes
   cas:
-    - motif: (?<genre>list|string|tuple) index out of range
+    - motif: string index out of range
+      titre: Ce texte est trop court
+      lecon: 09-texte/02-decouper
+      explication: |
+        Tu demandes un caractère à une position qui dépasse la fin du texte. Le texte est peut-être même **vide** : dans ce cas, il n'a aucun caractère, pas même `[0]`.
+      pistes:
+        - "Les positions commencent à **0** : la dernière est `len(...) - 1`."
+        - "Pour prendre le dernier caractère, écris `[-1]`."
+        - "Si le texte vient de `input()`, la personne a peut-être appuyé sur Entrée sans rien taper."
+    - motif: (?<genre>list|tuple) index out of range
       titre: Cette position n'existe pas
       explication: |
         Tu demandes l'élément à une position qui dépasse la fin. Il n'y a pas assez d'éléments (ou de lettres) pour aller jusque-là.
@@ -531,6 +541,7 @@ AttributeError:
         - "Si deux de tes fichiers s'importent l'un l'autre (`a.py` importe `b.py`, qui importe `a.py`), Python ne peut pas les charger : mets ce qu'ils partagent dans un troisième fichier."
     - motif: "'NoneType' object has no attribute '(?<nom>[^']+)'"
       titre: La valeur est « rien » (None)
+      lecon: 07-fonctions/01-fonctions
       explication: |
         Tu essaies d'utiliser `.{nom}` sur une valeur qui vaut `None`, c'est-à-dire « rien ». Cela arrive souvent quand on récupère le résultat d'une fonction qui n'a pas de `return`, ou d'une méthode comme `.sort()` ou `.append()` qui modifie la liste mais ne renvoie rien.
       pistes:
@@ -539,6 +550,7 @@ AttributeError:
         - "Ne range pas dans une variable le résultat de `.sort()` ou `.append()`."
     - motif: "'(?<objet>[^']+)' object has no attribute '(?<nom>[^']+)'"
       titre: Une valeur de type « {objet} » n'a pas de « {nom} »
+      lecon: 09-texte/01-transformer
       explication: |
         Tu utilises `.{nom}` sur une valeur de type `{objet}`, mais ce type n'a rien qui s'appelle ainsi.
       pistes:

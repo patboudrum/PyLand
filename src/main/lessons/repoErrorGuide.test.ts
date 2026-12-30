@@ -495,7 +495,7 @@ const EXAMPLES: Example[] = [
     nom: 'position hors texte',
     code: 's = "ab"\nprint(s[5])\n',
     type: 'IndexError',
-    title: "Cette position n'existe pas"
+    title: 'Ce texte est trop court'
   },
   {
     nom: 'pop d’une liste vide',
@@ -792,6 +792,10 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
         'def f():\n    print(x)\n    x = 1\nf()\n',
         '07-fonctions/03-variables-locales'
       ],
+      ['IndexError (texte)', 'print(""[0])\n', '09-texte/02-decouper'],
+      ['AttributeError (texte)', '"abc".append("d")\n', '09-texte/01-transformer'],
+      ['AttributeError (None)', 'x = None\nx.append(1)\n', '07-fonctions/01-fonctions'],
+      ['TypeError (case d’un texte)', 'x = "abc"\nx[0] = "z"\n', '09-texte/01-transformer'],
       ['TypeError (texte + nombre)', 'print("a" + 1)\n', '02-variables/03-texte'],
       ['TypeError (texte comparé)', 'print("5" > 3)\n', '03-saisie/02-demander-nombre'],
       ['TypeError (arguments)', 'def f(x):\n    pass\nf(1, 2)\n', '07-fonctions/01-fonctions']

@@ -371,7 +371,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - **`erreurs.yaml`** : champ `lecon:` ajouté (23 liens) : `NameError` → variables, `IndentationError` → « Si… sinon », `UnboundLocalError` → fonctions, `ZeroDivisionError` → calculs, `IndexError` → listes, `EOFError` → demander un texte ; par cas pour `TypeError` (texte + nombre → le texte ; opération ou comparaison avec un texte tapé, multiplication d'un texte → demander un nombre ; `None` et arguments d'une fonction → fonctions ; `for` sur un nombre et `range` avec un non-entier → `for` et `range` ; `len`, indice non entier, liste + autre chose → listes) et de `ValueError` (`int` / `float` → demander un nombre ; `x not in list` → listes)
   - **`meta.yaml`** : `IndentationError: 04-conditions/01-si-sinon` ajouté aux 7 leçons de « Si… sinon » à « Le nombre secret » : sans cela, le lien `SyntaxError` (qui couvre aussi `IndentationError`) renvoyait vers la leçon 1. Dans la leçon « Si… sinon » elle-même, le lien est ignoré (on ne propose pas la leçon ouverte) : aucune leçon à revoir. Avant « Si… sinon », une ligne mal décalée renvoie encore vers la leçon 1 (pas de leçon plus adaptée)
   - **Sans lien pour l'instant** (leçons à écrire) : `KeyError`, `AttributeError`, `RecursionError`, `ImportError`, `ModuleNotFoundError`, `OSError`, `FileNotFoundError`, `PermissionError`, `UnicodeDecodeError`, et les cas `TypeError` sur les clés ou l'affectation d'un élément. À reprendre avec les leçons sur les dictionnaires, les modules, les fichiers
-  - **Limite connue** : `UnboundLocalError` est un `NameError` pour le lecteur (parent) : dans les leçons dont le `meta.yaml` relie `NameError` aux variables (presque toutes), le lien `07-fonctions/01-fonctions` d'`erreurs.yaml` n'est utilisé qu'en mode Créer
+  - Correction (30 décembre 2026) : contrairement à ce qui était noté ici, un lien `NameError` ne couvre **pas** `UnboundLocalError` (`ancestry`, `errorExplainer.ts`) : le lien d'`erreurs.yaml` s'applique donc aussi dans les leçons
   - **Licence** : CC BY-SA 4.0 choisie par Patrick (19 décembre 2026). `lecons/LICENSE` : avis en français (copyright « Les auteurs de PyLand », à remplacer par un nom si Patrick le souhaite) + texte officiel intégral (téléchargé et relu). Copié avec `lecons/` dans l'application installée (`extraResources`), ignoré par le lecteur (seuls les dossiers sont lus). Cahier des charges et `CLAUDE.md` mis à jour
   - **Tests** : 12 nouveaux tests dans `repoErrorGuide.test.ts` (un par lien de type ou de cas, avec un vrai Python 3.13 et 3.14 ; IndentationError depuis « for et range » et depuis « Si… sinon » ; le test « sans leçon liée » utilise maintenant `KeyError`). Les liens cassés sont déjà signalés par `reader.list().problems` (test « ne signale aucun problème »)
   - Non fait : affichage du lien « Revoir la leçon » dans l'application lancée avec ces nouveaux liens (le composant existe depuis 6D, seul le contenu change). À valider à la main
@@ -407,7 +407,9 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - Liens d'erreurs ajoutés : `UnboundLocalError` → variables d'une fonction, `float(...)` → nombres à virgule, `remove` d'une valeur absente → modifier une liste
   - Vérifié : tests du dépôt, et 49 réponses d'élèves (bonnes et mauvaises) essayées avec un vrai pytest. Choix à relire : dans « Modifier une liste », seule la liste finale compte (remplacer la 2e note au lieu de la 1re, puis retirer l'autre, est accepté) ; `global` est refusé dans « Les variables d'une fonction »
   - Corrigé après l'essai de Patrick : `"Accès autorisé."` (point final) était refusé dans « Sortir d'une boucle ». Dans cette leçon et dans « Plusieurs paramètres », accents, majuscules et ponctuation des messages ne comptent plus. Même assouplissement, à la demande de Patrick, dans 10 des 16 premières leçons qui jugent un message (fonction commune `simplifie` du plugin, 20 réponses contrôlées dans `repoLessonsSolutions.test.ts`)
-- ⬜ **9B** Chapitre 09 Le texte (2 leçons) : transformer (`upper`, `lower`, `strip`, `replace`) ; découper (indices, `split`, `join`)
+- ✅ **9B** Chapitre 09 Le texte (2 leçons ; validé par Patrick) : transformer (`upper`, `lower`, `strip`, `replace`) ; découper (indices, `split`, `join`)
+  - Liens d'erreurs : `AttributeError` (mauvais type) et affectation d'une case → transformer ; `AttributeError` sur `None` → fonctions ; position trop grande dans un texte → découper
+  - Choix à relire : `strip`, `lower`, `replace`, `split` et `join` sont exigés (c'est l'objet des leçons) ; ici, majuscules et espaces comptent
 - ⬜ **9C** Chapitre 10 Les dictionnaires (3 leçons) : créer, lire, modifier (`in`, `get`) ; parcourir (`items`) ; liste de dictionnaires
 - ⬜ **9D** Chapitre 11 Les modules (3 leçons) : `import` et `random` ; `math` et `datetime` ; projet « Le nombre secret, version hasard »
 - ⬜ **9E** Chapitre 12 Prévoir les erreurs (2 leçons) : `try` / `except` ; redemander jusqu'à une bonne réponse
@@ -427,7 +429,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 | Erreur | Leçon à venir |
 | --- | --- |
 | ~~`UnboundLocalError`~~ | fait en 9A |
-| `AttributeError` | 9B (texte) ; cas `None` → fonctions |
+| ~~`AttributeError`~~ | fait en 9B (cas d'un module : 9D) |
 | `KeyError`, `TypeError` sur les clés | 9C |
 | `ImportError`, `ModuleNotFoundError`, cas `random` et `math` de `ValueError` / `IndexError` | 9D |
 | `OSError`, `FileNotFoundError`, `PermissionError`, `UnicodeDecodeError` | 9G |
@@ -493,4 +495,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée.
+30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée.
