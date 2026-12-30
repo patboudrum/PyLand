@@ -375,9 +375,9 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - **Licence** : CC BY-SA 4.0 choisie par Patrick (19 décembre 2026). `lecons/LICENSE` : avis en français (copyright « Les auteurs de PyLand », à remplacer par un nom si Patrick le souhaite) + texte officiel intégral (téléchargé et relu). Copié avec `lecons/` dans l'application installée (`extraResources`), ignoré par le lecteur (seuls les dossiers sont lus). Cahier des charges et `CLAUDE.md` mis à jour
   - **Tests** : 12 nouveaux tests dans `repoErrorGuide.test.ts` (un par lien de type ou de cas, avec un vrai Python 3.13 et 3.14 ; IndentationError depuis « for et range » et depuis « Si… sinon » ; le test « sans leçon liée » utilise maintenant `KeyError`). Les liens cassés sont déjà signalés par `reader.list().problems` (test « ne signale aucun problème »)
   - Non fait : affichage du lien « Revoir la leçon » dans l'application lancée avec ces nouveaux liens (le composant existe depuis 6D, seul le contenu change). À valider à la main
-- 🔄 **8D** Test avec de vrais débutants et retours (principe 7 de la méthode de travail) : **travail de Patrick** ; grille préparée par Claude, en attente des séances
+- ✅ **8D** Test avec de vrais débutants et retours (principe 7 de la méthode de travail) : **travail de Patrick** ; grille préparée par Claude. Close le 30 décembre 2026
   - ✅ Guide et grille : [docs/test-debutants.md](docs/test-debutants.md) : préparation (3 à 5 testeurs, deux séances de 60 à 75 min, un dossier `--user-data-dir` par testeur, confidentialité), déroulement (observer sans aider, attendre 3 minutes avant d'intervenir), grille par testeur et par leçon (temps, clics sur Vérifier, indices, solution, erreurs, aide, difficulté, plaisir), questions d'entretien, relevé de `progression.db` en lecture seule (commande vérifiée sur une copie), points à surveiller issus des « choix à relire » de 8B, tableau de synthèse avec signaux d'alerte et décisions possibles
-  - ⬜ Séances avec les testeurs, synthèse, décisions (corrections de leçons, ordre des leçons suivantes, priorités de la version 2)
+  - ✅ Essais par quelques personnes (30 décembre 2026). Synthèse : « tout est très bien » ; une seule demande, la remise à zéro des leçons (faite, voir plus bas). Aucune correction de leçon demandée. L'ordre des leçons suivantes reste à décider
   - ✅ Retour des premiers essais (30 décembre 2026) : « tout est très bien », il manquait seulement une remise à zéro des leçons. Bouton **« Réinitialiser la progression… »** au bas de la liste, avec confirmation (« Annuler » par défaut) : efface réussites, indices, solutions vues, brouillons et dernière leçon de **toutes** les leçons ; garde le mode et les fichiers enregistrés (remplace le choix « pas de bouton » de l'étape 7). Testé : 5 nouveaux tests (service, boîte) et essai dans l'application avec un dossier de données jetable (annuler, effacer, rouvrir, recharger). Validé par Patrick
   - Limite notée : PyLand n'enregistre ni le temps passé, ni les clics sur Vérifier, ni les erreurs rencontrées (seulement réussite, indices, solution, brouillon). Un journal local pourrait être ajouté plus tard si ces données manquent : **non fait, non demandé**
 
@@ -389,8 +389,8 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 
 - ⬜ Installateur Windows (`npm run build:win`) installable et testé sur une machine sans l'environnement de développement
 - ✅ Licence du code : LGPL 3.0 (`LICENSE` + `COPYING`, texte officiel GNU)
-- ⬜ Licence Creative Commons des leçons (variante à choisir)
-- ⬜ Retours des testeurs débutants analysés
+- ✅ Licence des leçons : CC BY-SA 4.0 (`lecons/LICENSE`)
+- ✅ Retours des testeurs débutants analysés (voir 8D)
 
 ---
 
@@ -443,12 +443,10 @@ Points à trancher avant l'étape concernée.
 
 | Question | Avant l'étape | Pistes |
 | --- | --- | --- |
-| **Licence des leçons** : quelle variante Creative Commons ? | fin de la version 1 | CC BY-SA (partage dans les mêmes conditions) est cohérente avec un projet libre ; CC BY est plus permissive |
+| ~~Licence des leçons~~ | fin de la version 1 | Tranché le 19 décembre 2026 : CC BY-SA 4.0 |
 | ~~Plan des premières leçons~~ | 8 | Tranché le 19 décembre 2026 : 16 leçons (voir 8A) |
-| **Leçons à ajouter plus tard** : dictionnaires, SQLite, fichiers, `import`, exceptions, classes… | après 8D | Ordre et contenu à décider d'après les retours des testeurs |
+| **Leçons à ajouter plus tard** : dictionnaires, SQLite, fichiers, `import`, exceptions, classes… | après l'installateur | Plan d'ensemble à établir avec Patrick |
 
 ## Dernière mise à jour
 
-30 décembre 2026 : bouton « Réinitialiser la progression » fait (voir 8D ; validé par Patrick).
-
-Étapes 1 à 7 terminées : 7A et 7B committées, **7C faite** (reprise au lancement, mode mémorisé, brouillon du code, bouton Recommencer ; à valider par Patrick, pas encore committée). Interlude du 19 décembre 2026 : barres de défilement et boîtes Ouvrir / Enregistrer / « Enregistrer ? » au thème de PyLand (à valider par Patrick, pas encore committé). **Étape 8 en cours** : plan validé (16 leçons, avec une leçon sur les commentaires ; voir 8A) et contrôle automatique des leçons du dépôt en place (8B0). 8B1 à 8B4 validées par Patrick. 8B5 et 8B6 validées (dont le paramètre `ajout` de la fixture `run`). 8B7 validée : les 16 leçons sont écrites et validées. 8C faite (liens erreurs → leçons, licence CC BY-SA 4.0 des leçons ; à valider par Patrick) ; 8C validée. **8D en cours** : la grille de retours est prête ([docs/test-debutants.md](docs/test-debutants.md)) ; les séances avec de vrais débutants sont le travail de Patrick. Fin de la version 1 après 8D et les corrections qui en découlent ; tout ce travail (8B à 8D) n'est pas encore committé.
+30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Pour finir la version 1 : tester l'installateur Windows sur une machine sans l'environnement de développement. Ensuite : plan des leçons à venir.
