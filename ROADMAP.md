@@ -387,10 +387,51 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 
 ### Avant de passer à la version 2
 
-- ⬜ Installateur Windows (`npm run build:win`) installable et testé sur une machine sans l'environnement de développement
+- ✅ Installateur Windows (`npm run build:win`) installé et testé par Patrick sur un ordinateur Windows sans Python (30 décembre 2026) : tout fonctionne
 - ✅ Licence du code : LGPL 3.0 (`LICENSE` + `COPYING`, texte officiel GNU)
 - ✅ Licence des leçons : CC BY-SA 4.0 (`lecons/LICENSE`)
 - ✅ Retours des testeurs débutants analysés (voir 8D)
+
+---
+
+## Étape 9 : leçons à venir *(plan validé par Patrick le 30 décembre 2026)*
+
+27 leçons s'ajoutent aux 16 existantes. Même méthode qu'en 8B : une notion par leçon, tests et mauvaises réponses essayées, arrêt après chaque sous-étape pour que Patrick teste. **Ne jamais renommer un dossier de leçon existant** : la progression des élèves est enregistrée sous ce nom. Les ajouts aux anciens chapitres se placent donc à la fin du chapitre, et les nouveaux chapitres commencent à 09.
+
+- ⬜ **9A** Compléter les bases (5 leçons dans les chapitres existants)
+  - `03-saisie/03` Les nombres à virgule : `float`, `round`, affichage à deux décimales
+  - `05-boucles/03` Sortir d'une boucle : `while True` et `break`
+  - `06-listes/02` Modifier une liste : remplacer, retirer, trier, `in`, `sum`, `min`, `max`
+  - `07-fonctions/02` Plusieurs paramètres : valeurs par défaut, fonction sans `return`
+  - `07-fonctions/03` Variables d'une fonction : ce qui existe dedans et dehors (`UnboundLocalError`)
+- ⬜ **9B** Chapitre 09 Le texte (2 leçons) : transformer (`upper`, `lower`, `strip`, `replace`) ; découper (indices, `split`, `join`)
+- ⬜ **9C** Chapitre 10 Les dictionnaires (3 leçons) : créer, lire, modifier (`in`, `get`) ; parcourir (`items`) ; liste de dictionnaires
+- ⬜ **9D** Chapitre 11 Les modules (3 leçons) : `import` et `random` ; `math` et `datetime` ; projet « Le nombre secret, version hasard »
+- ⬜ **9E** Chapitre 12 Prévoir les erreurs (2 leçons) : `try` / `except` ; redemander jusqu'à une bonne réponse
+- ⬜ **9F** Chapitre 13 Projet : carnet d'adresses avec menu, en mémoire (1 leçon)
+- ⬜ **9G** Chapitre 14 Les fichiers (3 leçons) : lire (`with open`) ; écrire et ajouter ; garder un dictionnaire en JSON
+- ⬜ **9H** Chapitre 15 Les bases de données SQLite (4 leçons) : créer une table et insérer (avec `?`) ; chercher (`SELECT`, `WHERE`, `ORDER BY`) ; modifier et supprimer ; utiliser la base depuis des fonctions
+- ⬜ **9I** Chapitre 16 Les classes (3 leçons) : classe, `__init__` et attributs ; méthodes ; plusieurs objets dans une liste
+- ⬜ **9J** Chapitre 17 Projet final : le carnet d'adresses enregistré dans SQLite (1 leçon)
+
+**À développer dans PyLand avant certaines leçons**
+
+- ⬜ Avant 9D : pouvoir fixer le hasard pendant la vérification (la fixture `run` ne sait ajouter du code qu'à la **fin** du programme ; il faut pouvoir agir avant)
+- ⬜ Avant 9G : un dossier durable par leçon. Aujourd'hui, Exécuter lance le code d'une leçon dans un dossier temporaire supprimé à la fin : un fichier ou une base créés par l'élève disparaissent aussitôt. Prévoir aussi des fichiers fournis avec la leçon, et un dossier propre à chaque exécution de test
+
+**Erreurs à relier à leur leçon au fur et à mesure** (`erreurs.yaml`)
+
+| Erreur | Leçon à venir |
+| --- | --- |
+| `UnboundLocalError` | 9A, variables d'une fonction |
+| `AttributeError` | 9B (texte) ; cas `None` → fonctions |
+| `KeyError`, `TypeError` sur les clés | 9C |
+| `ImportError`, `ModuleNotFoundError`, cas `random` et `math` de `ValueError` / `IndexError` | 9D |
+| `OSError`, `FileNotFoundError`, `PermissionError`, `UnicodeDecodeError` | 9G |
+| Erreurs de `sqlite3` | 9H (explications à écrire : absentes d'`erreurs.yaml`) |
+| `RecursionError` | aucune leçon prévue |
+
+**Écarté volontairement pour l'instant** : tuples et ensembles en leçon à part, compréhensions de liste, récursivité, héritage, modules écrits par l'élève (PyLand n'ouvre qu'un fichier à la fois), `pip`. Tkinter reste en version 3, PySide6 en version 4.
 
 ---
 
@@ -449,4 +490,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Pour finir la version 1 : tester l'installateur Windows sur une machine sans l'environnement de développement. Ensuite : plan des leçons à venir.
+30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé.
