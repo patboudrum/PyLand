@@ -9,6 +9,7 @@ import Console from './components/Console'
 import FileDialog from './components/FileDialog'
 import UnsavedDialog from './components/UnsavedDialog'
 import ResetDialog from './components/ResetDialog'
+import { countLearningDays, localDay } from '../../shared/learningDays'
 import { displayName } from '../../shared/document'
 import { lessonFolderToUse } from '../../shared/lessonFolder'
 import { NO_LESSON_PROGRESS, NO_STAGE_HELP } from '../../shared/progress'
@@ -340,6 +341,7 @@ function App(): React.JSX.Element {
           onVerify={verifyCode}
           progress={progress.lessons}
           lastLessonId={progress.lastLessonId}
+          learningDays={countLearningDays(progress.learningDays, localDay(new Date()))}
           stagesPassed={stagesPassed}
           canRestart={
             !codeLocked &&

@@ -677,6 +677,12 @@ body {
   border-radius: 4px;
 }
 
+.course-summary .course-days {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #a8a8a8;
+}
+
 .course-continue {
   width: 100%;
   margin-top: 12px;

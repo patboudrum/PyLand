@@ -15,6 +15,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync, renameSync, statSync } from 'fs'
 import { basename, dirname } from 'path'
+import { DAY_PATTERN, localDay } from '../../shared/learningDays'
 import { LESSON_ID_PATTERN } from '../../shared/lessons'
 import { MODES, type AppMode } from '../../shared/mode'
 import {
@@ -56,7 +57,18 @@ export const MIGRATIONS: readonly string[] = [
      hints_used INTEGER NOT NULL DEFAULT 0,
      solution_viewed INTEGER NOT NULL DEFAULT 0,
      PRIMARY KEY (lesson_id, stage)
-   );`
+   );`,
+  // 13B : jours d'apprentissage (date de l'ordinateur), une ligne par jour. Les dates de réussite
+  // déjà connues sont reprises ; une date illisible est ignorée.
+  `CREATE TABLE learning_days (
+     day TEXT PRIMARY KEY
+   );
+   INSERT INTO learning_days (day)
+     SELECT day FROM (
+       SELECT date(validated_at, 'localtime') AS day FROM lesson_progress
+       UNION
+       SELECT date(passed_at, 'localtime') FROM lesson_stages
+     ) WHERE day IS NOT NULL;`
 ]
 
 /** La base existe mais est d'une version de schéma que cette version de PyLand ne connaît pas. */
@@ -89,11 +101,12 @@ export interface ProgressServiceOptions {
 export interface ProgressService {
   /** État actuel (toujours lu en mémoire : ne dépend pas de la base). */
   snapshot(): ProgressSnapshot
-  /** Note une leçon comme réussie. Sans effet si elle l'est déjà. */
+  /** Note une leçon comme réussie. Si elle l'est déjà, seul le jour d'apprentissage est noté. */
   markValidated(lessonId: string): void
   /**
    * Projet guidé : note que les `stage` premières étapes sont réussies. Vrai si c'est nouveau (faux
-   * si cette étape, une étape plus loin ou tout le projet étaient déjà réussis).
+   * si cette étape, une étape plus loin ou tout le projet étaient déjà réussis). Le jour
+   * d'apprentissage est noté dans tous les cas.
    */
   recordStagePassed(lessonId: string, stage: number): boolean
   /** Note qu'un indice (1 à 3) a été ouvert, pour la leçon ou une étape. Le plus grand numéro est gardé. */
@@ -112,7 +125,7 @@ export interface ProgressService {
   clearDraft(lessonId: string): void
   /**
    * Efface la progression de toutes les leçons (réussites, indices, solutions vues, brouillons,
-   * dernière leçon). Le mode choisi est gardé. Définitif. Renvoie false si le fichier n'a pas pu être
+   * dernière leçon, jours d'apprentissage). Le mode choisi est gardé. Définitif. Renvoie false si le fichier n'a pas pu être
    * écrit : rien n'est alors effacé.
    */
   resetAll(): boolean
@@ -152,6 +165,7 @@ export function createProgressService(options: ProgressServiceOptions): Progress
   let lastLessonId: string | null = null
   let mode: AppMode | null = null
   const drafts = new Map<string, string>()
+  const days = new Set<string>()
   let warning: string | null = null
   let db: DatabaseSync | null = null
 
@@ -227,6 +241,10 @@ export function createProgressService(options: ProgressServiceOptions): Progress
         drafts.set(row.lesson_id, row.code)
       }
     }
+    const dayRows = database.prepare('SELECT day FROM learning_days').all() as unknown as {
+      day: string
+    }[]
+    for (const row of dayRows) if (DAY_PATTERN.test(row.day)) days.add(row.day)
   }
 
   /** Ouvre la base, la met à jour et la charge. Renvoie `null` si elle est inutilisable (avertissement posé). */
@@ -277,6 +295,7 @@ export function createProgressService(options: ProgressServiceOptions): Progress
       lastLessonId = null
       mode = null
       drafts.clear()
+      days.clear()
       const unusable = (reason: unknown): null => {
         warn(
           `La progression ne peut pas être enregistrée sur cet ordinateur (${describeError(reason)}). ` +
@@ -322,6 +341,14 @@ export function createProgressService(options: ProgressServiceOptions): Progress
     }
   }
 
+  /** Une vérification vient de réussir à `date` : ce jour compte comme jour d'apprentissage. */
+  function recordDay(date: Date): void {
+    const today = localDay(date)
+    if (days.has(today)) return
+    days.add(today)
+    write('INSERT OR IGNORE INTO learning_days (day) VALUES (?)', today)
+  }
+
   const valid = (lessonId: unknown): lessonId is string =>
     typeof lessonId === 'string' && lessonId.length <= 200 && LESSON_ID_PATTERN.test(lessonId)
 
@@ -336,22 +363,33 @@ export function createProgressService(options: ProgressServiceOptions): Progress
     },
 
     snapshot() {
-      return { lessons: Object.fromEntries(lessons), lastLessonId, mode, warning }
+      return {
+        lessons: Object.fromEntries(lessons),
+        lastLessonId,
+        mode,
+        learningDays: [...days].sort(),
+        warning
+      }
     },
 
     markValidated(lessonId) {
-      if (!valid(lessonId) || entry(lessonId).validated) return
+      if (!valid(lessonId)) return
+      const date = now()
+      recordDay(date)
+      if (entry(lessonId).validated) return
       lessons.set(lessonId, { ...entry(lessonId), validated: true })
       write(
         `INSERT INTO lesson_progress (lesson_id, validated_at) VALUES (?, ?)
          ON CONFLICT(lesson_id) DO UPDATE SET validated_at = COALESCE(validated_at, excluded.validated_at)`,
         lessonId,
-        now().toISOString()
+        date.toISOString()
       )
     },
 
     recordStagePassed(lessonId, stage) {
       if (!valid(lessonId) || !validStage(stage)) return false
+      const date = now()
+      recordDay(date)
       const known = entry(lessonId)
       if (known.validated || (known.stagesPassed ?? 0) >= stage) return false
       rememberStagePassed(lessonId, stage)
@@ -360,7 +398,7 @@ export function createProgressService(options: ProgressServiceOptions): Progress
          ON CONFLICT(lesson_id, stage) DO UPDATE SET passed_at = COALESCE(passed_at, excluded.passed_at)`,
         lessonId,
         stage,
-        now().toISOString()
+        date.toISOString()
       )
       return true
     },
@@ -476,6 +514,7 @@ export function createProgressService(options: ProgressServiceOptions): Progress
           db.exec('DELETE FROM lesson_progress')
           db.exec('DELETE FROM lesson_drafts')
           db.exec('DELETE FROM lesson_stages')
+          db.exec('DELETE FROM learning_days')
           db.prepare('DELETE FROM app_state WHERE key = ?').run(LAST_LESSON_KEY)
           db.exec('COMMIT')
         } catch {
@@ -489,6 +528,7 @@ export function createProgressService(options: ProgressServiceOptions): Progress
       }
       lessons.clear()
       drafts.clear()
+      days.clear()
       lastLessonId = null
       return true
     },

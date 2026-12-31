@@ -38,6 +38,8 @@ export interface ProgressSnapshot {
   lastLessonId: string | null
   /** Dernier mode choisi par l'élève (`null` : jamais choisi). */
   mode: AppMode | null
+  /** Jours où une vérification a réussi (« 2026-12-31 »), du plus ancien au plus récent. */
+  learningDays: string[]
   /**
    * Message à montrer à l'élève quand la progression n'est pas (ou plus) enregistrée
    * normalement : fichier abîmé, version plus récente, disque inaccessible... `null` : tout va bien.

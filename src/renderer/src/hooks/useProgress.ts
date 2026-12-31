@@ -11,6 +11,8 @@ export interface ProgressApi {
   lastLessonId: string | null
   /** Dernier mode choisi, retenu d'un lancement à l'autre (`null` : jamais choisi). */
   mode: AppMode | null
+  /** Jours où une vérification a réussi (« 2026-12-31 »). */
+  learningDays: readonly string[]
   /** Problème d'enregistrement à signaler à l'élève, ou `null`. */
   warning: string | null
   /** Relit la progression (à appeler après un événement noté par le processus principal). */
@@ -18,6 +20,7 @@ export interface ProgressApi {
 }
 
 const NO_LESSONS: Readonly<Record<string, LessonProgress>> = {}
+const NO_DAYS: readonly string[] = []
 
 /**
  * Progression **enregistrée** (base SQLite, étape 7B). L'interface ne fait que la lire : les
@@ -29,6 +32,7 @@ export function useProgress(): ProgressApi {
   const [lessons, setLessons] = useState(NO_LESSONS)
   const [lastLessonId, setLastLessonId] = useState<string | null>(null)
   const [mode, setMode] = useState<AppMode | null>(null)
+  const [learningDays, setLearningDays] = useState(NO_DAYS)
   const [warning, setWarning] = useState<string | null>(null)
   /** Numéro de la dernière lecture demandée : une réponse plus ancienne est écartée. */
   const latest = useRef(0)
@@ -43,6 +47,7 @@ export function useProgress(): ProgressApi {
           setLessons(snapshot.lessons)
           setLastLessonId(snapshot.lastLessonId)
           setMode(snapshot.mode)
+          setLearningDays(snapshot.learningDays)
           setWarning(snapshot.warning)
         },
         (e: unknown) => {
@@ -59,5 +64,5 @@ export function useProgress(): ProgressApi {
     void reload()
   }, [reload])
 
-  return { loaded, lessons, lastLessonId, mode, warning, reload }
+  return { loaded, lessons, lastLessonId, mode, learningDays, warning, reload }
 }

@@ -52,6 +52,7 @@ describe('progression : création et enregistrement', () => {
       lessons: {},
       lastLessonId: null,
       mode: null,
+      learningDays: [],
       warning: null
     })
     service.close()
@@ -139,6 +140,7 @@ describe('progression : création et enregistrement', () => {
       lessons: {},
       lastLessonId: null,
       mode: null,
+      learningDays: [],
       warning: null
     })
     service.close()
@@ -527,6 +529,64 @@ describe('progression : étapes des projets', () => {
   })
 })
 
+describe('progression : jours d’apprentissage (13B)', () => {
+  const at = (day: number, hour = 12): Date => new Date(2026, 11, day, hour, 30)
+
+  it('note un jour par date, même pour une leçon ou une étape déjà réussie', () => {
+    let date = at(29)
+    const service = open({ now: () => date })
+    service.markValidated(A)
+    service.markValidated(B) // même jour : une seule ligne
+    date = at(30, 23)
+    service.markValidated(A) // déjà réussie
+    date = at(31, 0)
+    expect(service.recordStagePassed(A, 1)).toBe(false) // projet déjà réussi
+    const expected = ['2026-12-29', '2026-12-30', '2026-12-31']
+    expect(service.snapshot().learningDays).toEqual(expected)
+    expect(reopen(service).snapshot().learningDays).toEqual(expected)
+  })
+
+  it('ouvrir une leçon ou demander de l’aide ne compte pas, un identifiant invalide non plus', () => {
+    const service = open()
+    service.recordOpened(A)
+    service.recordHint(A, 1)
+    service.recordSolutionViewed(A)
+    service.markValidated('../x')
+    service.recordStagePassed(A, 0)
+    expect(service.snapshot().learningDays).toEqual([])
+  })
+
+  it('reprend les dates de réussite d’un fichier de la version 3, à l’heure de l’ordinateur', () => {
+    mkdirSync(dir, { recursive: true })
+    const old = new DatabaseSync(dbPath())
+    for (const sql of MIGRATIONS.slice(0, 3)) old.exec(sql)
+    old.exec('PRAGMA user_version = 3')
+    const lesson = old.prepare(
+      'INSERT INTO lesson_progress (lesson_id, validated_at) VALUES (?, ?)'
+    )
+    lesson.run(A, at(19, 0).toISOString()) // juste après minuit : la veille en temps universel
+    lesson.run(B, at(19, 23).toISOString())
+    lesson.run('01-bases/03-c', null)
+    lesson.run('01-bases/04-d', 'illisible')
+    old
+      .prepare('INSERT INTO lesson_stages (lesson_id, stage, passed_at) VALUES (?, 1, ?)')
+      .run('08-projet/01-a', at(21).toISOString())
+    old.close()
+
+    const service = open()
+    expect(service.snapshot().warning).toBeNull()
+    expect(service.snapshot().learningDays).toEqual(['2026-12-19', '2026-12-21'])
+  })
+
+  it('une valeur absurde dans la base est ignorée', () => {
+    open().close()
+    const raw = new DatabaseSync(dbPath())
+    raw.exec("INSERT INTO learning_days (day) VALUES ('hier'), ('2026-12-30')")
+    raw.close()
+    expect(open().snapshot().learningDays).toEqual(['2026-12-30'])
+  })
+})
+
 describe('progression : réinitialisation', () => {
   it('efface leçons, brouillons et dernière leçon, même après réouverture ; le mode reste', () => {
     const service = open()
@@ -541,7 +601,13 @@ describe('progression : réinitialisation', () => {
 
     expect(service.resetAll()).toBe(true)
 
-    const empty = { lessons: {}, lastLessonId: null, mode: 'creer', warning: null }
+    const empty = {
+      lessons: {},
+      lastLessonId: null,
+      mode: 'creer',
+      learningDays: [],
+      warning: null
+    }
     expect(service.snapshot()).toEqual(empty)
     expect(service.getDraft(A)).toBeNull()
     const again = reopen(service)

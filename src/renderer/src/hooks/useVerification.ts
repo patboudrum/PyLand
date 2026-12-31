@@ -41,8 +41,8 @@ const empty = (lessonId: string | null): Stored => ({
  */
 export function useVerification(
   lessonId: string | null,
-  /** Appelé quand une vérification réussit toute la leçon, ou une nouvelle étape d'un projet. */
-  onValidated?: (lessonId: string) => void
+  /** Appelé après chaque vérification terminée : la progression a pu changer. */
+  onVerified?: (lessonId: string) => void
 ): VerificationApi {
   const [stored, setStored] = useState<Stored>(() => empty(lessonId))
   // Autre leçon : on repart de zéro tout de suite (ajustement pendant l'affichage, comme le conseille React).
@@ -50,7 +50,7 @@ export function useVerification(
   const state = stored.lessonId === lessonId ? stored : empty(lessonId)
 
   const lessonRef = useRef(lessonId)
-  const onValidatedRef = useRef(onValidated)
+  const onVerifiedRef = useRef(onVerified)
   /** Change à chaque vérification et à chaque changement de leçon : écarte les réponses périmées. */
   const generation = useRef(0)
   /** Vrai tant que le processus principal n'a pas répondu (même si la réponse est devenue inutile). */
@@ -64,8 +64,8 @@ export function useVerification(
 
   // Rappel à part : changer de rappel ne doit jamais annuler une vérification.
   useEffect(() => {
-    onValidatedRef.current = onValidated
-  }, [onValidated])
+    onVerifiedRef.current = onVerified
+  }, [onVerified])
 
   const verify = useCallback(async (code: string): Promise<void> => {
     const id = lessonRef.current
@@ -98,11 +98,10 @@ export function useVerification(
       clearTimeout(timer)
       pending.current = false
     }
-    // Une réussite est réelle même si l'élève a changé de leçon à cet instant : on la note d'abord.
-    const { result } = outcome
-    if (result?.status === 'reussie' || (result?.status === 'echec' && result.stagePassed)) {
-      onValidatedRef.current?.(id)
-    }
+    // Une réussite est réelle même si l'élève a changé de leçon à cet instant : on la signale d'abord.
+    // Un échec aussi : une étape déjà réussie d'un projet compte pour le jour d'apprentissage.
+    const status = outcome.result?.status
+    if (status === 'reussie' || status === 'echec') onVerifiedRef.current?.(id)
     if (generation.current !== mine) return // l'élève a changé de leçon entre-temps
     setStored((s) => ({
       lessonId: id,

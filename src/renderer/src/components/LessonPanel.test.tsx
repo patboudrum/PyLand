@@ -78,7 +78,8 @@ const render = (
   validated: string[],
   opened: LessonsApi = lessons,
   folderApi = folder,
-  others: Record<string, LessonProgress> = {}
+  others: Record<string, LessonProgress> = {},
+  learningDays = { streak: 0, total: 0 }
 ): string =>
   renderToStaticMarkup(
     <LessonPanel
@@ -91,6 +92,7 @@ const render = (
       onVerify={() => undefined}
       progress={{ ...passed(validated), ...others }}
       lastLessonId={null}
+      learningDays={learningDays}
       stagesPassed={0}
       canRestart={false}
       onRestart={() => undefined}
@@ -130,6 +132,12 @@ describe('carte du parcours', () => {
     expect(html).toContain('value="1" max="2"')
     expect(html).toContain('Continuer : Seconde leçon')
     expect(html).toContain('<details class="lesson-chapter" open="">')
+  })
+
+  it('montre les jours d’apprentissage, seulement quand il y en a', () => {
+    expect(render([])).not.toContain('course-days')
+    const html = render([FIRST], lessons, folder, {}, { streak: 3, total: 12 })
+    expect(html).toContain('3 jours de suite, 12 jours d’apprentissage en tout')
   })
 
   it('replie un chapitre terminé et félicite à la fin', () => {

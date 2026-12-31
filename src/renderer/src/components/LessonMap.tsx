@@ -1,4 +1,5 @@
 import { buildCourseMap, describePassed, describeStage } from '../../../shared/courseMap'
+import { describeLearningDays, type LearningDays } from '../../../shared/learningDays'
 import { formatDuration } from '../../../shared/lessonDisplay'
 import type { ChapterSummary } from '../../../shared/lessons'
 import type { LessonProgress } from '../../../shared/progress'
@@ -12,6 +13,7 @@ function LessonMap({
   chapters,
   progress,
   lastLessonId,
+  learningDays,
   currentId,
   opening,
   choices,
@@ -21,6 +23,8 @@ function LessonMap({
   chapters: ChapterSummary[]
   progress: Readonly<Record<string, LessonProgress>>
   lastLessonId: string | null
+  /** Jours d'apprentissage : série et total. */
+  learningDays: LearningDays
   /** Leçon ouverte en ce moment. */
   currentId: string | null
   opening: boolean
@@ -31,11 +35,13 @@ function LessonMap({
 }): React.JSX.Element {
   const map = buildCourseMap(chapters, progress, lastLessonId, currentId)
   const { next } = map
+  const daysText = describeLearningDays(learningDays)
   return (
     <>
       <div className="course-summary">
         <p id="course-count">{describePassed(map.passed, map.total)}</p>
         <progress value={map.passed} max={map.total} aria-labelledby="course-count" />
+        {daysText !== null && <p className="course-days">{daysText}</p>}
         {next ? (
           <button
             type="button"

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { describeProblems, formatDuration } from '../../../shared/lessonDisplay'
+import type { LearningDays } from '../../../shared/learningDays'
 import type { LessonProgress } from '../../../shared/progress'
 import { describeStageOutcome, viewStages } from '../../../shared/stages'
 import { describeOutcome, viewCriteria } from '../../../shared/verifyDisplay'
@@ -28,6 +29,7 @@ function LessonPanel({
   onVerify,
   progress,
   lastLessonId,
+  learningDays,
   stagesPassed,
   canRestart,
   onRestart,
@@ -38,6 +40,8 @@ function LessonPanel({
   progress: Readonly<Record<string, LessonProgress>>
   /** Dernière leçon ouverte, d'un lancement à l'autre. */
   lastLessonId: string | null
+  /** Jours d'apprentissage : série et total. */
+  learningDays: LearningDays
   /** Projet guidé : nombre d'étapes réussies (0 pour une leçon ordinaire). */
   stagesPassed: number
   verification: VerificationApi
@@ -115,6 +119,7 @@ function LessonPanel({
                 chapters={catalog.chapters}
                 progress={progress}
                 lastLessonId={lastLessonId}
+                learningDays={learningDays}
                 currentId={current?.id ?? null}
                 opening={opening}
                 choices={chapterChoices}
