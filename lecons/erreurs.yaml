@@ -87,6 +87,15 @@ SyntaxError:
         Une ligne qui annonce un bloc (`if`, `else`, `for`, `while`, `def`...) doit se terminer par un deux-points `:`. Il manque ici.
       pistes:
         - "Ajoute `:` tout à la fin de la ligne indiquée, puis écris le bloc en dessous, décalé vers la droite."
+    - motif: expected 'except' or 'finally' block
+      titre: Un « try » sans « except »
+      lecon: 12-exceptions/01-try-except
+      explication: |
+        Un bloc `try:` doit être suivi d'un bloc `except` qui dit quoi faire en cas d'erreur. Python est arrivé à la fin du `try` sans en trouver un.
+      pistes:
+        - "Ajoute sous le bloc `try` une ligne `except ValueError:` (ou le nom d'une autre erreur), puis un message décalé en dessous."
+        - "S'il y a déjà un `except`, vérifie qu'il est bien aligné avec le `try`."
+        - "Une ligne sans décalage placée entre `try` et `except` les sépare : décale-la, ou mets-la après."
     - motif: Maybe you meant '==' or ':=' instead of '='
       titre: Un seul « = » pour comparer
       explication: |

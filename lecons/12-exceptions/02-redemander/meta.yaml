@@ -1,0 +1,17 @@
+titre: Redemander jusqu'à une bonne réponse
+duree_minutes: 15
+criteres:
+  - texte: Le programme utilise une boucle while, try et except ValueError
+    test: test_utilise_les_outils
+  - texte: Une bonne note est enregistrée du premier coup
+    test: test_bonne_note
+  - texte: Si la réponse n'est pas un nombre, il le dit et redemande
+    test: test_pas_un_nombre
+  - texte: Si la note n'est pas entre 0 et 20, il le dit et redemande
+    test: test_hors_limites
+debloque: []
+# Une ligne mal décalée, un nom mal écrit. Pas de SyntaxError : erreurs.yaml choisit déjà la bonne
+# leçon, dont un `try` sans `except`.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables

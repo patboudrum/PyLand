@@ -174,6 +174,13 @@ const EXAMPLES: Example[] = [
     title: 'Il manque un deux-points'
   },
   {
+    nom: 'try sans except',
+    code: 'try:\n    x = 1\nprint(x)\n',
+    type: 'SyntaxError',
+    title: 'Un « try » sans « except »',
+    contient: ['aligné']
+  },
+  {
     nom: '= au lieu de ==',
     code: 'x = 1\nif x = 1:\n    pass\n',
     type: 'SyntaxError',
@@ -824,6 +831,7 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
         '10-dictionnaires/02-parcourir'
       ],
       ['NameError (import oublié)', 'print(math.pi)\n', '11-modules/01-import-random'],
+      ['SyntaxError (try seul)', 'try:\n    x = 1\nx = 2\n', '12-exceptions/01-try-except'],
       ['ModuleNotFoundError', 'import Random\n', '11-modules/01-import-random'],
       ['ImportError', 'from random import randit\n', '11-modules/01-import-random'],
       [

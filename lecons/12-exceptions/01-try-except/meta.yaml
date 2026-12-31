@@ -1,0 +1,17 @@
+titre: Prévoir une erreur avec try et except
+duree_minutes: 12
+criteres:
+  - texte: Le programme prévoit ValueError et ZeroDivisionError
+    test: test_prevoit_les_erreurs
+  - texte: Avec un nombre d'amis, il affiche le partage
+    test: test_partage
+  - texte: Si la réponse n'est pas un nombre, il affiche « Ce n'est pas un nombre »
+    test: test_pas_un_nombre
+  - texte: Si la réponse est 0, il affiche « Il faut au moins un ami »
+    test: test_zero_ami
+debloque: []
+# Une ligne mal décalée, un nom d'erreur mal écrit. Pas de SyntaxError : erreurs.yaml choisit déjà
+# la bonne leçon, dont un `try` sans `except`.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables

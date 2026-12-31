@@ -416,7 +416,9 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - Liens d'erreurs : import raté, nom absent d'un module, `random` mal utilisé → `random` ; calcul impossible → `math` et `datetime`. Deux explications ajoutées : `import` oublié, date qui n'existe pas
   - Vérifié : 31 réponses d'élèves (bonnes et mauvaises) dans `repoModulesLessons.test.ts`. Choix à relire : `randint`, `choice`, `math.ceil` et `.days` sont exigés ; dans le projet, `randrange(1, 101)` est accepté aussi ; `date.today()` est montré mais pas exigé (le résultat changerait chaque jour)
   - Limite connue : `randint(...)` ou `date(...)` sans import reçoit l'explication générale de `NameError`, car Python ne signale l'import oublié que pour le nom d'un module
-- ⬜ **9E** Chapitre 12 Prévoir les erreurs (2 leçons) : `try` / `except` ; redemander jusqu'à une bonne réponse
+- ✅ **9E** Chapitre 12 Prévoir les erreurs (2 leçons ; validé par Patrick) : `try` / `except` ; redemander jusqu'à une bonne réponse
+  - Lien d'erreur : `try` sans `except` (explication ajoutée) → prévoir une erreur
+  - Vérifié : 22 réponses d'élèves (bonnes et mauvaises) dans `repoExceptionsLessons.test.ts`. Choix à relire : `except:` tout seul est refusé (il cacherait les fautes de frappe) ; `ZeroDivisionError` est exigé dans la première leçon ; `break`, `return` et une condition dans le `while` sont tous acceptés dans la seconde
 - ⬜ **9F** Chapitre 13 Projet : carnet d'adresses avec menu, en mémoire (1 leçon)
 - ⬜ **9G** Chapitre 14 Les fichiers (3 leçons) : lire (`with open`) ; écrire et ajouter ; garder un dictionnaire en JSON
 - ⬜ **9H** Chapitre 15 Les bases de données SQLite (4 leçons) : créer une table et insérer (avec `?`) ; chercher (`SELECT`, `WHERE`, `ORDER BY`) ; modifier et supprimer ; utiliser la base depuis des fonctions
@@ -499,4 +501,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée.
+30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée.

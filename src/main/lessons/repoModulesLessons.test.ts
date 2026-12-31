@@ -1,23 +1,7 @@
-import { existsSync } from 'fs'
-import { mkdtemp, rm } from 'fs/promises'
-import { tmpdir } from 'os'
-import { join } from 'path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { detectPython } from '../python/detector'
-import { createPytestEnv } from '../python/pytestEnv'
-import type { PythonOk } from '../python/runner'
-import { createLessonReader } from './lessonReader'
-import { startVerification } from './verifier'
+import { describeAnswers, type StudentAnswer } from './lessonAnswers.testkit'
 
-// Chapitre 11 (modules) : bonnes et mauvaises réponses d'élèves, avec un vrai pytest. Le hasard y est
-// fixé par `run(avant=...)` : ces réponses contrôlent que le tirage est vraiment jugé.
-// Ignoré sans Python compatible ou sans les fichiers de `npm run fetch:wheels`.
-const wheelsDir = join(process.cwd(), 'wheels')
-const detection = await detectPython(process.platform)
-const python: PythonOk | null = detection.status === 'ok' ? detection : null
-const canRunReal = python !== null && existsSync(wheelsDir)
-const reader = createLessonReader(join(process.cwd(), 'lecons'))
-
+// Chapitre 11 (modules). Le hasard y est fixé par `run(avant=...)` : ces réponses contrôlent que le
+// tirage est vraiment jugé.
 const L1 = '11-modules/01-import-random'
 const P = 'prenoms = ["Léa", "Tom", "Zoé"]\n'
 const L2 = '11-modules/02-math-datetime'
@@ -40,8 +24,7 @@ while True:
 print(f"Bravo, {n} essai(s), c'était {secret}")
 `
 
-/** [cas, leçon, réponse, null si elle est acceptée, sinon un morceau du message attendu] */
-const ANSWERS: [string, string, string, string | null][] = [
+const ANSWERS: StudentAnswer[] = [
   [
     'phrases autour',
     L1,
@@ -160,42 +143,4 @@ const ANSWERS: [string, string, string, string | null][] = [
   ]
 ]
 
-describe.skipIf(!canRunReal)('chapitre 11 : réponses d’élèves avec un vrai pytest', () => {
-  let base: string
-  let pythonPath: string
-
-  beforeAll(async () => {
-    base = await mkdtemp(join(tmpdir(), 'pyland-modules-test-'))
-    const env = await createPytestEnv({
-      venvDir: join(base, 'pytest-env'),
-      wheelsDir
-    }).ensure(python as PythonOk)
-    if (!env.ok) throw new Error(`Environnement de pytest impossible : ${env.message}`)
-    pythonPath = env.python
-  }, 180_000)
-
-  afterAll(async () => {
-    await rm(base, { recursive: true, force: true })
-  })
-
-  it.each(ANSWERS)(
-    '%s (%s)',
-    async (_cas, id, answer, expected) => {
-      const data = await reader.getVerification(id)
-      if (!data.ok) throw new Error(data.message)
-      const result = await startVerification({
-        pythonPath,
-        testsSource: data.testsSource,
-        studentCode: answer,
-        baseDir: join(base, 'verifs')
-      }).result
-      if (result.status !== 'termine') throw new Error(JSON.stringify(result))
-      const messages = result.tests
-        .filter((t) => t.outcome !== 'passed')
-        .map((t) => t.message ?? t.outcome)
-      if (expected === null) expect(messages).toEqual([])
-      else expect(messages.join('\n')).toContain(expected)
-    },
-    60_000
-  )
-})
+describeAnswers('chapitre 11 : réponses d’élèves avec un vrai pytest', ANSWERS)
