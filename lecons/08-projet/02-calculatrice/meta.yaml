@@ -1,0 +1,36 @@
+titre: La calculatrice
+duree_minutes: 40
+etapes:
+  - titre: Additionner deux nombres
+    criteres:
+      - texte: Avec 12 et 30, le programme affiche 42
+        test: test_addition
+      - texte: Il accepte les nombres à virgule (2.5 et 1.25 donnent 3.75)
+        test: test_addition_virgule
+  - titre: Choisir l'opération
+    criteres:
+      - texte: Avec « - », il affiche seulement la différence
+        test: test_soustraction
+      - texte: Avec « * », il affiche seulement le produit
+        test: test_multiplication
+      - texte: Avec « / », il affiche seulement le résultat de la division
+        test: test_division
+  - titre: Prévoir les problèmes
+    criteres:
+      - texte: Une division par zéro affiche « Division par zéro impossible »
+        test: test_division_par_zero
+      - texte: Une opération qui n'existe pas affiche « Opération inconnue »
+        test: test_operation_inconnue
+  - titre: Enchaîner les calculs
+    criteres:
+      - texte: Après un calcul, on peut en faire un autre
+        test: test_enchainer
+      - texte: Après un message d'erreur, on peut encore continuer
+        test: test_continuer_apres_erreur
+      - texte: La réponse « fin » affiche « Au revoir » et arrête le programme
+        test: test_fin
+debloque: []
+# Une ligne mal décalée, un nom mal écrit. Pour une SyntaxError, erreurs.yaml choisit la leçon.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables
