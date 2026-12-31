@@ -1119,6 +1119,41 @@ body {
   cursor: pointer;
 }
 
+/* Étapes d'un projet guidé. */
+.stage {
+  margin-top: 16px;
+  padding: 10px 14px;
+  background: #252526;
+  border-left: 3px solid #3c3c3c;
+}
+
+.stage-en-cours {
+  border-left-color: #0e639c;
+}
+
+.stage-reussie {
+  border-left-color: #4ec97b;
+}
+
+.stage-a-revoir {
+  border-left-color: #f26b6b;
+}
+
+.stage-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+summary.stage-title {
+  cursor: pointer;
+}
+
+.stage-verrouillee .stage-title {
+  color: #9a9a9a;
+  font-weight: 400;
+}
+
 /* Annonce d'un outil débloqué par une leçon. */
 .tool-unlocked {
   display: flex;

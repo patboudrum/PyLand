@@ -268,6 +268,7 @@ describe('createLessonReader : get', () => {
         startCode: '# Écris ton code ici\n',
         criteria: [{ text: 'Utilise une boucle for' }, { text: 'Affiche 1, 2, 3' }],
         hintCount: 3,
+        stages: null,
         folder: null
       }
     })

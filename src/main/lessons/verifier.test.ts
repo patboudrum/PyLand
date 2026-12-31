@@ -618,7 +618,15 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
           test: t
         }))
         const verifier = createLessonVerifier({
-          reader: { getVerification: async () => ({ ok: true, testsSource, criteria, files: [] }) },
+          reader: {
+            getVerification: async () => ({
+              ok: true,
+              testsSource,
+              criteria,
+              files: [],
+              stageSizes: null
+            })
+          },
           ensurePytestEnv: okEnv,
           baseDir: workDir()
         })

@@ -134,11 +134,12 @@ const api = {
   clearDraft: (id: string): Promise<void> => ipcRenderer.invoke('progress:clear-draft', id),
   /** Efface la progression de toutes les leçons. false : rien n'a été effacé. */
   resetProgress: (): Promise<boolean> => ipcRenderer.invoke('progress:reset'),
-  /** Un indice de la leçon (1 à 3), lu seulement à la demande de l'élève. */
-  getHint: (id: string, number: number): Promise<HintResult> =>
-    ipcRenderer.invoke('lessons:hint', id, number),
-  /** La solution de la leçon, en dernier recours. */
-  getSolution: (id: string): Promise<SolutionResult> => ipcRenderer.invoke('lessons:solution', id),
+  /** Un indice (1 à 3) de la leçon, ou de l'étape `stage` d'un projet, lu seulement à la demande de l'élève. */
+  getHint: (id: string, number: number, stage: number | null): Promise<HintResult> =>
+    ipcRenderer.invoke('lessons:hint', id, number, stage),
+  /** La solution de la leçon (ou d'une étape), en dernier recours. */
+  getSolution: (id: string, stage: number | null): Promise<SolutionResult> =>
+    ipcRenderer.invoke('lessons:solution', id, stage),
   /** Vérifie le code avec les tests de la leçon : état de chaque critère (réussi, échoué avec message, non exécuté). */
   verifyLesson: (id: string, code: string): Promise<VerifyStartResult> =>
     ipcRenderer.invoke('lessons:verify', id, code),

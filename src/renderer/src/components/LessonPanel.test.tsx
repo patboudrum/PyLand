@@ -69,6 +69,7 @@ const render = (validated: string[], opened: LessonsApi = lessons, folderApi = f
       canVerify
       onVerify={() => undefined}
       validated={new Set(validated)}
+      stagesPassed={0}
       canRestart={false}
       onRestart={() => undefined}
       onReset={() => undefined}
@@ -110,6 +111,7 @@ describe('dossier de la leçon', () => {
       startCode: '',
       criteria: [{ text: 'Un critère' }],
       hintCount: 3,
+      stages: null,
       folder: files && { files }
     }
   })

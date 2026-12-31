@@ -477,6 +477,56 @@ describe('progression : pannes', () => {
   })
 })
 
+describe('progression : étapes des projets', () => {
+  it('note chaque étape une seule fois et la retrouve après réouverture', () => {
+    const service = open()
+    expect(service.recordStagePassed(A, 1)).toBe(true)
+    expect(service.recordStagePassed(A, 1)).toBe(false)
+    expect(service.recordStagePassed(A, 3)).toBe(true) // plusieurs étapes d'un coup
+    expect(service.recordStagePassed(A, 2)).toBe(false)
+    expect(reopen(service).snapshot().lessons[A]).toEqual({
+      validated: false,
+      hintsUsed: 0,
+      solutionViewed: false,
+      stagesPassed: 3
+    })
+  })
+
+  it('un projet déjà réussi n’a plus d’étape à annoncer', () => {
+    const service = open()
+    service.markValidated(A)
+    expect(service.recordStagePassed(A, 1)).toBe(false)
+  })
+
+  it('garde l’aide de chaque étape à part de celle de la leçon', () => {
+    const service = open()
+    service.recordHint(A, 2, 1)
+    service.recordHint(A, 1, 1) // le plus grand numéro est gardé
+    service.recordSolutionViewed(A, 2)
+    const expected = {
+      validated: false,
+      hintsUsed: 0,
+      solutionViewed: false,
+      stageHelp: {
+        1: { hintsUsed: 2, solutionViewed: false },
+        2: { hintsUsed: 0, solutionViewed: true }
+      }
+    }
+    expect(service.snapshot().lessons[A]).toEqual(expected)
+    expect(reopen(service).snapshot().lessons[A]).toEqual(expected)
+  })
+
+  it('ignore un numéro d’étape absurde', () => {
+    const service = open()
+    for (const stage of [0, -1, 1.5, 1000]) {
+      expect(service.recordStagePassed(A, stage)).toBe(false)
+      service.recordHint(A, 1, stage)
+      service.recordSolutionViewed(A, stage)
+    }
+    expect(service.snapshot().lessons).toEqual({})
+  })
+})
+
 describe('progression : réinitialisation', () => {
   it('efface leçons, brouillons et dernière leçon, même après réouverture ; le mode reste', () => {
     const service = open()
@@ -485,6 +535,8 @@ describe('progression : réinitialisation', () => {
     service.recordSolutionViewed(B)
     service.recordOpened(B)
     service.saveDraft(A, 'x = 1\n')
+    service.recordStagePassed(B, 2)
+    service.recordHint(B, 1, 3)
     service.setMode('creer')
 
     expect(service.resetAll()).toBe(true)

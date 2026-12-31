@@ -1,0 +1,17 @@
+titre: Mini projet
+duree_minutes: 5
+etapes:
+  - titre: Dire bonjour
+    criteres:
+      - texte: Pour « Léa », le programme affiche « Bonjour Léa »
+        test: test_bonjour
+  - titre: Demander l'âge
+    criteres:
+      - texte: Le programme convertit l'âge avec int
+        test: test_utilise_int
+      - texte: Pour 12 ans, il affiche 13
+        test: test_age_suivant
+  - titre: Majeur ou mineur
+    criteres:
+      - texte: Il affiche « majeur » à partir de 18 ans, sinon « mineur »
+        test: test_majeur

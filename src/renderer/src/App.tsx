@@ -11,7 +11,8 @@ import UnsavedDialog from './components/UnsavedDialog'
 import ResetDialog from './components/ResetDialog'
 import { displayName } from '../../shared/document'
 import { lessonFolderToUse } from '../../shared/lessonFolder'
-import { NO_LESSON_PROGRESS } from '../../shared/progress'
+import { NO_LESSON_PROGRESS, NO_STAGE_HELP } from '../../shared/progress'
+import { currentStage, passedStages } from '../../shared/stages'
 import { showsLessonPanel, type AppMode } from '../../shared/mode'
 import { canRestart, lessonToResume, resolveMode } from '../../shared/resume'
 import { PythonBadge, PythonInstallGuide } from './components/PythonStatus'
@@ -49,10 +50,19 @@ function App(): React.JSX.Element {
   // Le processus principal note la réussite ; on relit ensuite la progression pour la montrer.
   const verification = useVerification(lessons.current?.id ?? null, () => void progress.reload())
   const currentLessonProgress = lessons.current ? progress.lessons[lessons.current.id] : undefined
+  // Projet guidé : étapes réussies, et étape en cours (null pour une leçon ordinaire).
+  const stages = lessons.current?.stages ?? null
+  const stagesPassed = stages ? passedStages(stages, currentLessonProgress, verification.result) : 0
+  const stage = stages ? currentStage(stages, stagesPassed) : null
+  const savedHelp =
+    stage === null
+      ? (currentLessonProgress ?? NO_LESSON_PROGRESS)
+      : (currentLessonProgress?.stageHelp?.[stage] ?? NO_STAGE_HELP)
   const help = useHelp(
     lessons.current?.id ?? null,
+    stage,
     lessons.current?.hintCount ?? 0,
-    progress.loaded ? (currentLessonProgress ?? NO_LESSON_PROGRESS) : null
+    progress.loaded ? savedHelp : null
   )
   const [dismissedWarning, setDismissedWarning] = useState<string | null>(null)
 
@@ -329,6 +339,7 @@ function App(): React.JSX.Element {
           canVerify={canVerify}
           onVerify={verifyCode}
           validated={progress.validated}
+          stagesPassed={stagesPassed}
           canRestart={
             !codeLocked &&
             canRestart(code, currentLesson?.startCode ?? '', lessonDocumentActive, hasProvidedFiles)

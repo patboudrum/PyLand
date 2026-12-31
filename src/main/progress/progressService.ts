@@ -20,8 +20,10 @@ import { MODES, type AppMode } from '../../shared/mode'
 import {
   MAX_DRAFT_LENGTH,
   NO_LESSON_PROGRESS,
+  NO_STAGE_HELP,
   type LessonProgress,
-  type ProgressSnapshot
+  type ProgressSnapshot,
+  type StageHelp
 } from '../../shared/progress'
 
 /**
@@ -45,6 +47,15 @@ export const MIGRATIONS: readonly string[] = [
      lesson_id TEXT PRIMARY KEY,
      code TEXT NOT NULL,
      saved_at TEXT NOT NULL
+   );`,
+  // 12A : étapes des projets guidés (réussite et aide ouverte), une ligne par étape.
+  `CREATE TABLE lesson_stages (
+     lesson_id TEXT NOT NULL,
+     stage INTEGER NOT NULL,
+     passed_at TEXT,
+     hints_used INTEGER NOT NULL DEFAULT 0,
+     solution_viewed INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (lesson_id, stage)
    );`
 ]
 
@@ -61,6 +72,8 @@ const LAST_LESSON_KEY = 'last_lesson'
 const MODE_KEY = 'mode'
 /** Plus grand numéro d'indice (aligné sur `HINT_COUNT`) : protège contre une valeur absurde. */
 const MAX_HINT_NUMBER = 99
+/** Bien plus d'étapes qu'un projet n'en aura. */
+const MAX_STAGE = 99
 
 export interface ProgressServiceOptions {
   /** Fichier de la base (`…/progression.db`). Son dossier est créé au besoin. */
@@ -78,10 +91,15 @@ export interface ProgressService {
   snapshot(): ProgressSnapshot
   /** Note une leçon comme réussie. Sans effet si elle l'est déjà. */
   markValidated(lessonId: string): void
-  /** Note qu'un indice (1 à 3) a été ouvert. Le plus grand numéro est gardé. */
-  recordHint(lessonId: string, number: number): void
-  /** Note que la solution a été affichée. */
-  recordSolutionViewed(lessonId: string): void
+  /**
+   * Projet guidé : note que les `stage` premières étapes sont réussies. Vrai si c'est nouveau (faux
+   * si cette étape, une étape plus loin ou tout le projet étaient déjà réussis).
+   */
+  recordStagePassed(lessonId: string, stage: number): boolean
+  /** Note qu'un indice (1 à 3) a été ouvert, pour la leçon ou une étape. Le plus grand numéro est gardé. */
+  recordHint(lessonId: string, number: number, stage?: number | null): void
+  /** Note que la solution a été affichée, pour la leçon ou une étape. */
+  recordSolutionViewed(lessonId: string, stage?: number | null): void
   /** Note la leçon ouverte (dernière leçon, date d'ouverture). */
   recordOpened(lessonId: string): void
   /** Mémorise le mode choisi (Apprendre / Créer). Une valeur inconnue est ignorée. */
@@ -107,6 +125,14 @@ export interface ProgressService {
 interface LessonRow {
   lesson_id: string
   validated_at: string | null
+  hints_used: number
+  solution_viewed: number
+}
+
+interface StageRow {
+  lesson_id: string
+  stage: number
+  passed_at: string | null
   hints_used: number
   solution_viewed: number
 }
@@ -152,6 +178,17 @@ export function createProgressService(options: ProgressServiceOptions): Progress
     }
   }
 
+  function rememberStagePassed(lessonId: string, stage: number): void {
+    const known = lessons.get(lessonId) ?? NO_LESSON_PROGRESS
+    const stagesPassed = Math.max(known.stagesPassed ?? 0, stage)
+    lessons.set(lessonId, { ...known, stagesPassed })
+  }
+
+  function rememberStageHelp(lessonId: string, stage: number, help: StageHelp): void {
+    const known = lessons.get(lessonId) ?? NO_LESSON_PROGRESS
+    lessons.set(lessonId, { ...known, stageHelp: { ...known.stageHelp, [stage]: help } })
+  }
+
   function loadInto(database: DatabaseSync): void {
     const rows = database
       .prepare('SELECT lesson_id, validated_at, hints_used, solution_viewed FROM lesson_progress')
@@ -162,6 +199,17 @@ export function createProgressService(options: ProgressServiceOptions): Progress
         hintsUsed: Math.max(0, Math.min(MAX_HINT_NUMBER, Number(row.hints_used) || 0)),
         solutionViewed: Number(row.solution_viewed) === 1
       })
+    }
+    const stageRows = database
+      .prepare('SELECT lesson_id, stage, passed_at, hints_used, solution_viewed FROM lesson_stages')
+      .all() as unknown as StageRow[]
+    for (const row of stageRows) {
+      const hintsUsed = Math.max(0, Math.min(MAX_HINT_NUMBER, Number(row.hints_used) || 0))
+      const solutionViewed = Number(row.solution_viewed) === 1
+      if (row.passed_at !== null) rememberStagePassed(row.lesson_id, row.stage)
+      if (hintsUsed > 0 || solutionViewed) {
+        rememberStageHelp(row.lesson_id, row.stage, { hintsUsed, solutionViewed })
+      }
     }
     const last = database
       .prepare('SELECT value FROM app_state WHERE key = ?')
@@ -277,6 +325,9 @@ export function createProgressService(options: ProgressServiceOptions): Progress
   const valid = (lessonId: unknown): lessonId is string =>
     typeof lessonId === 'string' && lessonId.length <= 200 && LESSON_ID_PATTERN.test(lessonId)
 
+  const validStage = (stage: number): boolean =>
+    Number.isInteger(stage) && stage >= 1 && stage <= MAX_STAGE
+
   const entry = (lessonId: string): LessonProgress => lessons.get(lessonId) ?? NO_LESSON_PROGRESS
 
   return {
@@ -299,8 +350,36 @@ export function createProgressService(options: ProgressServiceOptions): Progress
       )
     },
 
-    recordHint(lessonId, number) {
+    recordStagePassed(lessonId, stage) {
+      if (!valid(lessonId) || !validStage(stage)) return false
+      const known = entry(lessonId)
+      if (known.validated || (known.stagesPassed ?? 0) >= stage) return false
+      rememberStagePassed(lessonId, stage)
+      write(
+        `INSERT INTO lesson_stages (lesson_id, stage, passed_at) VALUES (?, ?, ?)
+         ON CONFLICT(lesson_id, stage) DO UPDATE SET passed_at = COALESCE(passed_at, excluded.passed_at)`,
+        lessonId,
+        stage,
+        now().toISOString()
+      )
+      return true
+    },
+
+    recordHint(lessonId, number, stage = null) {
       if (!valid(lessonId) || !Number.isInteger(number) || number < 1 || number > MAX_HINT_NUMBER) {
+        return
+      }
+      if (stage !== null) {
+        const help = entry(lessonId).stageHelp?.[stage] ?? NO_STAGE_HELP
+        if (!validStage(stage) || help.hintsUsed >= number) return
+        rememberStageHelp(lessonId, stage, { ...help, hintsUsed: number })
+        write(
+          `INSERT INTO lesson_stages (lesson_id, stage, hints_used) VALUES (?, ?, ?)
+           ON CONFLICT(lesson_id, stage) DO UPDATE SET hints_used = MAX(hints_used, excluded.hints_used)`,
+          lessonId,
+          stage,
+          number
+        )
         return
       }
       if (entry(lessonId).hintsUsed >= number) return
@@ -313,8 +392,21 @@ export function createProgressService(options: ProgressServiceOptions): Progress
       )
     },
 
-    recordSolutionViewed(lessonId) {
-      if (!valid(lessonId) || entry(lessonId).solutionViewed) return
+    recordSolutionViewed(lessonId, stage = null) {
+      if (!valid(lessonId)) return
+      if (stage !== null) {
+        const help = entry(lessonId).stageHelp?.[stage] ?? NO_STAGE_HELP
+        if (!validStage(stage) || help.solutionViewed) return
+        rememberStageHelp(lessonId, stage, { ...help, solutionViewed: true })
+        write(
+          `INSERT INTO lesson_stages (lesson_id, stage, solution_viewed) VALUES (?, ?, 1)
+           ON CONFLICT(lesson_id, stage) DO UPDATE SET solution_viewed = 1`,
+          lessonId,
+          stage
+        )
+        return
+      }
+      if (entry(lessonId).solutionViewed) return
       lessons.set(lessonId, { ...entry(lessonId), solutionViewed: true })
       write(
         `INSERT INTO lesson_progress (lesson_id, solution_viewed) VALUES (?, 1)
@@ -383,6 +475,7 @@ export function createProgressService(options: ProgressServiceOptions): Progress
           db.exec('BEGIN')
           db.exec('DELETE FROM lesson_progress')
           db.exec('DELETE FROM lesson_drafts')
+          db.exec('DELETE FROM lesson_stages')
           db.prepare('DELETE FROM app_state WHERE key = ?').run(LAST_LESSON_KEY)
           db.exec('COMMIT')
         } catch {

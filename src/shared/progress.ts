@@ -11,6 +11,12 @@ import type { AppMode } from './mode'
 /** Taille maximale du brouillon d'une leçon (en caractères) ; au-delà, il n'est pas enregistré. */
 export const MAX_DRAFT_LENGTH = 200_000
 
+/** Aide ouverte pour une étape d'un projet guidé. */
+export interface StageHelp {
+  hintsUsed: number
+  solutionViewed: boolean
+}
+
 /** Ce que PyLand sait d'une leçon pour cet élève. */
 export interface LessonProgress {
   /** La leçon a été réussie (une leçon réussie le reste). */
@@ -19,6 +25,10 @@ export interface LessonProgress {
   hintsUsed: number
   /** La solution a été affichée. */
   solutionViewed: boolean
+  /** Projet guidé : nombre d'étapes réussies (absent : aucune). */
+  stagesPassed?: number
+  /** Projet guidé : aide ouverte, par numéro d'étape (absent : aucune). */
+  stageHelp?: Record<number, StageHelp>
 }
 
 export interface ProgressSnapshot {
@@ -41,3 +51,6 @@ export const NO_LESSON_PROGRESS: LessonProgress = {
   hintsUsed: 0,
   solutionViewed: false
 }
+
+/** Aucune aide ouverte pour cette étape. */
+export const NO_STAGE_HELP: StageHelp = { hintsUsed: 0, solutionViewed: false }

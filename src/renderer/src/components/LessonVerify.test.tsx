@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { describeOutcome } from '../../../shared/verifyDisplay'
 import type { VerificationApi } from '../hooks/useVerification'
 import LessonCriteria from './LessonCriteria'
 import LessonVerify from './LessonVerify'
@@ -15,7 +16,12 @@ const idle: VerificationApi = {
 
 const render = (verification: VerificationApi, canVerify = true): string =>
   renderToStaticMarkup(
-    <LessonVerify verification={verification} canVerify={canVerify} onVerify={() => undefined} />
+    <LessonVerify
+      verification={verification}
+      banner={describeOutcome(verification.result, verification.failure)}
+      canVerify={canVerify}
+      onVerify={() => undefined}
+    />
   )
 
 describe('LessonCriteria', () => {

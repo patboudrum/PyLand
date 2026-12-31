@@ -54,6 +54,15 @@ export interface LessonCatalog {
   problems: LessonProblem[]
 }
 
+/** Une étape d'un projet guidé. */
+export interface LessonStage {
+  title: string
+  /** Consigne de l'étape (Markdown). */
+  text: string
+  /** Nombre de critères de l'étape : `LessonContent.criteria` les contient tous, dans l'ordre. */
+  criteriaCount: number
+}
+
 export interface LessonContent {
   id: string
   chapterId: string
@@ -66,7 +75,10 @@ export interface LessonContent {
   startCode: string
   /** Critères affichés (cochés par la vérification, étape 5). */
   criteria: { text: string }[]
+  /** Nombre d'indices de la leçon, ou de chaque étape d'un projet. */
   hintCount: number
+  /** Étapes d'un projet guidé ; `null` pour une leçon ordinaire. */
+  stages: LessonStage[] | null
   /** Dossier durable de la leçon et noms des fichiers fournis ; `null` si elle n'en a pas. */
   folder: { files: string[] } | null
 }

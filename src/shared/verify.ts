@@ -45,7 +45,12 @@ export type LessonVerification =
   /** Tous les critères sont réussis : la leçon est validée. */
   | { status: 'reussie'; criteria: CriterionResult[] }
   /** La vérification est allée au bout, mais certains critères ne sont pas réussis. */
-  | { status: 'echec'; criteria: CriterionResult[] }
+  | {
+      status: 'echec'
+      criteria: CriterionResult[]
+      /** Projet guidé : étape (à partir de 1) réussie pour la première fois par cette vérification. */
+      stagePassed?: number
+    }
   /** Limite de temps globale dépassée : les critères sans résultat sont `non-execute`. */
   | { status: 'delai'; criteria: CriterionResult[] }
   | { status: 'annule'; criteria: CriterionResult[] }

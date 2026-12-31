@@ -1,6 +1,7 @@
 // Orchestration de « Vérifier » : lit les tests de la leçon, prépare l'environnement de pytest,
 // lance la vérification. Indépendant d'Electron (tout est injecté). Une seule vérification à la fois.
 
+import { countPassedStages } from '../../shared/stages'
 import type { VerifyStartResult } from '../../shared/verify'
 import type { PytestEnvOutcome } from '../python/pytestEnv'
 import type { LessonReader } from './lessonReader'
@@ -27,6 +28,11 @@ export interface LessonVerifierOptions {
    * rappel ne change jamais le résultat de la vérification.
    */
   onValidated?: (lessonId: string) => void
+  /**
+   * Projet guidé : appelé quand les `stage` premières étapes sont réussies. Note l'étape et renvoie
+   * vrai si elle ne l'était pas encore.
+   */
+  onStagePassed?: (lessonId: string, stage: number) => boolean
 }
 
 export const MAX_STUDENT_CODE_LENGTH = 1_000_000
@@ -89,6 +95,14 @@ export function createLessonVerifier(options: LessonVerifierOptions): LessonVeri
             options.onValidated?.(id)
           } catch {
             // noter la réussite ne doit jamais empêcher l'élève de la voir
+          }
+        }
+        if (result.status === 'echec' && lesson.stageSizes) {
+          const stage = countPassedStages(lesson.stageSizes, result.criteria)
+          try {
+            if (stage > 0 && options.onStagePassed?.(id, stage)) result.stagePassed = stage
+          } catch {
+            // même règle que pour la réussite
           }
         }
         return { ok: true, result }

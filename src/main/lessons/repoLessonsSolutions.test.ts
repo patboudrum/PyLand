@@ -8,9 +8,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { detectPython } from '../python/detector'
 import { createPytestEnv, type PytestEnvOutcome } from '../python/pytestEnv'
 import type { PythonOk } from '../python/runner'
-import type { RawVerification } from '../../shared/verify'
+import { countPassedStages } from '../../shared/stages'
+import type { CriterionResult, RawVerification } from '../../shared/verify'
 import { createLessonReader, type LessonFile } from './lessonReader'
 import { startVerification } from './verifier'
+import { buildVerification } from './verifyResults'
 
 // Contrôle de chaque leçon du dépôt (`lecons/`) avec un vrai Python et un vrai pytest :
 //  1. `solution.py` réussit tous les critères ;
@@ -182,11 +184,21 @@ describe.skipIf(!canRunReal)('leçons du dépôt avec un vrai pytest', () => {
         async () => {
           const data = await reader.getVerification(lesson.id)
           if (!data.ok) throw new Error(data.message)
-          const solution = await readFile(lessonFile(lesson.id, 'solution.py'), 'utf8')
-          const result = await verify(solution, data)
-          const passed = passedTests(result)
-          const missing = data.criteria.filter((c) => !passed.has(c.test)).map((c) => c.test)
-          expect(missing, describeFailures(result)).toEqual([])
+          // Projet guidé : la solution d'une étape réussit cette étape et les précédentes, pas la suite.
+          const sizes = data.stageSizes ?? [data.criteria.length]
+          for (const [index] of sizes.entries()) {
+            const stage = data.stageSizes ? index + 1 : null
+            const solution = await reader.getSolution(lesson.id, stage)
+            if (!solution.ok) throw new Error(solution.message)
+            const result = await verify(solution.code, data)
+            const { criteria } = buildVerification(result, data.criteria) as {
+              criteria: CriterionResult[]
+            }
+            expect(
+              countPassedStages(sizes, criteria),
+              `étape ${stage} : ${describeFailures(result)}`
+            ).toBe(index + 1)
+          }
         },
         T
       )
@@ -199,7 +211,8 @@ describe.skipIf(!canRunReal)('leçons du dépôt avec un vrai pytest', () => {
           const start = await readFile(lessonFile(lesson.id, 'depart.py'), 'utf8')
           const result = await verify(start, data)
           const passed = passedTests(result)
-          const failing = data.criteria.filter((c) => !passed.has(c.test))
+          const first = data.criteria.slice(0, data.stageSizes?.[0]) // projet : la première étape
+          const failing = first.filter((c) => !passed.has(c.test))
           expect(failing.length, "l'exercice est déjà réussi au départ").toBeGreaterThan(0)
         },
         T

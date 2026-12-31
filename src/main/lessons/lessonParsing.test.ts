@@ -87,6 +87,7 @@ describe('parseLessonMeta', () => {
           { text: 'Utilise une boucle for', test: 'test_utilise_for' },
           { text: 'Affiche 1, 2, 3', test: 'test_affichage' }
         ],
+        stages: null,
         unlocks: [],
         linkedLessons: { SyntaxError: '01-bases/04-blocs-indentation' },
         folder: false

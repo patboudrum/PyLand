@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { describeProblems, formatDuration } from '../../../shared/lessonDisplay'
-import { viewCriteria } from '../../../shared/verifyDisplay'
+import { describeStageOutcome, viewStages } from '../../../shared/stages'
+import { describeOutcome, viewCriteria } from '../../../shared/verifyDisplay'
 import type { LessonsApi } from '../hooks/useLessons'
 import type { HelpApi } from '../hooks/useHelp'
 import type { LessonFolderApi } from '../hooks/useLessonFolder'
@@ -10,6 +11,7 @@ import LessonFolder from './LessonFolder'
 import LessonHelp from './LessonHelp'
 import LessonMarkdown from './LessonMarkdown'
 import { RestartButton, RestartConfirm } from './LessonRestart'
+import LessonStages from './LessonStages'
 import LessonVerify from './LessonVerify'
 import ValidatedMark from './ValidatedMark'
 
@@ -23,6 +25,7 @@ function LessonPanel({
   canVerify,
   onVerify,
   validated,
+  stagesPassed,
   canRestart,
   onRestart,
   onReset
@@ -30,6 +33,8 @@ function LessonPanel({
   lessons: LessonsApi
   /** Leçons réussies pendant cette session. */
   validated: ReadonlySet<string>
+  /** Projet guidé : nombre d'étapes réussies (0 pour une leçon ordinaire). */
+  stagesPassed: number
   verification: VerificationApi
   /** Indices et solution de la leçon en cours. */
   help: HelpApi
@@ -53,6 +58,14 @@ function LessonPanel({
   // La confirmation appartient à une leçon : en ouvrir une autre la ferme (rien à réinitialiser).
   const [confirmingFor, setConfirmingFor] = useState<string | null>(null)
   const confirmingRestart = current !== null && confirmingFor === current.id
+
+  const { result, failure } = verification
+  const stageViews = current?.stages
+    ? viewStages(current.stages, current.criteria, stagesPassed, result)
+    : null
+  const banner = stageViews
+    ? describeStageOutcome(stageViews, result, failure)
+    : describeOutcome(result, failure)
 
   const choose = async (id: string): Promise<void> => {
     if (current?.id === id) {
@@ -170,7 +183,7 @@ function LessonPanel({
               <h1 className="lesson-title">{current.title}</h1>
               {validated.has(current.id) && (
                 <p className="lesson-validated">
-                  <ValidatedMark /> Tu as réussi cette leçon.
+                  <ValidatedMark /> Tu as réussi {stageViews ? 'ce projet' : 'cette leçon'}.
                 </p>
               )}
               {current.durationMinutes !== null && (
@@ -186,10 +199,26 @@ function LessonPanel({
                   onOpen={() => void folder.openFolder()}
                 />
               )}
-              <LessonHelp key={current.id} help={help} hintCount={current.hintCount} />
-              <LessonCriteria criteria={viewCriteria(current.criteria, verification.result)} />
+              {stageViews ? (
+                <LessonStages
+                  key={current.id}
+                  stages={stageViews}
+                  help={help}
+                  hintCount={current.hintCount}
+                />
+              ) : (
+                <>
+                  <LessonHelp key={current.id} help={help} hintCount={current.hintCount} />
+                  <LessonCriteria criteria={viewCriteria(current.criteria, result)} />
+                </>
+              )}
             </div>
-            <LessonVerify verification={verification} canVerify={canVerify} onVerify={onVerify} />
+            <LessonVerify
+              verification={verification}
+              banner={banner}
+              canVerify={canVerify}
+              onVerify={onVerify}
+            />
           </>
         )
       )}

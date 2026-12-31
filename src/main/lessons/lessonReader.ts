@@ -19,6 +19,7 @@ import {
   type LessonContent,
   type LessonGetResult,
   type LessonProblem,
+  type LessonStage,
   type SolutionResult
 } from '../../shared/lessons'
 import type { ToolId } from '../../shared/tools'
@@ -53,11 +54,12 @@ export interface LessonReader {
   getVerification(id: string): Promise<LessonVerificationResult>
   /**
    * Un indice de la leçon (`number` de 1 à 3), lu seulement quand l'élève le demande.
+   * `stage` : étape d'un projet guidé (à partir de 1) ; null pour une leçon ordinaire.
    * Le texte des indices ne part jamais avec la leçon (principe 5).
    */
-  getHint(id: string, number: number): Promise<HintResult>
-  /** La solution de la leçon, lue seulement quand l'élève la demande en dernier recours. */
-  getSolution(id: string): Promise<SolutionResult>
+  getHint(id: string, number: number, stage?: number | null): Promise<HintResult>
+  /** La solution de la leçon (ou d'une étape du projet), lue seulement quand l'élève la demande en dernier recours. */
+  getSolution(id: string, stage?: number | null): Promise<SolutionResult>
   /**
    * Fichiers fournis avec la leçon ; `files` vaut `null` si la leçon n'a pas de dossier durable.
    * Réservé au processus principal.
@@ -75,7 +77,14 @@ export interface LessonReader {
 }
 
 export type LessonVerificationResult =
-  | { ok: true; testsSource: string; criteria: Criterion[]; files: LessonFile[] }
+  | {
+      ok: true
+      testsSource: string
+      criteria: Criterion[]
+      files: LessonFile[]
+      /** Nombre de critères de chaque étape d'un projet guidé ; null pour une leçon ordinaire. */
+      stageSizes: number[] | null
+    }
   | { ok: false; message: string }
 
 /** Explique une erreur du système de fichiers à la personne qui écrit les leçons. */
@@ -131,6 +140,13 @@ async function listFolders(dir: string): Promise<{ names: string[]; ignored: str
 const BAD_FOLDER_NAME =
   'Nom de dossier ignoré : il doit s’écrire « 01-nom » (un numéro, un tiret, des minuscules sans accent).'
 
+/** Aide d'une leçon, ou d'une étape d'un projet (jamais envoyée avec la leçon). */
+interface LoadedHelp {
+  /** Les indices, du plus vague au plus précis. */
+  hints: string[]
+  solution: string
+}
+
 interface LoadedLesson {
   content: LessonContent
   unlocks: ToolId[]
@@ -138,9 +154,8 @@ interface LoadedLesson {
   /** Pour la vérification (jamais envoyé à l'interface). */
   testsSource: string
   criteria: Criterion[]
-  /** Les indices, du plus vague au plus précis (jamais envoyés avec la leçon). */
-  hints: string[]
-  solution: string
+  /** Une seule aide pour une leçon ordinaire, une par étape pour un projet. */
+  help: LoadedHelp[]
   files: LessonFile[]
 }
 
@@ -290,20 +305,21 @@ export function createLessonReader(rootDir: string): LessonReader {
         problem('erreur', `${id}/lecon.md`, 'Le fichier est vide.')
       const startCode = await read(`${id}/depart.py`)
       const testsSource = await read(`${id}/tests.py`)
-      const solution = await read(`${id}/solution.py`)
-      const hintsText = await read(`${id}/indices.md`)
 
-      let hintCount = HINT_COUNT
-      let hints: string[] = []
-      if (hintsText !== null) {
-        const parsed = parseHints(hintsText)
-        if (!parsed.ok) {
-          for (const message of parsed.messages) problem('erreur', `${id}/indices.md`, message)
-        } else {
-          hints = parsed.value
-          hintCount = hints.length
+      // Leçon ordinaire : indices et solution à sa racine. Projet : un sous-dossier par étape, avec
+      // en plus sa consigne. Tout ce qui manque est signalé, et écarte la leçon.
+      const help: LoadedHelp[] = []
+      const stages: LessonStage[] = []
+      if (meta?.stages) {
+        for (const [index, stage] of meta.stages.entries()) {
+          const where = `${id}/etape-${index + 1}`
+          const stageText = await read(`${where}/consigne.md`)
+          if (stageText !== null && stageText.trim() === '')
+            problem('erreur', `${where}/consigne.md`, 'Le fichier est vide.')
+          stages.push({ ...stage, text: stageText ?? '' })
+          help.push(await loadHelp(where))
         }
-      }
+      } else if (meta) help.push(await loadHelp(id))
 
       if (meta && testsSource !== null) {
         const defined = findTestNames(testsSource)
@@ -328,14 +344,7 @@ export function createLessonReader(rootDir: string): LessonReader {
       }
 
       const broken = problems.slice(before).some((p) => p.level === 'erreur')
-      if (
-        broken ||
-        !meta ||
-        text === null ||
-        startCode === null ||
-        solution === null ||
-        testsSource === null
-      ) {
+      if (broken || !meta || text === null || startCode === null || testsSource === null) {
         return null
       }
       return {
@@ -348,17 +357,28 @@ export function createLessonReader(rootDir: string): LessonReader {
           text,
           startCode,
           criteria: meta.criteria.map((c) => ({ text: c.text })),
-          hintCount,
+          hintCount: HINT_COUNT,
+          stages: meta.stages ? stages : null,
           folder: meta.folder ? { files: files.map((f) => f.name) } : null
         },
         unlocks: meta.unlocks,
         links: meta.linkedLessons,
         testsSource,
         criteria: meta.criteria,
-        hints,
-        solution,
+        help,
         files
       }
+    }
+
+    /** Indices et solution d'un dossier (la leçon, ou une étape). Les problèmes sont signalés. */
+    async function loadHelp(where: string): Promise<LoadedHelp> {
+      const solution = await read(`${where}/solution.py`)
+      const text = await read(`${where}/indices.md`)
+      const hints = text === null ? null : parseHints(text)
+      if (hints && !hints.ok) {
+        for (const message of hints.messages) problem('erreur', `${where}/indices.md`, message)
+      }
+      return { hints: hints?.ok ? hints.value : [], solution: solution ?? '' }
     }
 
     /** Fichiers fournis avec la leçon : le sous-dossier `fichiers/` est facultatif. */
@@ -414,6 +434,12 @@ export function createLessonReader(rootDir: string): LessonReader {
     return { ok: false, message: 'Leçon introuvable.' }
   }
 
+  /** Aide demandée : `stage` doit être donné pour un projet, et seulement pour un projet. */
+  function helpFor(lesson: LoadedLesson, stage: number | null): LoadedHelp | undefined {
+    if ((stage !== null) !== (lesson.content.stages !== null)) return undefined
+    return lesson.help[(stage ?? 1) - 1]
+  }
+
   return {
     async list() {
       const { chapters, problems } = await load()
@@ -429,7 +455,8 @@ export function createLessonReader(rootDir: string): LessonReader {
       const found = await find(id)
       if (!found.ok) return found
       const { testsSource, criteria, files } = found.lesson
-      return { ok: true, testsSource, criteria, files }
+      const stageSizes = found.lesson.content.stages?.map((s) => s.criteriaCount) ?? null
+      return { ok: true, testsSource, criteria, files, stageSizes }
     },
 
     async getFolder(id) {
@@ -438,18 +465,20 @@ export function createLessonReader(rootDir: string): LessonReader {
       return { ok: true, files: found.lesson.content.folder ? found.lesson.files : null }
     },
 
-    async getHint(id, number) {
+    async getHint(id, number, stage = null) {
       const found = await find(id)
       if (!found.ok) return found
-      const text = Number.isInteger(number) ? found.lesson.hints[number - 1] : undefined
+      const text = helpFor(found.lesson, stage)?.hints[number - 1]
       if (text === undefined) return { ok: false, message: 'Cet indice n’existe pas.' }
       return { ok: true, number, text }
     },
 
-    async getSolution(id) {
+    async getSolution(id, stage = null) {
       const found = await find(id)
       if (!found.ok) return found
-      return { ok: true, code: found.lesson.solution }
+      const help = helpFor(found.lesson, stage)
+      if (!help) return { ok: false, message: 'Cette solution n’existe pas.' }
+      return { ok: true, code: help.solution }
     },
 
     async getErrorGuide() {

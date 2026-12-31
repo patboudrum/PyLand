@@ -77,10 +77,19 @@ export interface Criterion {
   test: string
 }
 
+/** Une étape d'un projet guidé, telle que `meta.yaml` la décrit. */
+export interface StageMeta {
+  title: string
+  criteriaCount: number
+}
+
 export interface LessonMeta {
   title: string
   durationMinutes: number | null
+  /** Tous les critères, dans l'ordre (ceux des étapes à la suite, pour un projet). */
   criteria: Criterion[]
+  /** Étapes d'un projet guidé (champ `etapes`), ou null. */
+  stages: StageMeta[] | null
   unlocks: ToolId[]
   /** Type d'erreur Python -> identifiant de la leçon de rappel. */
   linkedLessons: Record<string, string>
@@ -122,15 +131,17 @@ export function parseLessonMeta(value: unknown): Parsed<LessonMeta> {
   }
 
   const criteria: Criterion[] = []
-  const rawCriteria = value.criteres
-  if (!Array.isArray(rawCriteria) || rawCriteria.length === 0) {
-    messages.push(
-      'Le champ « criteres » est manquant : il faut au moins un critère (« texte » et « test »).'
-    )
-  } else {
-    const seen = new Set<string>()
+  const seen = new Set<string>()
+  /** `prefix` : « Étape n° 2, » pour un projet, vide pour une leçon ordinaire. */
+  const readCriteria = (rawCriteria: unknown, prefix = ''): void => {
+    if (!Array.isArray(rawCriteria) || rawCriteria.length === 0) {
+      messages.push(
+        `${prefix}Le champ « criteres » est manquant : il faut au moins un critère (« texte » et « test »).`
+      )
+      return
+    }
     rawCriteria.forEach((item, index) => {
-      const label = `Critère n° ${index + 1}`
+      const label = `${prefix}Critère n° ${index + 1}`
       if (!isDict(item)) {
         messages.push(`${label} : il faut les champs « texte » et « test ».`)
         return
@@ -148,6 +159,25 @@ export function parseLessonMeta(value: unknown): Parsed<LessonMeta> {
         seen.add(test)
       }
       if (text && TEST_NAME.test(test)) criteria.push({ text, test })
+    })
+  }
+
+  let stages: StageMeta[] | null = null
+  const rawStages = value.etapes
+  if (rawStages === undefined || rawStages === null) {
+    readCriteria(value.criteres)
+  } else if (value.criteres !== undefined) {
+    messages.push('Un projet range ses critères dans « etapes » : retire le champ « criteres ».')
+  } else if (!Array.isArray(rawStages) || rawStages.length < 2) {
+    messages.push('Le champ « etapes » doit être une liste d’au moins deux étapes.')
+  } else {
+    stages = rawStages.map((stage, index) => {
+      const prefix = `Étape n° ${index + 1} : `
+      const before = criteria.length
+      const stageTitle = isDict(stage) ? nonEmptyString(stage.titre, MAX_TITLE) : null
+      if (!stageTitle) messages.push(`${prefix}le champ « titre » est manquant.`)
+      readCriteria(isDict(stage) ? stage.criteres : undefined, prefix)
+      return { title: stageTitle ?? '', criteriaCount: criteria.length - before }
     })
   }
 
@@ -194,7 +224,10 @@ export function parseLessonMeta(value: unknown): Parsed<LessonMeta> {
   }
 
   if (messages.length > 0 || !title) return { ok: false, messages }
-  return { ok: true, value: { title, durationMinutes, criteria, unlocks, linkedLessons, folder } }
+  return {
+    ok: true,
+    value: { title, durationMinutes, criteria, stages, unlocks, linkedLessons, folder }
+  }
 }
 
 /** Noms des fonctions `test_...` définies dans un fichier de tests. */

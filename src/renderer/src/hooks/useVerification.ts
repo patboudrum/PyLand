@@ -41,7 +41,7 @@ const empty = (lessonId: string | null): Stored => ({
  */
 export function useVerification(
   lessonId: string | null,
-  /** Appelé chaque fois qu'une vérification réussit tous les critères de la leçon. */
+  /** Appelé quand une vérification réussit toute la leçon, ou une nouvelle étape d'un projet. */
   onValidated?: (lessonId: string) => void
 ): VerificationApi {
   const [stored, setStored] = useState<Stored>(() => empty(lessonId))
@@ -99,7 +99,10 @@ export function useVerification(
       pending.current = false
     }
     // Une réussite est réelle même si l'élève a changé de leçon à cet instant : on la note d'abord.
-    if (outcome.result?.status === 'reussie') onValidatedRef.current?.(id)
+    const { result } = outcome
+    if (result?.status === 'reussie' || (result?.status === 'echec' && result.stagePassed)) {
+      onValidatedRef.current?.(id)
+    }
     if (generation.current !== mine) return // l'élève a changé de leçon entre-temps
     setStored((s) => ({
       lessonId: id,

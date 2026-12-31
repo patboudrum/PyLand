@@ -25,8 +25,14 @@ import { createLessonVerifier } from './verifyService'
  * dans les ressources de l'application une fois installée (voir `electron-builder.yml`).
  */
 export function lessonsRoot(): string {
-  return app.isPackaged ? join(process.resourcesPath, 'lecons') : join(app.getAppPath(), 'lecons')
+  if (app.isPackaged) return join(process.resourcesPath, 'lecons')
+  // Outil de test (jamais actif dans l'application installée) : un autre dossier de leçons.
+  return process.env['PYLAND_LESSONS_DIR'] || join(app.getAppPath(), 'lecons')
 }
+
+/** Étape d'un projet guidé reçue de l'interface (null : leçon ordinaire). */
+const isStage = (value: unknown): value is number | null =>
+  value === null || (Number.isInteger(value) && (value as number) >= 1)
 
 /**
  * Branche la lecture des leçons sur les canaux IPC `lessons:list` et `lessons:get`,
@@ -42,7 +48,8 @@ export function registerLessonsIpc(
     reader,
     ensurePytestEnv: python.ensurePytestEnv,
     baseDir: join(app.getPath('temp'), 'pyland-verify'),
-    onValidated: (lessonId) => progress.markValidated(lessonId)
+    onValidated: (lessonId) => progress.markValidated(lessonId),
+    onStagePassed: (lessonId, stage) => progress.recordStagePassed(lessonId, stage)
   })
 
   ipcMain.handle('lessons:list', (): Promise<LessonCatalog> => reader.list())
@@ -82,7 +89,7 @@ export function registerLessonsIpc(
   // l'identifiant (jamais un chemin) et le numéro de l'indice.
   ipcMain.handle(
     'lessons:hint',
-    async (_event, id: unknown, number: unknown): Promise<HintResult> => {
+    async (_event, id: unknown, number: unknown, stage: unknown): Promise<HintResult> => {
       if (typeof id !== 'string' || id.length > 200) {
         return { ok: false, message: 'Leçon introuvable.' }
       }
@@ -90,23 +97,27 @@ export function registerLessonsIpc(
         typeof number !== 'number' ||
         !Number.isInteger(number) ||
         number < 1 ||
-        number > HINT_COUNT
+        number > HINT_COUNT ||
+        !isStage(stage)
       ) {
         return { ok: false, message: 'Cet indice n’existe pas.' }
       }
-      const hint = await reader.getHint(id, number)
-      if (hint.ok) progress.recordHint(id, number) // noté ici, pas par l'interface
+      const hint = await reader.getHint(id, number, stage)
+      if (hint.ok) progress.recordHint(id, number, stage) // noté ici, pas par l'interface
       return hint
     }
   )
 
-  ipcMain.handle('lessons:solution', async (_event, id: unknown): Promise<SolutionResult> => {
-    if (typeof id !== 'string' || id.length > 200)
-      return { ok: false, message: 'Leçon introuvable.' }
-    const solution = await reader.getSolution(id)
-    if (solution.ok) progress.recordSolutionViewed(id)
-    return solution
-  })
+  ipcMain.handle(
+    'lessons:solution',
+    async (_event, id: unknown, stage: unknown): Promise<SolutionResult> => {
+      if (typeof id !== 'string' || id.length > 200 || !isStage(stage))
+        return { ok: false, message: 'Leçon introuvable.' }
+      const solution = await reader.getSolution(id, stage)
+      if (solution.ok) progress.recordSolutionViewed(id, stage)
+      return solution
+    }
+  )
 
   // Le renderer ne donne que l'identifiant de la leçon et le code : `tests.py` reste ici.
   ipcMain.handle(

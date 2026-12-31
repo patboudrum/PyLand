@@ -1,19 +1,22 @@
-import { describeOutcome, VERIFY_SHORTCUT } from '../../../shared/verifyDisplay'
+import { VERIFY_SHORTCUT, type VerifyBanner } from '../../../shared/verifyDisplay'
 import type { VerificationApi } from '../hooks/useVerification'
 
 /** Bas du panneau de leçon : bouton Vérifier (ou Annuler) et message sur le résultat. */
 function LessonVerify({
   verification,
+  banner: outcome,
   canVerify,
   onVerify
 }: {
   verification: VerificationApi
+  /** Message sur le résultat de la dernière vérification (null : rien à dire). */
+  banner: VerifyBanner | null
   /** Faux si Python manque, ou en cours de détection. */
   canVerify: boolean
   onVerify: () => void
 }): React.JSX.Element {
-  const { running, slow, result, failure, cancel } = verification
-  const banner = running ? null : describeOutcome(result, failure)
+  const { running, slow, cancel } = verification
+  const banner = running ? null : outcome
 
   return (
     <div className="lesson-verify">
