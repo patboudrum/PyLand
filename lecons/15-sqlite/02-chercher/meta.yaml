@@ -1,0 +1,17 @@
+titre: Chercher dans une base
+duree_minutes: 15
+dossier: true
+# fichiers/films.db : table films (titre TEXT, annee INTEGER), 6 films (la même liste que dans tests.py).
+criteres:
+  - texte: La phrase SQL utilise WHERE et ORDER BY
+    test: test_phrase_sql
+  - texte: Il affiche les bons films, avec leur année
+    test: test_bons_films
+  - texte: Les films vont du plus ancien au plus récent
+    test: test_ordre
+  - texte: S'il n'y en a aucun, il affiche « Aucun film »
+    test: test_aucun_film
+debloque: []
+# Une ligne mal décalée. Pas de NameError : voir la première leçon du chapitre.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

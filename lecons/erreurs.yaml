@@ -752,6 +752,100 @@ PermissionError:
     - "Écris dans ton dossier de documents plutôt que dans un dossier protégé du système."
   lecon: 14-fichiers/01-lire
 
+# ---------------------------------------------------------------------------
+# Bases de données (module sqlite3)
+# ---------------------------------------------------------------------------
+
+OperationalError:
+  titre: La base de données n'a pas pu exécuter ta phrase SQL
+  explication: |
+    Python a bien envoyé ta phrase SQL, mais la base n'a pas réussi à l'exécuter.
+  pistes:
+    - "Relis la phrase SQL de la ligne indiquée : l'ordre des mots, les virgules et les parenthèses."
+    - "Vérifie le nom de la table et des colonnes, lettre par lettre."
+  lecon: 15-sqlite/01-creer-table
+  cas:
+    - motif: "no such table: (?<table>.+)"
+      titre: La table « {table} » n'existe pas
+      explication: |
+        Tu utilises la table `{table}`, mais cette base ne la contient pas. Son nom est mal écrit, ou elle n'a pas encore été créée.
+      pistes:
+        - "Crée la table avant de t'en servir : `CREATE TABLE IF NOT EXISTS ...`."
+        - "Vérifie le nom du fichier dans `sqlite3.connect(...)` : s'il est mal écrit, SQLite crée une **nouvelle base vide**, sans rien dire."
+    - motif: "no such column: (?<colonne>.+)"
+      titre: La colonne « {colonne} » n'existe pas
+      lecon: 15-sqlite/02-chercher
+      explication: |
+        La base cherche une colonne appelée `{colonne}` et ne la trouve pas. Le nom est mal écrit, ou `{colonne}` n'est pas une colonne mais une **valeur**.
+      pistes:
+        - "Vérifie le nom des colonnes dans le `CREATE TABLE`."
+        - "Si c'est une valeur, mets un `?` à sa place et donne-la dans une liste : `execute(\"... WHERE nom = ?\", [nom])`."
+    - motif: "table (?<table>.+) already exists"
+      titre: La table « {table} » existe déjà
+      explication: |
+        La table a été créée lors d'une exécution précédente, et elle est toujours dans la base. On ne peut pas la créer deux fois.
+      pistes:
+        - "Écris `CREATE TABLE IF NOT EXISTS` : la table ne sera créée que si elle manque."
+    - motif: "has (?<colonnes>[0-9]+) columns? but (?<valeurs>[0-9]+) values? were supplied"
+      titre: Il n'y a pas autant de valeurs que de colonnes
+      explication: |
+        La table a {colonnes} colonne(s), mais ton `INSERT` donne {valeurs} valeur(s).
+      pistes:
+        - "Mets un `?` par colonne : pour deux colonnes, `VALUES (?, ?)`."
+    - motif: "near .(?<mot>.+).: syntax error"
+      titre: Une faute dans la phrase SQL
+      explication: |
+        La base ne comprend plus ta phrase en arrivant à `{mot}`. La faute est à cet endroit, ou juste avant.
+      pistes:
+        - "Vérifie l'orthographe des mots SQL, et leur ordre : `SELECT`, `FROM`, `WHERE`, `ORDER BY`."
+        - "Vérifie les virgules entre les colonnes."
+        - "Si tu as collé une variable dans la phrase, son texte la casse peut-être (une apostrophe suffit). Utilise des `?`."
+    - motif: incomplete input
+      titre: La phrase SQL n'est pas finie
+      explication: |
+        La base est arrivée au bout de ta phrase alors qu'elle attendait une suite.
+      pistes:
+        - "Vérifie que chaque parenthèse ouverte dans la phrase SQL est refermée."
+        - "Vérifie qu'il y a bien une condition après `WHERE`."
+
+ProgrammingError:
+  titre: La base de données est mal utilisée
+  explication: |
+    Le problème ne vient pas de la phrase SQL, mais de la façon dont le programme l'envoie à la base.
+  pistes:
+    - "Vérifie que chaque `?` a sa valeur, et que les valeurs sont dans une liste."
+    - "Vérifie que la base est encore ouverte à cet endroit."
+  lecon: 15-sqlite/01-creer-table
+  cas:
+    - motif: "statement uses (?<attendu>[0-9]+), and there are (?<recu>[0-9]+) supplied"
+      titre: Il n'y a pas autant de valeurs que de « ? »
+      explication: |
+        Ta phrase SQL contient {attendu} « ? », mais tu as donné {recu} valeur(s).
+      pistes:
+        - "Donne une valeur par `?`, dans une liste : `execute(\"INSERT INTO films VALUES (?, ?)\", [titre, annee])`."
+        - "Même pour une seule valeur, il faut les crochets : `[nom]`. Sans eux, Python compte chaque **lettre** du texte comme une valeur."
+    - motif: parameters are of unsupported type
+      titre: Les valeurs doivent être dans une liste
+      explication: |
+        Tu as donné une valeur seule à `execute(...)`, mais il attend une **liste** de valeurs, même s'il n'y en a qu'une.
+      pistes:
+        - "Ajoute des crochets autour de la valeur : `[annee]`."
+    - motif: closed database
+      titre: La base est déjà fermée
+      explication: |
+        Tu te sers de la base après `connexion.close()`. Une fois fermée, on ne peut plus l'utiliser.
+      pistes:
+        - "Place `connexion.close()` tout à la fin, après la dernière ligne qui utilise la base."
+
+DatabaseError:
+  titre: Ce fichier n'est pas une base de données
+  explication: |
+    SQLite a ouvert le fichier, mais son contenu n'est pas celui d'une base : c'est un autre type de fichier, ou la base est abîmée.
+  pistes:
+    - "Vérifie le nom du fichier dans `sqlite3.connect(...)`."
+    - "Dans une leçon, clique sur **Recommencer** pour remettre les fichiers fournis dans leur état d'origine."
+  lecon: 15-sqlite/01-creer-table
+
 EOFError:
   titre: Le programme attendait une réponse qui n'est pas venue
   explication: |

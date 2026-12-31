@@ -1,0 +1,14 @@
+titre: Une base et des fonctions
+duree_minutes: 20
+dossier: true
+criteres:
+  - texte: ajouter range un score dans la base et l'enregistre
+    test: test_ajouter
+  - texte: classement renvoie les scores, du meilleur au moins bon
+    test: test_classement
+  - texte: record renvoie le meilleur score, ou 0 si la table est vide
+    test: test_record
+debloque: []
+# Une ligne mal décalée. Pas de NameError : voir la première leçon du chapitre.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

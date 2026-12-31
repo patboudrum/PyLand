@@ -1,0 +1,17 @@
+titre: Créer une table et y ranger des lignes
+duree_minutes: 15
+dossier: true
+criteres:
+  - texte: La table films est créée avec les colonnes titre et annee
+    test: test_table
+  - texte: Le film est enregistré dans la base
+    test: test_film_enregistre
+  - texte: Un titre avec une apostrophe est accepté
+    test: test_apostrophe
+  - texte: Les films des exécutions précédentes sont gardés
+    test: test_garde_les_films
+debloque: []
+# Une ligne mal décalée. Pas de NameError ici : un `import sqlite3` oublié doit renvoyer vers la
+# leçon choisie par erreurs.yaml.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

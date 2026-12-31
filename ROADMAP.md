@@ -432,7 +432,11 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
     - Vérifié : 31 réponses d'élèves dans `repoFichiersLessons.test.ts`, et les trois leçons faites dans l'application réelle
     - Corrigé au passage (CSS) : une longue ligne de code élargissait le panneau de leçon, et une barre de défilement en trop apparaissait à droite de la fenêtre dans toutes les leçons
     - Choix à relire : `with open` est exigé dans la première leçon seulement ; l'encodage est jugé sur le résultat (accents lisibles), pas sur la présence de `encoding=`
-- ⬜ **9H** Chapitre 15 Les bases de données SQLite (4 leçons) : créer une table et insérer (avec `?`) ; chercher (`SELECT`, `WHERE`, `ORDER BY`) ; modifier et supprimer ; utiliser la base depuis des fonctions
+- ✅ **9H** Chapitre 15 Les bases de données SQLite (4 leçons, validé) : créer une table et insérer (avec `?`) ; chercher (`SELECT`, `WHERE`, `ORDER BY`) ; modifier et supprimer ; utiliser la base depuis des fonctions
+  - Bases fournies : `films.db` (leçon 2) et `stock.db` (leçon 3), remises d'origine par Recommencer
+  - Explications ajoutées dans `erreurs.yaml` : `OperationalError`, `ProgrammingError`, `DatabaseError` (10 situations, vérifiées avec toutes les versions de Python installées)
+  - Vérifié : 40 réponses d'élèves dans `repoSqliteLessons.test.ts`, et les quatre leçons faites dans l'application réelle
+  - Choix à relire : les valeurs des `?` sont données dans une liste (`[titre, annee]`), car les tuples ne sont pas enseignés ; une phrase SQL construite avec une f-string est refusée par un titre à apostrophe ; `WHERE` et `ORDER BY` sont exigés dans la leçon 2
 - ⬜ **9I** Chapitre 16 Les classes (3 leçons) : classe, `__init__` et attributs ; méthodes ; plusieurs objets dans une liste
 - ⬜ **9J** Chapitre 17 Projet final : le carnet d'adresses enregistré dans SQLite (1 leçon)
 
@@ -450,7 +454,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 | ~~`KeyError`, `TypeError` sur les clés~~ | fait en 9C |
 | ~~`ImportError`, `ModuleNotFoundError`, cas `random` et `math` de `ValueError` / `IndexError`~~ | fait en 9D |
 | ~~`OSError`, `FileNotFoundError`, `PermissionError`, `UnicodeDecodeError`~~ | fait en 9G |
-| Erreurs de `sqlite3` | 9H (explications à écrire : absentes d'`erreurs.yaml`) |
+| ~~Erreurs de `sqlite3`~~ | fait en 9H |
 | `RecursionError` | aucune leçon prévue |
 
 **Écarté volontairement pour l'instant** : tuples et ensembles en leçon à part, compréhensions de liste, récursivité, héritage, modules écrits par l'élève (PyLand n'ouvre qu'un fichier à la fois), `pip`. Tkinter reste en version 3, PySide6 en version 4.
@@ -512,4 +516,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G faite (dossier durable par leçon et chapitre 14) et validée.
+31 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G faite (dossier durable par leçon et chapitre 14) et validée ; 9H faite (chapitre 15, SQLite) et validée.

@@ -673,6 +673,67 @@ const EXAMPLES: Example[] = [
     type: 'ImportError',
     title: "« nope » n'existe pas dans le module « math »"
   },
+  // --- Bases de données
+  {
+    nom: 'table absente',
+    code: 'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nc.execute("SELECT * FROM film")\n',
+    type: 'OperationalError',
+    title: "La table « film » n'existe pas"
+  },
+  {
+    nom: 'colonne absente',
+    code: 'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nc.execute("SELECT * FROM films WHERE titre = Totoro")\n',
+    type: 'OperationalError',
+    title: "La colonne « Totoro » n'existe pas"
+  },
+  {
+    nom: 'table déjà créée',
+    code: 'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nc.execute("CREATE TABLE films (titre TEXT)")\n',
+    type: 'OperationalError',
+    title: 'La table « films » existe déjà'
+  },
+  {
+    nom: 'pas assez de valeurs pour les colonnes',
+    code: 'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nc.execute("INSERT INTO films VALUES (?)", ["a"])\n',
+    type: 'OperationalError',
+    title: "Il n'y a pas autant de valeurs que de colonnes"
+  },
+  {
+    nom: 'faute de SQL',
+    code: 'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nc.execute("SELEC * FROM films")\n',
+    type: 'OperationalError',
+    title: 'Une faute dans la phrase SQL'
+  },
+  {
+    nom: 'phrase SQL inachevée',
+    code: 'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nc.execute("INSERT INTO films VALUES (?, ?")\n',
+    type: 'OperationalError',
+    title: "La phrase SQL n'est pas finie"
+  },
+  {
+    nom: 'valeur sans crochets',
+    code: 'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nc.execute("SELECT * FROM films WHERE titre = ?", "Totoro")\n',
+    type: 'ProgrammingError',
+    title: "Il n'y a pas autant de valeurs que de « ? »"
+  },
+  {
+    nom: 'nombre sans crochets',
+    code: 'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nc.execute("SELECT * FROM films WHERE annee = ?", 1988)\n',
+    type: 'ProgrammingError',
+    title: 'Les valeurs doivent être dans une liste'
+  },
+  {
+    nom: 'base fermée',
+    code: 'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nc.close()\nc.execute("SELECT 1")\n',
+    type: 'ProgrammingError',
+    title: 'La base est déjà fermée'
+  },
+  {
+    nom: 'pas une base',
+    code: 'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nopen("z.db", "w").write("bonjour " * 200)\nsqlite3.connect("z.db").execute("SELECT * FROM a")\n',
+    type: 'DatabaseError',
+    title: "Ce fichier n'est pas une base de données"
+  },
   // --- Fichiers et autres
   {
     nom: 'écrire un nombre',
@@ -924,6 +985,26 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
       ['TypeError (write)', 'open("z.txt", "w").write(3)\n', '14-fichiers/02-ecrire'],
       ['JSONDecodeError', 'import json\njson.loads("")\n', '14-fichiers/03-json'],
       ['AttributeError (json.load)', 'import json\njson.load("z.json")\n', '14-fichiers/03-json'],
+      [
+        'OperationalError (table absente)',
+        'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nc.execute("SELECT * FROM film")\n',
+        '15-sqlite/01-creer-table'
+      ],
+      [
+        'OperationalError (colonne absente)',
+        'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nc.execute("SELECT * FROM films WHERE titre = Totoro")\n',
+        '15-sqlite/02-chercher'
+      ],
+      [
+        'ProgrammingError (valeur sans crochets)',
+        'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nc.execute("SELECT * FROM films WHERE titre = ?", "Totoro")\n',
+        '15-sqlite/01-creer-table'
+      ],
+      [
+        'DatabaseError (pas une base)',
+        'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nopen("z.db", "w").write("bonjour " * 200)\nsqlite3.connect("z.db").execute("SELECT * FROM a")\n',
+        '15-sqlite/01-creer-table'
+      ],
       ['TypeError (texte + nombre)', 'print("a" + 1)\n', '02-variables/03-texte'],
       ['TypeError (texte comparé)', 'print("5" > 3)\n', '03-saisie/02-demander-nombre'],
       ['TypeError (arguments)', 'def f(x):\n    pass\nf(1, 2)\n', '07-fonctions/01-fonctions']
