@@ -378,12 +378,17 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
           'def test_relance(run):',
           '    suite = run(fichiers=run().fichiers)',
           '    assert suite.fichiers["journal.txt"] == "été\\nété\\n"',
+          'def test_binaire(run):',
+          '    octets = bytes(range(256)) + b"\\r\\n"',
+          '    sortie = run(fichiers={"base.db": octets})',
+          '    with open(sortie.dossier + "/base.db", "rb") as f:',
+          '        assert f.read() == octets',
           ''
         ].join('\n')
         const files = [{ name: 'courses.txt', path: provided }]
         const result = await verify(student, tests, { files })
         expect(names(result, 'failed')).toEqual([])
-        expect(names(result, 'passed')).toHaveLength(4)
+        expect(names(result, 'passed')).toHaveLength(5)
         expect(await readFile(provided, 'utf8')).toBe('pain\n')
       },
       T

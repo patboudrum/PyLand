@@ -14,7 +14,8 @@ Fixtures fournies aux fonctions de test :
   programme de l'élève : s'il a oublié le sien, il a bien l'erreur.
   Chaque exécution a son propre dossier courant, neuf, qui contient une copie des fichiers fournis
   avec la leçon. ``fichiers`` : dictionnaire nom -> texte qui en ajoute ou en remplace
-  (``{"courses.txt": "pain\\nlait\\n"}``) ; la valeur ``None`` retire le fichier. Le texte renvoyé a aussi les attributs ``.erreurs`` (ce que Python a
+  (``{"courses.txt": "pain\\nlait\\n"}``) ; la valeur ``None`` retire le fichier, et des octets
+  (``bytes``) sont écrits tels quels, par exemple une base SQLite. Le texte renvoyé a aussi les attributs ``.erreurs`` (ce que Python a
   affiché en cas de plantage), ``.code_retour`` et ``.ok``, plus ``.fichiers`` : les fichiers présents
   à la fin (nom -> texte), et ``.dossier`` : leur dossier. Pour relancer le programme avec ce qu'il a
   laissé : ``run(fichiers=sortie.fichiers)``.
@@ -162,7 +163,10 @@ def _new_folder(fichiers):
     shutil.copytree(os.environ["PYLAND_FILES_DIR"], folder)
     for name, text in (fichiers or {}).items():
         path = os.path.join(folder, name)
-        if text is not None:
+        if isinstance(text, bytes):
+            with open(path, "wb") as f:
+                f.write(text)
+        elif text is not None:
             with open(path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
         elif os.path.exists(path):
