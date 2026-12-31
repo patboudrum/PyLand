@@ -1,0 +1,13 @@
+titre: Voir ton programme avancer
+duree_minutes: 12
+criteres:
+  - texte: Pour 4 semaines, le total affiché est 10
+    test: test_quatre_semaines
+  - texte: Avec d'autres durées (6, 2 et 1 semaines), le total est juste
+    test: test_autres_durees
+debloque: []
+# Un `:` oublié ou une faute de frappe, un nom de variable mal écrit.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables

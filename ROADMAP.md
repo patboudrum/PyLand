@@ -493,9 +493,16 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - Contenu des objets de l'élève dans le panneau Variables (`self`, `nom = 'Mia'`), attribut changé en jaune ; un seul niveau
   - Commandes déplacées de l'en-tête vers une barre au-dessus du code : le nom du fichier reste lisible
 
-### ⬜ Étape 11 : interface qui se dévoile
+### 🔄 Étape 11 : interface qui se dévoile *(plan validé par Patrick le 31 décembre 2026)*
 
-- Une nouvelle leçon à la fin du chapitre 5 (boucles) débloque le pas à pas (champ `debloque`) ; un élève déjà plus loin l'a tout de suite. D'ici là, le bouton est visible pour tous
+- ✅ **11A. La leçon « Voir ton programme avancer »** (`05-boucles/04-pas-a-pas`)
+  - Présente Pas à pas, Ligne suivante, le panneau Variables et Continuer ; le bouton reste visible pour tous jusqu'à la 11B
+  - Exercice : une tirelire dont le total est faux sans aucune erreur (`total = 0` dans la boucle) ; seul le résultat est jugé, pas l'usage du pas à pas
+  - Testé : bonnes et mauvaises réponses (`repoBouclesLessons.test.ts`), parcours complet en pilotant l'application
+- ⬜ **11B. Le déblocage** : `debloque: [pas-a-pas]` dans cette leçon
+  - Débloqué dès que l'élève ouvre la leçon, ou s'il a déjà réussi une leçon placée après elle ; acquis ensuite, effacé par « Réinitialiser la progression »
+  - Verrouillé (mode Apprendre) : bouton absent, F10 sans effet, pas de point d'arrêt ; en mode Créer, l'outil est toujours visible
+  - Message unique au déblocage ; l'outil reste visible si la leçon qui le débloque est absente ou illisible ; nom d'outil inconnu signalé
 
 ### ⬜ Étape 12 : projets guidés
 
@@ -553,6 +560,6 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée.
+31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée.
 
 31 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G faite (dossier durable par leçon et chapitre 14) et validée ; 9H faite (chapitre 15, SQLite) et validée ; 9I faite (chapitre 16, les classes) et validée ; 9J faite (chapitre 17, projet final) et validée : étape 9 terminée.

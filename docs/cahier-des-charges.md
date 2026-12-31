@@ -178,7 +178,7 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 - Nom définitif du projet: PyLand
 - pytest : installé par PyLand dans un environnement virtuel qui lui est propre (le Python de l’élève reste celui de l’ordinateur), **sans internet** : les fichiers d’installation de pytest sont livrés avec PyLand
 - debugpy (exécution pas à pas) : livré et installé de la même façon, dans le même environnement que pytest
-- Pas à pas : « Ligne suivante » entre dans les fonctions de l’élève, jamais dans celles de Python ; une leçon à la fin du chapitre sur les boucles débloquera l’outil
+- Pas à pas : « Ligne suivante » entre dans les fonctions de l’élève, jamais dans celles de Python ; une leçon à la fin du chapitre sur les boucles débloquera l’outil, dès son ouverture ; en mode Créer, il est toujours visible
 - Projets guidés : seule la calculatrice reste à écrire, le nombre secret et le carnet d’adresses sont déjà des leçons
 - Progression : base SQLite locale
 - Autocomplétion Pyright : intégrée à la version 1, en sous-étape 3D de la feuille de route
