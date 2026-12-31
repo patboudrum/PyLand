@@ -1,0 +1,15 @@
+titre: Garder un dictionnaire dans un fichier
+duree_minutes: 15
+dossier: true
+criteres:
+  - texte: Au premier lancement, le contact est enregistré dans contacts.json
+    test: test_premier_lancement
+  - texte: Les contacts déjà enregistrés sont gardés
+    test: test_garde_les_contacts
+  - texte: Le programme affiche le bon nombre de contacts
+    test: test_nombre
+debloque: []
+# Une ligne mal décalée. Pas de NameError ici : un `import json` oublié doit renvoyer vers la leçon
+# choisie par erreurs.yaml.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

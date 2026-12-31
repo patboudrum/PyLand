@@ -1,0 +1,15 @@
+titre: Écrire dans un fichier
+duree_minutes: 12
+dossier: true
+criteres:
+  - texte: La phrase est enregistrée dans journal.txt
+    test: test_enregistre
+  - texte: Les phrases des exécutions précédentes sont gardées, une par ligne
+    test: test_garde_les_phrases
+  - texte: Le programme affiche tout le journal
+    test: test_affiche_le_journal
+debloque: []
+# Une ligne mal décalée, un nom mal écrit. Pour une SyntaxError, erreurs.yaml choisit la leçon.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables

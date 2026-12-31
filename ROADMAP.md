@@ -422,12 +422,16 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 - ✅ **9F** Chapitre 13 Projet : carnet d'adresses avec menu, en mémoire (1 leçon ; validé par Patrick) : ajouter, chercher, tout afficher, quitter
   - Vérifié : 19 réponses d'élèves (bonnes et mauvaises) dans `repoCarnetLessons.test.ts`. PyLand utilise le carnet comme une personne et juge ce qui s'affiche après chaque réponse, pas la façon d'écrire (dictionnaire ou liste, avec ou sans fonctions)
   - Choix à relire : pas de « Supprimer » (`del` n'est pas enseigné) ; l'ordre des questions est imposé (nom, puis téléphone) ; un nom ajouté deux fois garde le nouveau numéro
-- ⬜ **9G** Chapitre 14 Les fichiers (3 leçons) : lire (`with open`) ; écrire et ajouter ; garder un dictionnaire en JSON
-  - ✅ **9G1** Un dossier durable par leçon (à valider par Patrick, avec 9G2 : aucune leçon ne s'en sert encore)
+- ✅ **9G** Chapitre 14 Les fichiers (3 leçons ; validé par Patrick) : lire (`with open`) ; écrire et ajouter ; garder un dictionnaire en JSON
+  - ✅ **9G1** Un dossier durable par leçon
     - `dossier: true` dans `meta.yaml`, fichiers fournis dans `fichiers/` ; dossier de l'élève : `Documents\PyLand\Leçons\<chapitre>\<leçon>` ; boutons « Ouvrir le dossier » et Recommencer (qui répare les fichiers fournis) ; Réinitialiser ne supprime aucun fichier
     - Vérifier : un dossier neuf et jetable par exécution, `run(fichiers=...)` et `sortie.fichiers`
     - Vérifié : tests du dépôt, et application réelle pilotée avec une leçon d'essai (deux exécutions, Vérifier, Recommencer, ouverture du dossier, leçon ordinaire inchangée)
-  - ⬜ **9G2** Les trois leçons et les liens d'erreurs
+  - ✅ **9G2** Les trois leçons et les liens d'erreurs
+    - Erreurs de fichiers reliées au chapitre ; explications ajoutées : mauvais mode, fichier déjà refermé, `write` d'un nombre, JSON abîmé ou vide, valeur impossible en JSON, nom donné à la place d'un fichier ouvert
+    - Vérifié : 31 réponses d'élèves dans `repoFichiersLessons.test.ts`, et les trois leçons faites dans l'application réelle
+    - Corrigé au passage (CSS) : une longue ligne de code élargissait le panneau de leçon, et une barre de défilement en trop apparaissait à droite de la fenêtre dans toutes les leçons
+    - Choix à relire : `with open` est exigé dans la première leçon seulement ; l'encodage est jugé sur le résultat (accents lisibles), pas sur la présence de `encoding=`
 - ⬜ **9H** Chapitre 15 Les bases de données SQLite (4 leçons) : créer une table et insérer (avec `?`) ; chercher (`SELECT`, `WHERE`, `ORDER BY`) ; modifier et supprimer ; utiliser la base depuis des fonctions
 - ⬜ **9I** Chapitre 16 Les classes (3 leçons) : classe, `__init__` et attributs ; méthodes ; plusieurs objets dans une liste
 - ⬜ **9J** Chapitre 17 Projet final : le carnet d'adresses enregistré dans SQLite (1 leçon)
@@ -445,7 +449,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 | ~~`AttributeError`~~ | fait en 9B (cas d'un module : fait en 9D) |
 | ~~`KeyError`, `TypeError` sur les clés~~ | fait en 9C |
 | ~~`ImportError`, `ModuleNotFoundError`, cas `random` et `math` de `ValueError` / `IndexError`~~ | fait en 9D |
-| `OSError`, `FileNotFoundError`, `PermissionError`, `UnicodeDecodeError` | 9G |
+| ~~`OSError`, `FileNotFoundError`, `PermissionError`, `UnicodeDecodeError`~~ | fait en 9G |
 | Erreurs de `sqlite3` | 9H (explications à écrire : absentes d'`erreurs.yaml`) |
 | `RecursionError` | aucune leçon prévue |
 
@@ -508,4 +512,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G1 (dossier durable par leçon) faite, à valider avec 9G2.
+30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G faite (dossier durable par leçon et chapitre 14) et validée.

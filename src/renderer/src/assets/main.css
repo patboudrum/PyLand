@@ -416,6 +416,7 @@ body {
 
 .lesson-panel {
   flex: 0 0 400px;
+  min-width: 0; /* une longue ligne de code défile dans son bloc, sans élargir le panneau */
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -452,6 +453,7 @@ body {
 }
 
 .lesson-panel-body {
+  position: relative; /* garde ici les textes cachés (lecteurs d'écran), sinon la page entière défile */
   flex: 1;
   min-height: 0;
   overflow-y: auto;

@@ -675,6 +675,63 @@ const EXAMPLES: Example[] = [
   },
   // --- Fichiers et autres
   {
+    nom: 'écrire un nombre',
+    code: 'open("z.txt", "w").write(3)\n',
+    type: 'TypeError',
+    title: 'On ne peut écrire que du texte dans un fichier',
+    contient: ['`int`']
+  },
+  {
+    nom: 'arguments de json.dump inversés',
+    code: 'import json\njson.dump(open("z.json", "w"), {"a": 1})\n',
+    type: 'TypeError',
+    title: 'Cette valeur ne peut pas être enregistrée en JSON',
+    contient: ['json.dump(contacts, fichier)']
+  },
+  {
+    nom: 'fichier déjà refermé',
+    code: 'with open("z.txt", "w") as f:\n    f.write("a")\nf.write("b")\n',
+    type: 'ValueError',
+    title: 'Le fichier est déjà refermé'
+  },
+  {
+    nom: 'json.load avec un nom',
+    code: 'import json\njson.load("z.json")\n',
+    type: 'AttributeError',
+    title: 'Il faut un fichier ouvert, pas seulement son nom'
+  },
+  {
+    nom: 'json.dump avec un nom',
+    code: 'import json\njson.dump({}, "z.json")\n',
+    type: 'AttributeError',
+    title: 'Il faut un fichier ouvert, pas seulement son nom'
+  },
+  {
+    nom: 'JSON vide',
+    code: 'import json\nopen("z.json", "w").close()\njson.load(open("z.json"))\n',
+    type: 'JSONDecodeError',
+    title: "Le fichier est vide, ou ce n'est pas du JSON"
+  },
+  {
+    nom: 'deux valeurs JSON à la suite',
+    code: 'import json\njson.loads("{}{}")\n',
+    type: 'JSONDecodeError',
+    title: 'Ce fichier ne contient pas du JSON valable',
+    contient: ['deux valeurs']
+  },
+  {
+    nom: 'écrire dans un fichier ouvert en lecture',
+    code: 'open("z.txt", "w").close()\nopen("z.txt").write("a")\n',
+    type: 'UnsupportedOperation',
+    title: 'Ce fichier est ouvert pour lire, pas pour écrire'
+  },
+  {
+    nom: 'lire un fichier ouvert en écriture',
+    code: 'open("z.txt", "w").read()\n',
+    type: 'UnsupportedOperation',
+    title: 'Ce fichier est ouvert pour écrire, pas pour lire'
+  },
+  {
     nom: 'fichier introuvable',
     code: 'open("nope.txt")\n',
     type: 'FileNotFoundError',
@@ -851,6 +908,22 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
         'from datetime import date\ndate(2027, 2, 30)\n',
         '11-modules/02-math-datetime'
       ],
+      ['FileNotFoundError', 'open("nope.txt")\n', '14-fichiers/01-lire'],
+      ['UnicodeDecodeError', 'bytes([0xe9, 0xff]).decode("utf-8")\n', '14-fichiers/01-lire'],
+      [
+        'PermissionError',
+        'raise PermissionError(13, "Permission denied")\n',
+        '14-fichiers/01-lire'
+      ],
+      [
+        'ValueError (fichier refermé)',
+        'with open("z.txt", "w") as f:\n    pass\nf.write("b")\n',
+        '14-fichiers/01-lire'
+      ],
+      ['UnsupportedOperation', 'open("z.txt", "w").read()\n', '14-fichiers/02-ecrire'],
+      ['TypeError (write)', 'open("z.txt", "w").write(3)\n', '14-fichiers/02-ecrire'],
+      ['JSONDecodeError', 'import json\njson.loads("")\n', '14-fichiers/03-json'],
+      ['AttributeError (json.load)', 'import json\njson.load("z.json")\n', '14-fichiers/03-json'],
       ['TypeError (texte + nombre)', 'print("a" + 1)\n', '02-variables/03-texte'],
       ['TypeError (texte comparé)', 'print("5" > 3)\n', '03-saisie/02-demander-nombre'],
       ['TypeError (arguments)', 'def f(x):\n    pass\nf(1, 2)\n', '07-fonctions/01-fonctions']

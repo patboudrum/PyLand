@@ -31,8 +31,7 @@
 # modification de ce fichier : npm test.
 #
 # Le champ « lecon » désigne une leçon existante du dossier lecons/ (le lecteur signale un lien cassé).
-# Il manque encore des leçons pour OSError et les autres erreurs de fichiers : leur champ « lecon » sera
-# ajouté avec les leçons sur les fichiers. Aucune leçon n'est prévue pour RecursionError.
+# Seule RecursionError n'a pas de leçon de rappel : aucune n'est prévue.
 
 # ---------------------------------------------------------------------------
 # Erreurs d'écriture : Python n'a même pas pu commencer le programme
@@ -391,6 +390,21 @@ TypeError:
         Tu as écrit `{nom}=...` en appelant une fonction, mais elle n'a aucun paramètre portant ce nom.
       pistes:
         - "Vérifie l'orthographe du nom : il doit être exactement celui de la ligne `def` (ou celui indiqué dans l'aide de la fonction)."
+    - motif: write[(][)] argument must be str, not (?<type_recu>[A-Za-z_]+)
+      titre: On ne peut écrire que du texte dans un fichier
+      lecon: 14-fichiers/02-ecrire
+      explication: |
+        `write(...)` a reçu une valeur de type `{type_recu}`, mais il n'accepte que du texte.
+      pistes:
+        - "Transforme la valeur en texte : `fichier.write(str(points) + \"\\n\")`, ou utilise une f-string."
+        - "Pour enregistrer une liste ou un dictionnaire, utilise plutôt `json.dump(valeur, fichier)`."
+    - motif: Object of type (?<objet>[A-Za-z_]+) is not JSON serializable
+      titre: Cette valeur ne peut pas être enregistrée en JSON
+      lecon: 14-fichiers/03-json
+      explication: |
+        `json.dump(...)` a reçu une valeur de type `{objet}`, qu'il ne sait pas transformer en texte. Il accepte les dictionnaires, les listes, les textes et les nombres.
+      pistes:
+        - "Vérifie l'ordre : d'abord la valeur, puis le fichier, comme dans `json.dump(contacts, fichier)`."
     - motif: "sequence item [0-9]+: expected str instance"
       titre: « join » ne colle que des textes
       explication: |
@@ -509,6 +523,14 @@ ValueError:
         - "Compte les noms à gauche du `=` et les valeurs à droite : il en faut autant."
         - "Dans une boucle sur un dictionnaire, n'oublie pas `.items()` : `for cle, valeur in mon_dictionnaire.items():`."
         - "Si les valeurs viennent d'un texte découpé avec `.split()`, affiche-le pour voir combien de morceaux il donne."
+    - motif: I/O operation on closed file
+      titre: Le fichier est déjà refermé
+      lecon: 14-fichiers/01-lire
+      explication: |
+        Tu essaies de lire ou d'écrire dans un fichier qui n'est plus ouvert. Avec `with open(...)`, le fichier se referme tout seul à la fin du bloc décalé.
+      pistes:
+        - "Décale la ligne indiquée vers la droite, pour qu'elle soit **dans** le bloc `with`."
+        - "Tu peux aussi ranger le contenu dans une variable pendant que le fichier est ouvert : `texte = fichier.read()`."
     - motif: x not in list|is not in list
       titre: Cette valeur n'est pas dans la liste
       lecon: 06-listes/02-modifier-liste
@@ -539,6 +561,25 @@ ValueError:
         - "L'ordre est **année, mois, jour** : `date(2027, 7, 14)` est le 14 juillet 2027."
         - "Le mois va de 1 à 12, et le jour ne dépasse pas la longueur du mois (28, 29, 30 ou 31)."
 
+JSONDecodeError:
+  titre: Ce fichier ne contient pas du JSON valable
+  explication: |
+    `json.load(...)` a trouvé dans le fichier un texte qu'il ne sait pas relire. Le fichier a peut-être été modifié à la main, ou écrit autrement qu'avec `json.dump`.
+  pistes:
+    - "Ouvre le fichier pour regarder ce qu'il contient."
+    - "Enregistre avec `json.dump(valeur, fichier)`, dans un fichier ouvert avec le mode `\"w\"`. Le mode `\"a\"` mettrait deux valeurs à la suite, et le fichier deviendrait illisible."
+    - "En JSON, les textes sont toujours entre guillemets doubles `\"`, jamais entre apostrophes."
+    - "Si ce que contient le fichier n'est pas important, supprime-le et relance ton programme."
+  lecon: 14-fichiers/03-json
+  cas:
+    - motif: "Expecting value: line 1 column 1 [(]char 0[)]"
+      titre: Le fichier est vide, ou ce n'est pas du JSON
+      explication: |
+        `json.load(...)` n'a rien trouvé à lire dès le premier caractère. Le plus souvent, le fichier est **vide**.
+      pistes:
+        - "As-tu ouvert ce fichier avec le mode `\"w\"` avant de le lire ? Ce mode efface tout de suite son contenu."
+        - "Supprime le fichier vide et relance ton programme, pour repartir de zéro."
+
 UnicodeDecodeError:
   titre: Un fichier n'est pas lisible comme du texte
   explication: |
@@ -546,6 +587,7 @@ UnicodeDecodeError:
   pistes:
     - "Vérifie que c'est bien un fichier texte (`.txt`) et non une image ou un document."
     - "Ouvre-le avec l'encodage du fichier : `open(\"fichier.txt\", encoding=\"utf-8\")`, ou `encoding=\"cp1252\"` pour un vieux fichier Windows."
+  lecon: 14-fichiers/01-lire
 
 AttributeError:
   titre: Cette valeur n'a pas cette fonction ou cette information
@@ -582,6 +624,14 @@ AttributeError:
         - "Affiche la valeur avec `print(...)` avant la ligne indiquée pour voir si elle vaut `None`."
         - "Vérifie que la fonction qui produit cette valeur se termine par `return ...`."
         - "Ne range pas dans une variable le résultat de `.sort()` ou `.append()`."
+    - motif: "'str' object has no attribute '(?<nom>read|write)'"
+      titre: Il faut un fichier ouvert, pas seulement son nom
+      lecon: 14-fichiers/03-json
+      explication: |
+        Python attendait un **fichier ouvert**, mais il a reçu un texte, sans doute le nom du fichier. Un nom ne suffit pas pour lire ou écrire.
+      pistes:
+        - "Ouvre d'abord le fichier : `with open(\"scores.json\", encoding=\"utf-8\") as fichier:`, puis écris `json.load(fichier)`."
+        - "Pour enregistrer, ouvre-le avec le mode `\"w\"`, puis écris `json.dump(valeur, fichier)`."
     - motif: "'(?<objet>[^']+)' object has no attribute '(?<nom>[^']+)'"
       titre: Une valeur de type « {objet} » n'a pas de « {nom} »
       lecon: 09-texte/01-transformer
@@ -649,6 +699,29 @@ OSError:
   pistes:
     - "Lis le message de Python : il indique le nom du fichier concerné."
     - "Vérifie que le fichier existe, qu'il n'est pas déjà ouvert dans un autre programme, et que tu as le droit d'écrire à cet endroit."
+  lecon: 14-fichiers/01-lire
+
+UnsupportedOperation:
+  titre: Le fichier n'est pas ouvert dans le bon mode
+  explication: |
+    Un fichier est ouvert soit pour **lire**, soit pour **écrire**. Tu lui demandes ce que son mode ne permet pas.
+  pistes:
+    - "Pour lire : `open(\"notes.txt\", encoding=\"utf-8\")`, sans mode."
+    - "Pour écrire : ajoute `\"a\"` (à la suite) ou `\"w\"` (en effaçant tout) après le nom du fichier."
+  lecon: 14-fichiers/02-ecrire
+  cas:
+    - motif: not writable
+      titre: Ce fichier est ouvert pour lire, pas pour écrire
+      explication: |
+        Sans mode, `open(...)` ouvre le fichier en lecture seule : `write` est donc refusé.
+      pistes:
+        - "Ajoute un mode après le nom : `\"a\"` pour écrire à la suite, `\"w\"` pour tout remplacer (**l'ancien contenu est effacé**)."
+    - motif: not readable
+      titre: Ce fichier est ouvert pour écrire, pas pour lire
+      explication: |
+        Avec le mode `\"w\"` ou `\"a\"`, on peut seulement écrire dans le fichier.
+      pistes:
+        - "Pour le lire, ouvre-le une seconde fois, sans mode, **après** le bloc `with` qui écrit."
 
 FileNotFoundError:
   titre: Fichier introuvable
@@ -657,6 +730,7 @@ FileNotFoundError:
   pistes:
     - "Vérifie l'orthographe du nom, extension comprise (`.txt`) : une majuscule ou une lettre en trop suffit."
     - "Python cherche dans le dossier de **ton programme**. Enregistre ton programme, puis mets le fichier dans le même dossier."
+  lecon: 14-fichiers/01-lire
   cas:
     - motif: "No such file or directory: '(?<fichier>[^']+)'"
       titre: Le fichier « {fichier} » est introuvable
@@ -665,6 +739,7 @@ FileNotFoundError:
       pistes:
         - "Vérifie l'orthographe du nom, extension comprise : une majuscule ou une lettre en trop suffit."
         - "Enregistre ton programme (bouton Enregistrer), puis mets le fichier dans le même dossier que lui."
+        - "Dans une leçon sur les fichiers, clique sur **Ouvrir le dossier** pour voir ceux qui existent."
         - "Pour **créer** un nouveau fichier, ouvre-le en écriture : `open(\"nom.txt\", \"w\")`."
 
 PermissionError:
@@ -675,6 +750,7 @@ PermissionError:
     - "Si tu essaies d'ouvrir un **dossier** comme un fichier, ajoute le nom du fichier à la fin du chemin."
     - "Vérifie que le fichier n'est pas ouvert dans un autre programme."
     - "Écris dans ton dossier de documents plutôt que dans un dossier protégé du système."
+  lecon: 14-fichiers/01-lire
 
 EOFError:
   titre: Le programme attendait une réponse qui n'est pas venue
