@@ -1,52 +1,21 @@
-import { STEP_SHORTCUT, type StepPhase } from '../../../shared/stepDisplay'
+import { STEP_SHORTCUT } from '../../../shared/stepDisplay'
 
 interface RunControlsProps {
   running: boolean
-  /** Où en est le pas à pas ; null si le programme tourne normalement ou pas du tout. */
-  stepPhase: StepPhase | null
   canRun: boolean
   onToggleRun: () => void
   onStartSteps: () => void
-  onStep: () => void
-  onResume: () => void
 }
 
-/** Boutons d'exécution de l'en-tête : Exécuter et Pas à pas, puis ceux du programme en cours. */
+/** Boutons d'exécution de l'en-tête : Exécuter et Pas à pas, puis Arrêter. */
 function RunControls({
   running,
-  stepPhase,
   canRun,
   onToggleRun,
-  onStartSteps,
-  onStep,
-  onResume
+  onStartSteps
 }: RunControlsProps): React.JSX.Element {
-  // `aria-disabled` plutôt que `disabled` : entre deux lignes, le bouton garde le focus du clavier.
-  const paused = stepPhase === 'pause'
   return (
     <>
-      {running && stepPhase !== null && (
-        <>
-          <button
-            type="button"
-            className="step-button"
-            aria-disabled={!paused}
-            title={`Exécute la ligne surlignée, puis s’arrête devant la suivante (${STEP_SHORTCUT})`}
-            onClick={() => paused && onStep()}
-          >
-            ↓ Ligne suivante
-          </button>
-          <button
-            type="button"
-            className="step-button"
-            aria-disabled={!paused}
-            title="Laisse le programme aller jusqu’au bout"
-            onClick={() => paused && onResume()}
-          >
-            Continuer
-          </button>
-        </>
-      )}
       {!running && (
         <button
           type="button"

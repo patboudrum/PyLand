@@ -41,19 +41,21 @@ export function useRun(): {
   /**
    * Lance le programme. `lessonId` : la leçon que l'élève est en train de faire (null en mode Créer),
    * pour que l'explication d'une erreur propose la bonne leçon à revoir. `folderLessonId` : la leçon
-   * dont le dossier sert au programme (voir `lessonFolderToUse`). `stepByStep` : s'arrêter devant
-   * chaque ligne, puis attendre `step` ou `resume`.
+   * dont le dossier sert au programme (voir `lessonFolderToUse`). `breakpoints` : null pour
+   * une exécution normale ; sinon, pas à pas, avec ces points d'arrêt (lignes).
    * Renvoie le résultat du lancement (null si l'appel a échoué).
    */
   run: (
     code: string,
     lessonId: string | null,
     folderLessonId: string | null,
-    stepByStep: boolean
+    breakpoints: number[] | null
   ) => Promise<RunStartResult | null>
   /** Pas à pas : exécute la ligne en pause. */
   step: () => void
-  /** Pas à pas : continue jusqu'au bout. */
+  /** Pas à pas : exécute la ligne sans entrer dans les fonctions. */
+  stepOver: () => void
+  /** Pas à pas : continue jusqu'au prochain point d'arrêt, ou jusqu'au bout. */
   resume: () => void
   stop: () => void
   sendInput: (text: string) => void
@@ -78,7 +80,11 @@ export function useRun(): {
         s.step
           ? {
               ...s,
-              step: { phase: 'pause', pause: { line, scopes }, previous: s.step.pause }
+              step: {
+                phase: 'pause',
+                pause: { line, scopes },
+                previous: s.step.pause ?? s.step.previous
+              }
             }
           : s
       )
@@ -117,16 +123,17 @@ export function useRun(): {
       code: string,
       lessonId: string | null,
       folderLessonId: string | null,
-      stepByStep: boolean
+      breakpoints: number[] | null
     ): Promise<RunStartResult | null> => {
       generation.current++
       errorText.current = ''
       lastCode.current = code
       lastLessonId.current = lessonId
-      setState({ ...INITIAL, running: true, step: stepByStep ? STEP_START : null })
+      setState({ ...INITIAL, running: true, step: breakpoints ? STEP_START : null })
       try {
-        const launch = stepByStep ? window.api.runCodeStepByStep : window.api.runCode
-        const result = await launch(code, folderLessonId)
+        const result = await (breakpoints
+          ? window.api.runCodeStepByStep(code, folderLessonId, breakpoints)
+          : window.api.runCode(code, folderLessonId))
         if (!result.ok && result.reason === 'annule') {
           setState({ ...INITIAL, exit: { exitCode: null, signal: null, stopped: true } })
         } else if (!result.ok) {
@@ -144,14 +151,16 @@ export function useRun(): {
     []
   )
 
-  const step = useCallback(() => {
+  const runLine = useCallback((send: () => Promise<boolean>) => {
     setState((s) => (s.step ? { ...s, step: { ...s.step, phase: 'ligne' } } : s))
-    void window.api.stepCode()
+    void send()
   }, [])
+  const step = useCallback(() => runLine(window.api.stepCode), [runLine])
+  const stepOver = useCallback(() => runLine(window.api.stepOverCode), [runLine])
 
   const resume = useCallback(() => {
     setState((s) =>
-      s.step ? { ...s, step: { phase: 'continue', pause: null, previous: null } } : s
+      s.step ? { ...s, step: { phase: 'continue', pause: null, previous: s.step.pause } } : s
     )
     void window.api.resumeCode()
   }, [])
@@ -173,5 +182,5 @@ export function useRun(): {
     )
   }, [])
 
-  return { state, run, step, resume, stop, sendInput, clear }
+  return { state, run, step, stepOver, resume, stop, sendInput, clear }
 }

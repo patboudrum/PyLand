@@ -1,5 +1,6 @@
 import Editor, { type OnMount } from '@monaco-editor/react'
 import { useCallback, useEffect, useImperativeHandle, useRef } from 'react'
+import { canHoldBreakpoint, MAX_BREAKPOINTS } from '../../../shared/stepDisplay'
 
 type MonacoEditor = Parameters<OnMount>[0]
 type MonacoApi = Parameters<OnMount>[1]
@@ -14,6 +15,10 @@ export interface CodeEditorHandle {
    * dernière frappe et Ctrl+Z ferait perdre un mot de plus.
    */
   markUndoPoint: () => void
+  /** Lignes des points d'arrêt (ils suivent le texte quand l'élève modifie son code). */
+  getBreakpoints: () => number[]
+  /** À appeler quand tout le texte est remplacé : les points d'arrêt n'ont plus de sens. */
+  clearBreakpoints: () => void
 }
 
 interface CodeEditorProps {
@@ -27,6 +32,8 @@ interface CodeEditorProps {
   stepLine?: number | null
   /** Vrai pendant le pas à pas : le code affiché doit rester celui qui s'exécute. */
   readOnly?: boolean
+  /** Appelé quand l'élève pose ou retire un point d'arrêt. */
+  onBreakpointsChange?: (lines: number[]) => void
   ref?: React.Ref<CodeEditorHandle>
 }
 
@@ -37,6 +44,7 @@ function CodeEditor({
   errorLine = null,
   stepLine = null,
   readOnly = false,
+  onBreakpointsChange,
   ref
 }: CodeEditorProps): React.JSX.Element {
   const editorRef = useRef<MonacoEditor | null>(null)
@@ -70,6 +78,83 @@ function CodeEditor({
     editor.revealLineInCenterIfOutsideViewport(line)
   }, [])
 
+  // Points d'arrêt : des repères de Monaco, qui se déplacent avec le texte.
+  const breakpointsRef = useRef<DecorationsCollection | null>(null)
+  const hintRef = useRef<DecorationsCollection | null>(null)
+  const onBreakpointsChangeRef = useRef(onBreakpointsChange)
+  useEffect(() => {
+    onBreakpointsChangeRef.current = onBreakpointsChange
+  }, [onBreakpointsChange])
+
+  const getBreakpoints = useCallback((): number[] => {
+    const model = editorRef.current?.getModel()
+    if (!model) return []
+    const lines = (breakpointsRef.current?.getRanges() ?? []).map((r) => r.startLineNumber)
+    return [...new Set(lines)]
+      .filter((n) => canHoldBreakpoint(model.getLineContent(n)))
+      .sort((a, b) => a - b)
+  }, [])
+
+  const showBreakpoints = useCallback((lines: number[]): void => {
+    const editor = editorRef.current
+    const monaco = monacoRef.current
+    const model = editor?.getModel()
+    if (!editor || !monaco || !model) return
+    breakpointsRef.current?.clear()
+    breakpointsRef.current = editor.createDecorationsCollection(
+      lines.map((n) => {
+        // Accroché au premier caractère de la ligne : une ligne ajoutée au-dessus le fait descendre.
+        const column = model.getLineFirstNonWhitespaceColumn(n) || 1
+        return {
+          range: new monaco.Range(n, column, n, column + 1),
+          options: {
+            glyphMarginClassName: 'breakpoint',
+            glyphMarginHoverMessage: { value: 'Point d’arrêt : « Continuer » s’arrête ici' },
+            stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges
+          }
+        }
+      })
+    )
+  }, [])
+
+  /** Un clic dans la marge pose ou retire un point d'arrêt ; au survol, un point pâle l'annonce. */
+  const setUpBreakpoints = (editor: MonacoEditor, monaco: MonacoApi): void => {
+    const lineInMargin = (target: {
+      type: number
+      position: { lineNumber: number } | null
+    }): number | null =>
+      target.type === monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN && target.position
+        ? target.position.lineNumber
+        : null
+    const showHint = (n: number | null): void => {
+      hintRef.current?.clear()
+      const free = n !== null && canHoldBreakpoint(editor.getModel()?.getLineContent(n) ?? '')
+      if (!free || getBreakpoints().includes(n)) return
+      hintRef.current = editor.createDecorationsCollection([
+        {
+          range: new monaco.Range(n, 1, n, 1),
+          options: { glyphMarginClassName: 'breakpoint-hint' }
+        }
+      ])
+    }
+    editor.onMouseMove((event) => showHint(lineInMargin(event.target)))
+    editor.onMouseLeave(() => showHint(null))
+    editor.onMouseDown((event) => {
+      const n = lineInMargin(event.target)
+      const text = n === null ? '' : (editor.getModel()?.getLineContent(n) ?? '')
+      if (n === null || !event.event.leftButton || !canHoldBreakpoint(text)) return
+      const lines = getBreakpoints()
+      const next = lines.includes(n) ? lines.filter((other) => other !== n) : [...lines, n]
+      if (next.length > MAX_BREAKPOINTS) return
+      showHint(null)
+      showBreakpoints(next)
+      onBreakpointsChangeRef.current?.(getBreakpoints())
+    })
+  }
+
+  // Un autre document commence sans point d'arrêt.
+  useEffect(() => showBreakpoints([]), [documentId, showBreakpoints])
+
   const line = stepLine ?? errorLine
   const lineKind = stepLine !== null ? 'step' : 'error'
   // `documentId` : un nouveau document crée un nouveau texte, qui n'a pas les repères de l'ancien.
@@ -89,9 +174,11 @@ function CodeEditor({
       },
       markUndoPoint() {
         editorRef.current?.pushUndoStop()
-      }
+      },
+      getBreakpoints,
+      clearBreakpoints: () => showBreakpoints([])
     }),
-    []
+    [getBreakpoints, showBreakpoints]
   )
 
   return (
@@ -105,9 +192,11 @@ function CodeEditor({
         editorRef.current = editor
         monacoRef.current = monaco
         highlight(line, lineKind)
+        setUpBreakpoints(editor, monaco)
       }}
       options={{
         fontSize: 16,
+        glyphMargin: true,
         readOnly,
         readOnlyMessage: { value: 'Arrête le programme pour modifier ton code.' },
         minimap: { enabled: false },

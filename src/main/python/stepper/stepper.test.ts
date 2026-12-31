@@ -70,7 +70,8 @@ function session(
   python: PythonOk,
   source: Source,
   onPause: (handle: StepHandle, pause: StepPause, count: number) => void = (h) => h.step(),
-  answers = ''
+  answers = '',
+  breakpoints: number[] = []
 ): Promise<Session> {
   return new Promise((resolve, reject) => {
     const result = { pauses: [] as StepPause[], stdout: '', stderr: '' }
@@ -79,6 +80,7 @@ function session(
       python,
       ...sourceOptions(source),
       libraryDir,
+      breakpoints,
       events: {
         onOutput: (stream, text) => (result[stream] += text),
         onPause: (pause) => {
@@ -192,6 +194,94 @@ describe.skipIf(pythons.length === 0)('startStepping', () => {
       expect(lines(s)).toEqual([1, 2, 3])
       expect(s.stdout).toBe('4\n')
       expect(s.exit).toMatchObject({ exitCode: 0 })
+    },
+    60_000
+  )
+
+  const LOOP = [
+    'def carre(x):', // 1
+    '    r = x * x', // 2
+    '    return r', // 3
+    'total = 0', // 4
+    'for i in [1, 2, 3]:', // 5
+    '    total = total + carre(i)', // 6
+    'print(total)' // 7
+  ].join('\n')
+
+  it.concurrent(
+    '« Passer la fonction » exécute l’appel d’un coup',
+    async () => {
+      const s = await session(python, { code: LOOP }, (h) => h.stepOver())
+      expect(lines(s)).toEqual([1, 4, 5, 6, 5, 6, 5, 6, 5, 7])
+      expect(s.stdout).toBe('14\n')
+    },
+    60_000
+  )
+
+  it.concurrent(
+    '« Continuer » s’arrête à chaque passage sur un point d’arrêt',
+    async () => {
+      const s = await session(python, { code: LOOP }, (h) => h.resume(), '', [2, 7])
+      expect(lines(s)).toEqual([1, 2, 2, 2, 7])
+      expect(s.stdout).toBe('14\n')
+    },
+    60_000
+  )
+
+  it.concurrent(
+    's’arrête une seule fois sur la première ligne, ou en avançant sur un point d’arrêt',
+    async () => {
+      const s = await session(python, { code: 'a = 1\nb = 2\nc = 3\n' }, undefined, '', [1, 2])
+      expect(lines(s)).toEqual([1, 2, 3])
+    },
+    60_000
+  )
+
+  it.concurrent(
+    'les points d’arrêt changent en cours de route',
+    async () => {
+      const s = await session(
+        python,
+        { code: LOOP },
+        (h, _p, n) => {
+          if (n === 1) h.setBreakpoints([6])
+          if (n === 2) h.setBreakpoints([])
+          h.resume()
+        },
+        '',
+        [2]
+      )
+      expect(lines(s)).toEqual([1, 6])
+      expect(s.exit).toMatchObject({ exitCode: 0 })
+    },
+    60_000
+  )
+
+  it.concurrent(
+    'montre le contenu des objets de l’élève, pas celui des autres',
+    async () => {
+      const code = [
+        'import datetime',
+        'class Chat:',
+        '    def __init__(self, nom):',
+        '        self.nom = nom',
+        '    def parler(self):',
+        '        print(self.nom)',
+        'jour = datetime.date(2026, 12, 31)',
+        'mia = Chat("Mia")',
+        'mia.parler()'
+      ].join('\n')
+      const s = await session(python, { code }, (h) => h.resume(), '', [4, 6])
+      expect(lines(s)).toEqual([1, 4, 6])
+      // `self` vide au début de `__init__`, rempli ensuite.
+      const self = s.pauses
+        .slice(1)
+        .map((p) => p.scopes[0].variables!.find((v) => v.name === 'self'))
+      expect(self[0]!.attributes).toEqual([])
+      expect(self[1]!.attributes).toEqual([{ name: 'nom', value: "'Mia'", type: 'str' }])
+      const program = s.pauses[2].scopes[1].variables!
+      expect(program.find((v) => v.name === 'mia')!.attributes).toHaveLength(1)
+      expect(program.find((v) => v.name === 'jour')).not.toHaveProperty('attributes')
     },
     60_000
   )

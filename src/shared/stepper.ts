@@ -6,6 +6,8 @@ export interface StepVariable {
   value: string
   /** Type Python : `int`, `str`, `list`... */
   type: string
+  /** Contenu d'un objet créé avec une classe de l'élève : `nom`, `age`... Absent pour le reste. */
+  attributes?: StepVariable[]
 }
 
 export interface StepScope {

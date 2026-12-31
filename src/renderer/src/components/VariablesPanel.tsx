@@ -1,5 +1,32 @@
 import type { StepState } from '../../../shared/stepDisplay'
-import { variableSections, type VariableSection } from '../../../shared/stepVariables'
+import {
+  variableSections,
+  type VariableRow,
+  type VariableSection
+} from '../../../shared/stepVariables'
+
+function Rows({ rows }: { rows: VariableRow[] }): React.JSX.Element {
+  return (
+    <dl>
+      {rows.map((row) => (
+        <div key={row.name}>
+          <div
+            className={row.changed ? 'variable variable-changed' : 'variable'}
+            title={row.changed ? `${row.typeLabel}, vient de changer` : row.typeLabel}
+          >
+            <dt>{row.name}</dt>
+            <dd>{row.value}</dd>
+          </div>
+          {row.attributes && row.attributes.length > 0 && (
+            <dd className="variable-attributes">
+              <Rows rows={row.attributes} />
+            </dd>
+          )}
+        </div>
+      ))}
+    </dl>
+  )
+}
 
 function Section({ title, rows }: VariableSection): React.JSX.Element {
   return (
@@ -7,20 +34,7 @@ function Section({ title, rows }: VariableSection): React.JSX.Element {
       <h3>{title}</h3>
       {rows === null && <p className="variables-empty">Les variables n’ont pas pu être lues.</p>}
       {rows?.length === 0 && <p className="variables-empty">Aucune variable pour l’instant.</p>}
-      {rows !== null && rows.length > 0 && (
-        <dl>
-          {rows.map((row) => (
-            <div
-              key={row.name}
-              className={row.changed ? 'variable variable-changed' : 'variable'}
-              title={row.changed ? `${row.typeLabel}, vient de changer` : row.typeLabel}
-            >
-              <dt>{row.name}</dt>
-              <dd>{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {rows !== null && rows.length > 0 && <Rows rows={rows} />}
     </section>
   )
 }

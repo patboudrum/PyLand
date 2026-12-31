@@ -131,6 +131,12 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Contenu d'un objet, en retrait sous son nom. */
+.variable-attributes {
+  margin: 0 0 0 18px;
+  border-left: 1px solid #444;
+}
+
 /* Même jaune que la ligne en cours : « c'est ici que ça vient de se passer ». */
 .variable-changed {
   background: rgba(226, 185, 61, 0.22);
@@ -235,6 +241,51 @@ body {
 
 .run-button-stop {
   background: #b33a3a;
+}
+
+.step-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: #252526;
+  border-bottom: 1px solid #333;
+}
+
+.step-bar .step-button {
+  flex-shrink: 0;
+}
+
+.step-bar-hint {
+  margin-left: auto;
+  overflow: hidden;
+  font-size: 12px;
+  color: #999;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Points d'arrêt, dans la marge à gauche des numéros de ligne. */
+.breakpoint,
+.breakpoint-hint {
+  cursor: pointer;
+}
+
+.breakpoint::before,
+.breakpoint-hint::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #e51400;
+  transform: translate(-50%, -50%);
+}
+
+.breakpoint-hint::before {
+  opacity: 0.4;
 }
 
 .step-button {

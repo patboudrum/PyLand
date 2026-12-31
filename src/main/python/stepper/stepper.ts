@@ -24,14 +24,20 @@ export type StartStepOptions = Omit<StartRunOptions, 'events' | 'launcherArgs'> 
   ({ code: string; baseDir: string } | { filePath: string }) & {
     /** Dossier qui contient debugpy (`libraryDir` de l'environnement de PyLand). */
     libraryDir: string
+    /** Lignes où « Continuer » s'arrête (à partir de 1). */
+    breakpoints?: number[]
     events: StepEvents
   }
 
 export interface StepHandle extends RunHandle {
   /** Exécute la ligne, en entrant dans les fonctions de l'élève. false si le programme n'est pas en pause. */
   step: () => boolean
-  /** Laisse le programme continuer jusqu'au bout. false s'il n'est pas en pause. */
+  /** Exécute la ligne sans entrer dans les fonctions qu'elle appelle. false s'il n'est pas en pause. */
+  stepOver: () => boolean
+  /** Continue jusqu'au prochain point d'arrêt, ou jusqu'au bout. false s'il n'est pas en pause. */
   resume: () => boolean
+  /** Remplace les points d'arrêt, que le programme soit en pause ou non. */
+  setBreakpoints: (lines: number[]) => void
 }
 
 const START_TIMEOUT_MS = 15_000
@@ -39,7 +45,22 @@ const ABORT_GRACE_MS = 500
 const VARIABLES_TIMEOUT_MS = 3_000
 const MAX_VARIABLES = 200
 const MAX_VALUE_LENGTH = 1_000
+const MAX_ATTRIBUTES = 50
+/** Objets dont on lit le contenu, au plus, à chaque pause (une demande à debugpy pour chacun). */
+const MAX_OBJECTS = 30
 const FAILURE_MESSAGE = 'L’exécution pas à pas n’a pas fonctionné. Réessaie, ou utilise Exécuter.'
+
+/** Variable telle que debugpy la décrit. */
+interface DapVariable {
+  name: string
+  value: string
+  type?: string
+  /** Numéro à donner pour lire le contenu de la valeur ; 0 si elle n'en a pas. */
+  variablesReference: number
+}
+
+/** Objet d'une classe écrite dans le programme de l'élève, et non dans une bibliothèque. */
+const STUDENT_OBJECT = /^<__main__\.[\w.]+ object at 0x/
 
 interface Frame {
   id: number
@@ -91,6 +112,8 @@ export async function startStepping(options: StartStepOptions): Promise<StepHand
   let pausedThread: number | null = null
   let enteredProgram = false
   let programPath = ''
+  let breakpoints = options.breakpoints ?? []
+  let connected = false
 
   const cleanUp = (): void => {
     client.close()
@@ -135,9 +158,26 @@ export async function startStepping(options: StartStepOptions): Promise<StepHand
   })
   adapterLost.catch(() => undefined)
 
-  const move = (command: 'stepIn' | 'stepOut' | 'continue', threadId: number): void => {
+  const move = (command: 'stepIn' | 'next' | 'stepOut' | 'continue', threadId: number): void => {
     client.request(command, { threadId }).catch(abort)
   }
+
+  async function readContent(variablesReference: number, max: number): Promise<DapVariable[]> {
+    const { variables } = (await client.request(
+      'variables',
+      { variablesReference },
+      VARIABLES_TIMEOUT_MS
+    )) as { variables: DapVariable[] }
+    return variables
+      .filter((v) => v.type !== 'module') // `import random` n'est pas une variable pour l'élève
+      .slice(0, max)
+  }
+
+  const toStepVariable = ({ name, value, type }: DapVariable): StepVariable => ({
+    name,
+    value: value.length > MAX_VALUE_LENGTH ? `${value.slice(0, MAX_VALUE_LENGTH)}…` : value,
+    type: type ?? ''
+  })
 
   async function readVariables(frame: Frame): Promise<StepVariable[] | null> {
     try {
@@ -147,19 +187,18 @@ export async function startStepping(options: StartStepOptions): Promise<StepHand
         VARIABLES_TIMEOUT_MS
       )) as { scopes: { variablesReference: number }[] }
       if (scopes.length === 0) return []
-      const { variables } = (await client.request(
-        'variables',
-        { variablesReference: scopes[0].variablesReference },
-        VARIABLES_TIMEOUT_MS
-      )) as { variables: { name: string; value: string; type?: string }[] }
-      return variables
-        .filter((v) => v.type !== 'module') // `import random` n'est pas une variable pour l'élève
-        .slice(0, MAX_VARIABLES)
-        .map(({ name, value, type }) => ({
-          name,
-          value: value.length > MAX_VALUE_LENGTH ? `${value.slice(0, MAX_VALUE_LENGTH)}…` : value,
-          type: type ?? ''
-        }))
+      const variables = await readContent(scopes[0].variablesReference, MAX_VARIABLES)
+      const objects = new Set(
+        variables.filter((v) => STUDENT_OBJECT.test(v.value)).slice(0, MAX_OBJECTS)
+      )
+      return await Promise.all(
+        variables.map(async (variable) => {
+          const shown = toStepVariable(variable)
+          if (!objects.has(variable)) return shown
+          const content = await readContent(variable.variablesReference, MAX_ATTRIBUTES)
+          return { ...shown, attributes: content.map(toStepVariable) }
+        })
+      )
     } catch {
       return null
     }
@@ -199,6 +238,14 @@ export async function startStepping(options: StartStepOptions): Promise<StepHand
     pausedThread = threadId
     events.onPause({ line: top.line, scopes })
   }
+
+  const sendBreakpoints = (lines: number[]): Promise<unknown> =>
+    client
+      .request('setBreakpoints', {
+        source: { path: run!.scriptPath },
+        breakpoints: lines.map((line) => ({ line }))
+      })
+      .catch(() => undefined) // sans points d'arrêt, le pas à pas reste utilisable
 
   try {
     const launcherPath = join(launcherDir, 'pyland_step.py')
@@ -267,6 +314,11 @@ export async function startStepping(options: StartStepOptions): Promise<StepHand
 
     // Le programme démarre pendant que l'appelant reçoit déjà de quoi l'arrêter.
     withTimeout(Promise.race([programConnected, adapterLost]), START_TIMEOUT_MS)
+      .then(() => {
+        // Relu ici : ils ont pu changer pendant le démarrage.
+        connected = true
+        return breakpoints.length > 0 ? sendBreakpoints(breakpoints) : undefined
+      })
       .then(() => client.request('configurationDone'))
       .catch(abort)
   } catch (error) {
@@ -277,7 +329,7 @@ export async function startStepping(options: StartStepOptions): Promise<StepHand
     )
   }
 
-  const go = (command: 'stepIn' | 'continue'): boolean => {
+  const go = (command: 'stepIn' | 'next' | 'continue'): boolean => {
     if (pausedThread === null || finished) return false
     const threadId = pausedThread
     pausedThread = null
@@ -293,6 +345,11 @@ export async function startStepping(options: StartStepOptions): Promise<StepHand
       handle.kill()
     },
     step: () => go('stepIn'),
-    resume: () => go('continue')
+    stepOver: () => go('next'),
+    resume: () => go('continue'),
+    setBreakpoints: (lines) => {
+      breakpoints = lines
+      if (connected && !finished) void sendBreakpoints(lines)
+    }
   }
 }

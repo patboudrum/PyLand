@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { STEP_START, stepLineToShow, stepMessage, type StepState } from './stepDisplay'
+import {
+  canHoldBreakpoint,
+  parseBreakpoints,
+  STEP_START,
+  stepLineToShow,
+  stepMessage,
+  type StepState
+} from './stepDisplay'
 
 const paused: StepState = { phase: 'pause', pause: { line: 4, scopes: [] }, previous: null }
 
@@ -13,6 +20,23 @@ describe('stepLineToShow', () => {
     expect(stepLineToShow(null, 1, 1)).toBeNull()
     expect(stepLineToShow(STEP_START, 1, 1)).toBeNull()
     expect(stepLineToShow(paused, 1, 2)).toBeNull()
+  })
+})
+
+describe('points d’arrêt', () => {
+  it('se posent sur une ligne de code seulement', () => {
+    expect(canHoldBreakpoint('    x = 1  # total')).toBe(true)
+    for (const text of ['', '    ', '# note', '   # note']) {
+      expect(canHoldBreakpoint(text)).toBe(false)
+    }
+  })
+
+  it('refuse une liste invalide venue de l’interface', () => {
+    expect(parseBreakpoints([])).toEqual([])
+    expect(parseBreakpoints([1, 12])).toEqual([1, 12])
+    for (const value of [null, 'x', [0], [1.5], ['1'], Array(501).fill(1)]) {
+      expect(parseBreakpoints(value)).toBeNull()
+    }
   })
 })
 

@@ -21,6 +21,18 @@ describe('VariablesPanel', () => {
     expect(html).toContain('texte (str), vient de changer')
   })
 
+  it('montre le contenu d’un objet sous son nom', () => {
+    const chat = {
+      name: 'chat',
+      value: '<__main__.Chat object at 0x01>',
+      type: 'Chat',
+      attributes: [{ name: 'age', value: '3', type: 'int' }]
+    }
+    const html = render(program([chat]))
+    expect(html).toContain('&lt;objet Chat&gt;')
+    expect(html).toMatch(/variable-attributes.*<dt>age<\/dt><dd>3<\/dd>/)
+  })
+
   it('dit pourquoi il est vide', () => {
     expect(render(program([]))).toContain('Aucune variable')
     expect(render(program(null))).toContain('pas pu être lues')

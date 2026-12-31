@@ -44,6 +44,24 @@ describe('variableSections', () => {
     expect(changed(inProgram(v('x', '9'), v('r', '4')), entered)).toEqual([['r']])
   })
 
+  it('montre le contenu d’un objet et marque le seul attribut qui change', () => {
+    const chat = (age: string): StepVariable => ({
+      ...v('chat', '<__main__.Chat object at 0x01>', 'Chat'),
+      attributes: [v('nom', "'Mia'", 'str'), v('age', age)]
+    })
+    const [section] = variableSections(inProgram(chat('4')), inProgram(chat('3')))
+    expect(section.rows![0]).toMatchObject({ value: '<objet Chat>', changed: false })
+    expect(section.rows![0].attributes!.map((a) => [a.name, a.changed])).toEqual([
+      ['nom', false],
+      ['age', true]
+    ])
+    // Objet nouveau : tout son contenu l'est aussi. Première pause : rien n'est marqué.
+    const created = variableSections(inProgram(chat('3')), inProgram())[0].rows![0]
+    expect(created.changed && created.attributes!.every((a) => a.changed)).toBe(true)
+    const first = variableSections(inProgram(chat('3')), null)[0].rows![0]
+    expect(first.changed || first.attributes!.some((a) => a.changed)).toBe(false)
+  })
+
   it('ne marque rien d’après une lecture qui a échoué', () => {
     const unreadable: StepPause = { line: 1, scopes: [{ functionName: null, variables: null }] }
     expect(variableSections(unreadable, null)[0].rows).toBeNull()

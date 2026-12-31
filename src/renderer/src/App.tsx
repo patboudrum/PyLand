@@ -3,6 +3,7 @@ import CodeEditor, { type CodeEditorHandle } from './components/CodeEditor'
 import LessonPanel from './components/LessonPanel'
 import ModeSwitch from './components/ModeSwitch'
 import RunControls from './components/RunControls'
+import StepBar from './components/StepBar'
 import VariablesPanel from './components/VariablesPanel'
 import Console from './components/Console'
 import FileDialog from './components/FileDialog'
@@ -39,7 +40,7 @@ function App(): React.JSX.Element {
     void window.api.setMode(next).catch(() => undefined) // un échec n'a pas d'importance pour l'élève
   }, [])
   const { state, recheck } = usePythonDetection()
-  const { state: runState, run, step, resume, stop, sendInput, clear } = useRun()
+  const { state: runState, run, step, stepOver, resume, stop, sendInput, clear } = useRun()
   const editorRef = useRef<CodeEditorHandle>(null)
   // Document dont le programme a été lancé en dernier : la ligne fautive n'a de sens que pour lui.
   const [runDocumentId, setRunDocumentId] = useState<number | null>(null)
@@ -81,7 +82,7 @@ function App(): React.JSX.Element {
         code,
         showsLessonPanel(mode) ? currentLessonId : null,
         folderLessonId,
-        stepByStep
+        stepByStep ? (editorRef.current?.getBreakpoints() ?? []) : null
       ).then((result) => {
         if (result?.ok && result.file) markSaved(code, result.file.name)
       })
@@ -150,6 +151,7 @@ function App(): React.JSX.Element {
   const restartLesson = useCallback((): void => {
     if (draftLessonId === null) return
     editorRef.current?.markUndoPoint()
+    editorRef.current?.clearBreakpoints()
     setCode(draftStartCode)
     if (hasProvidedFiles) void restoreFiles()
   }, [draftLessonId, draftStartCode, setCode, hasProvidedFiles, restoreFiles])
@@ -265,12 +267,9 @@ function App(): React.JSX.Element {
           </button>
           <RunControls
             running={runState.running}
-            stepPhase={stepPhase}
             canRun={canRun}
             onToggleRun={toggleRun}
             onStartSteps={() => start(true)}
-            onStep={step}
-            onResume={resume}
           />
         </div>
         <PythonBadge state={state} />
@@ -313,6 +312,9 @@ function App(): React.JSX.Element {
           onReset={() => setReset({ busy: false, error: null })}
         />
         <div className="app-main">
+          {stepPhase && (
+            <StepBar phase={stepPhase} onStep={step} onStepOver={stepOver} onResume={resume} />
+          )}
           <div className="app-work">
             <div className="app-editor">
               <CodeEditor
@@ -323,6 +325,9 @@ function App(): React.JSX.Element {
                 errorLine={errorLine}
                 stepLine={stepLine}
                 readOnly={codeLocked}
+                onBreakpointsChange={(lines) => {
+                  if (codeLocked) void window.api.setBreakpoints(lines)
+                }}
               />
             </div>
             {runState.step && <VariablesPanel step={runState.step} />}

@@ -12,6 +12,7 @@ import { startStepping, type StepHandle } from './stepper/stepper'
 import type { PythonDetection } from '../../shared/python'
 import type { PytestEnvResult } from '../../shared/pytestEnv'
 import type { StepPauseEvent } from '../../shared/stepper'
+import { parseBreakpoints } from '../../shared/stepDisplay'
 import {
   UNNAMED_PROGRAM_NAME,
   type RunExitEvent,
@@ -44,6 +45,8 @@ export function registerPythonIpc(
   let busy = false
   /** Le programme en cours, s'il est exécuté pas à pas. */
   let stepping: StepHandle | null = null
+  /** Points d'arrêt du pas à pas ; ils peuvent changer pendant sa préparation. */
+  let breakpoints: number[] = []
   /** Demande d'arrêt reçue avant que le programme ne soit lancé (préparation du pas à pas). */
   let stopRequested = false
   let onStopRequested: () => void = () => undefined
@@ -209,6 +212,7 @@ export function registerPythonIpc(
         const stepHandle = await startStepping({
           ...options,
           libraryDir,
+          breakpoints,
           events: {
             ...events,
             onPause: (pause) => {
@@ -219,6 +223,7 @@ export function registerPythonIpc(
         })
         handle = stepHandle
         if (!exited) stepping = stepHandle
+        stepHandle.setBreakpoints(breakpoints)
       } else {
         handle = await startRun({ ...options, events })
       }
@@ -238,11 +243,22 @@ export function registerPythonIpc(
   ipcMain.handle('python:run', (event, code: unknown, lessonId: unknown) =>
     launch(event.sender, code, lessonId, false)
   )
-  ipcMain.handle('python:run-steps', (event, code: unknown, lessonId: unknown) =>
-    launch(event.sender, code, lessonId, true)
+  ipcMain.handle(
+    'python:run-steps',
+    (event, code: unknown, lessonId: unknown, lines: unknown): Promise<RunStartResult> => {
+      if (!busy) breakpoints = parseBreakpoints(lines) ?? []
+      return launch(event.sender, code, lessonId, true)
+    }
   )
-  // Pas à pas : exécuter la ligne, ou continuer jusqu'au bout. false si le programme n'est pas en pause.
+  ipcMain.handle('python:set-breakpoints', (_event, lines: unknown): void => {
+    const parsed = parseBreakpoints(lines)
+    if (!parsed) return
+    breakpoints = parsed
+    stepping?.setBreakpoints(parsed)
+  })
+  // Pas à pas : exécuter la ligne (en entrant ou non dans les fonctions), ou continuer. false si le programme n'est pas en pause.
   ipcMain.handle('python:step', (): boolean => stepping?.step() ?? false)
+  ipcMain.handle('python:step-over', (): boolean => stepping?.stepOver() ?? false)
   ipcMain.handle('python:resume', (): boolean => stepping?.resume() ?? false)
 
   ipcMain.handle('python:input', (_event, text: unknown): boolean => {

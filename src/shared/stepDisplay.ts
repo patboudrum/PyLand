@@ -10,7 +10,7 @@ export const STEP_SHORTCUT = 'F10'
  * - `preparation` : le programme n'a pas encore atteint sa première ligne ;
  * - `pause` : il attend « Ligne suivante » ou « Continuer » ;
  * - `ligne` : la ligne s'exécute (elle peut attendre une réponse à `input()`) ;
- * - `continue` : il va jusqu'au bout, sans autre pause.
+ * - `continue` : il va jusqu'au prochain point d'arrêt, ou jusqu'au bout.
  */
 export type StepPhase = 'preparation' | 'pause' | 'ligne' | 'continue'
 
@@ -34,6 +34,20 @@ export function stepLineToShow(
   documentId: number
 ): number | null {
   return step !== null && runDocumentId === documentId ? (step.pause?.line ?? null) : null
+}
+
+/** Nombre de points d'arrêt accepté : bien plus qu'un élève n'en posera. */
+export const MAX_BREAKPOINTS = 500
+
+/** Un point d'arrêt n'a de sens que sur une ligne qui s'exécute : ni vide, ni un simple commentaire. */
+export function canHoldBreakpoint(lineText: string): boolean {
+  return /^\s*[^\s#]/.test(lineText)
+}
+
+/** Vérifie une liste de lignes reçue de l'interface ; null si elle est invalide. */
+export function parseBreakpoints(value: unknown): number[] | null {
+  if (!Array.isArray(value) || value.length > MAX_BREAKPOINTS) return null
+  return value.every((line) => Number.isInteger(line) && line > 0) ? (value as number[]) : null
 }
 
 /** Ce que l'élève peut lire dans la console pendant le pas à pas ; null s'il n'y a rien à dire. */

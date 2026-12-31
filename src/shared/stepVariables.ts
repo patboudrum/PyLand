@@ -10,6 +10,8 @@ export interface VariableRow {
   typeLabel: string
   /** Vrai si la dernière ligne exécutée a créé cette variable ou changé sa valeur. */
   changed: boolean
+  /** Contenu d'un objet de l'élève ; null pour toute autre valeur. */
+  attributes: VariableRow[] | null
 }
 
 export interface VariableSection {
@@ -52,6 +54,23 @@ export function sectionTitle(functionName: string | null): string {
   return functionName.startsWith('<') ? 'Dans une expression' : `Dans ${functionName}`
 }
 
+/** Lignes à afficher. `before` : les valeurs de la pause précédente ; null si on ne les connaît pas. */
+function toRows(variables: StepVariable[], before: StepVariable[] | null): VariableRow[] {
+  const oldValues = new Map(before?.map((v) => [v.name, v]))
+  return variables.map((variable) => {
+    const old = oldValues.get(variable.name)
+    return {
+      name: variable.name,
+      value: readableValue(variable),
+      typeLabel: typeLabel(variable.type),
+      changed: before !== null && (old?.value !== variable.value || old.type !== variable.type),
+      attributes: variable.attributes
+        ? toRows(variable.attributes, before === null ? null : (old?.attributes ?? []))
+        : null
+    }
+  })
+}
+
 /**
  * Sections à afficher. Une valeur est « changée » par rapport à la pause précédente, au même
  * endroit : en entrant dans une fonction, ses paramètres viennent donc tous d'arriver. Sans pause
@@ -60,20 +79,11 @@ export function sectionTitle(functionName: string | null): string {
 export function variableSections(pause: StepPause, previous: StepPause | null): VariableSection[] {
   return pause.scopes.map(({ functionName, variables }) => {
     const before = previous?.scopes.find((scope) => scope.functionName === functionName)
-    const known = previous !== null && before?.variables !== null
-    const oldValues = new Map(before?.variables?.map((v) => [v.name, v]))
+    // Endroit où l'on vient d'entrer : tout y est nouveau. Lecture manquée : on ne sait rien.
+    const oldVariables = previous === null ? null : before ? before.variables : []
     return {
       title: sectionTitle(functionName),
-      rows:
-        variables?.map((variable) => {
-          const old = oldValues.get(variable.name)
-          return {
-            name: variable.name,
-            value: readableValue(variable),
-            typeLabel: typeLabel(variable.type),
-            changed: known && (old?.value !== variable.value || old.type !== variable.type)
-          }
-        }) ?? null
+      rows: variables && toRows(variables, oldVariables)
     }
   })
 }
