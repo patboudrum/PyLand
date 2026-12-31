@@ -484,7 +484,10 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - Code non modifiable pendant ce temps (« Arrête le programme pour modifier ton code. »)
   - Première utilisation : préparation annoncée, « Arrêter » répond tout de suite
   - Testé : règles et boutons (tests automatiques), parcours complet en pilotant l'application (préparation, arrêt, `input()`, fonction, erreur expliquée, boucle infinie, Exécuter inchangé)
-- ⬜ **10C. Le panneau Variables** : nom et valeur, dernière valeur changée mise en évidence, variables de la fonction séparées de celles du programme
+- ✅ **10C. Le panneau Variables**
+  - À droite du code, visible seulement pendant le pas à pas ; nom et valeur, type en français dans l'infobulle
+  - Ce que la dernière ligne a créé ou changé est en jaune, comme la ligne en cours ; dans une fonction, ses variables (« Dans carre ») sont séparées de celles du programme
+  - Limite : le contenu d'un objet de l'élève (attributs d'une classe) n'est pas montré, seulement `<objet Chat>`
 - ⬜ **10D. Le confort** : points d'arrêt dans la marge, bouton « Passer la fonction »
 
 ### ⬜ Étape 11 : interface qui se dévoile
@@ -547,6 +550,6 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée.
+31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée.
 
 31 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G faite (dossier durable par leçon et chapitre 14) et validée ; 9H faite (chapitre 15, SQLite) et validée ; 9I faite (chapitre 16, les classes) et validée ; 9J faite (chapitre 17, projet final) et validée : étape 9 terminée.

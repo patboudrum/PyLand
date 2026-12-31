@@ -3,6 +3,7 @@ import CodeEditor, { type CodeEditorHandle } from './components/CodeEditor'
 import LessonPanel from './components/LessonPanel'
 import ModeSwitch from './components/ModeSwitch'
 import RunControls from './components/RunControls'
+import VariablesPanel from './components/VariablesPanel'
 import Console from './components/Console'
 import FileDialog from './components/FileDialog'
 import UnsavedDialog from './components/UnsavedDialog'
@@ -312,16 +313,19 @@ function App(): React.JSX.Element {
           onReset={() => setReset({ busy: false, error: null })}
         />
         <div className="app-main">
-          <div className="app-editor">
-            <CodeEditor
-              ref={editorRef}
-              value={doc.code}
-              onChange={doc.setCode}
-              documentId={doc.documentId}
-              errorLine={errorLine}
-              stepLine={stepLine}
-              readOnly={codeLocked}
-            />
+          <div className="app-work">
+            <div className="app-editor">
+              <CodeEditor
+                ref={editorRef}
+                value={doc.code}
+                onChange={doc.setCode}
+                documentId={doc.documentId}
+                errorLine={errorLine}
+                stepLine={stepLine}
+                readOnly={codeLocked}
+              />
+            </div>
+            {runState.step && <VariablesPanel step={runState.step} />}
           </div>
           <Console
             state={runState}

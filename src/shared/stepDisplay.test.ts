@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { STEP_START, stepLineToShow, stepMessage, type StepState } from './stepDisplay'
 
-const paused: StepState = { phase: 'pause', pause: { line: 4, scopes: [] } }
+const paused: StepState = { phase: 'pause', pause: { line: 4, scopes: [] }, previous: null }
 
 describe('stepLineToShow', () => {
   it('montre la ligne en pause, et la garde pendant qu’elle s’exécute', () => {
@@ -21,7 +21,7 @@ describe('stepMessage', () => {
     expect(stepMessage(STEP_START)).toContain('Préparation')
     expect(stepMessage(paused)).toContain('ligne 4')
     expect(stepMessage({ ...paused, phase: 'ligne' })).toContain('réponds')
-    expect(stepMessage({ phase: 'continue', pause: null })).toBeNull()
+    expect(stepMessage({ phase: 'continue', pause: null, previous: null })).toBeNull()
     expect(stepMessage(null)).toBeNull()
   })
 })

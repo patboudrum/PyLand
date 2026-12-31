@@ -18,9 +18,11 @@ export interface StepState {
   phase: StepPhase
   /** Dernière pause : sa ligne reste surlignée pendant qu'elle s'exécute. */
   pause: StepPause | null
+  /** Pause d'avant : sert à montrer quelles variables viennent de changer. */
+  previous: StepPause | null
 }
 
-export const STEP_START: StepState = { phase: 'preparation', pause: null }
+export const STEP_START: StepState = { phase: 'preparation', pause: null, previous: null }
 
 /**
  * Ligne à surligner dans l'éditeur : seulement s'il montre toujours le programme lancé. Pendant

@@ -74,7 +74,14 @@ export function useRun(): {
       setState((s) => addOutput(s, { stream, text }))
     })
     const offPause = window.api.onRunPause(({ line, scopes }) => {
-      setState((s) => (s.step ? { ...s, step: { phase: 'pause', pause: { line, scopes } } } : s))
+      setState((s) =>
+        s.step
+          ? {
+              ...s,
+              step: { phase: 'pause', pause: { line, scopes }, previous: s.step.pause }
+            }
+          : s
+      )
     })
     const offExit = window.api.onRunExit(({ exitCode, signal, error, stopped, programName }) => {
       setState((s) => ({
@@ -143,7 +150,9 @@ export function useRun(): {
   }, [])
 
   const resume = useCallback(() => {
-    setState((s) => (s.step ? { ...s, step: { phase: 'continue', pause: null } } : s))
+    setState((s) =>
+      s.step ? { ...s, step: { phase: 'continue', pause: null, previous: null } } : s
+    )
     void window.api.resumeCode()
   }, [])
 

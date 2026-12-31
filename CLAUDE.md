@@ -171,7 +171,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Les `rules` de `attach` limitent le suivi au programme et au lanceur. Ne pas compter sur `stepOut` pour ressortir d'un autre fichier : au retour d'un `import`, debugpy perd la pause.
 - Canaux : `python:run-steps` (mêmes règles que `python:run` : un seul programme à la fois), `python:step`, `python:resume`, événement `python:pause`. `python:stop` agit aussi pendant la préparation de debugpy (résultat `annule`), qui se termine alors en arrière-plan.
 - Interface : `useRun` (`state.step` : phase `preparation` / `pause` / `ligne` / `continue`, + dernière pause), règles pures dans `src/shared/stepDisplay.ts`, boutons dans `RunControls`, message dans l'en-tête de la console, `CodeEditor` (`stepLine`, `readOnly`). Raccourci **F10** (Pas à pas, puis Ligne suivante) ; F5 arrête. Pendant le pas à pas, le code et Recommencer sont bloqués pour le document lancé.
-- Les variables arrivent déjà dans `state.step.pause.scopes` ; leur affichage est l'étape 10C.
+- Panneau Variables : `VariablesPanel` (à droite du code, monté seulement pendant le pas à pas), règles pures dans `src/shared/stepVariables.ts` (sections, valeurs changées depuis `state.step.previous`, types en français, `<objet Chat>` au lieu de l'adresse mémoire).
 
 ## Vérification des leçons (Vérifier)
 
