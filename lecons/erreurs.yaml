@@ -233,6 +233,15 @@ NameError:
       pistes:
         - "Écris `import {module}` tout en haut de ton programme."
         - "Si `{module}` devait être une variable à toi, crée-la avant cette ligne : `{module} = ...`."
+    - motif: name 'self' is not defined
+      titre: « self » n'est pas connu ici
+      lecon: 16-classes/02-methodes
+      explication: |
+        `self` n'existe que dans une méthode qui le reçoit en **premier paramètre**. Ici, il manque entre les parenthèses du `def`, ou bien la ligne n'est pas dans une méthode.
+      pistes:
+        - "Regarde le `def` juste au-dessus : écris `self` en premier, par exemple `def avancer(self):`."
+        - "Vérifie le décalage : la ligne doit être à l'intérieur de la méthode, 4 espaces de plus que le `def`."
+        - "En dehors de la classe, utilise le nom de l'objet à la place de `self` : `rex.nom`."
     - motif: name '(?<nom>[^']+)' is not defined
       titre: Python ne connaît pas le nom « {nom} »
       explication: |
@@ -315,6 +324,14 @@ TypeError:
       pistes:
         - "Un nom de variable a peut-être pris la place d'une fonction : après `sum = 0`, `sum(...)` ne fonctionne plus. Choisis un autre nom pour ta variable."
         - "Pour multiplier, écris le signe : `3 * x` et non `3(x)` ni `x(3)`."
+    - motif: "'(?<classe>(?!NoneType')[A-Z][^'.]*)' object is not subscriptable"
+      titre: Un objet se lit avec un point, pas avec des crochets
+      lecon: 16-classes/01-creer-classe
+      explication: |
+        Tu as écrit des crochets `[...]` après un objet de la classe `{classe}`. Les crochets servent aux listes, aux textes et aux dictionnaires ; les attributs d'un objet se lisent avec un **point**.
+      pistes:
+        - "Écris `objet.nom` au lieu de `objet[\"nom\"]`."
+        - "Si tu voulais prendre un élément d'une liste, vérifie que la variable contient bien la liste, et non un seul de ses objets."
     - motif: "'(?<objet>[^']+)' object is not subscriptable"
       titre: Des crochets sur une valeur qui n'en accepte pas
       explication: |
@@ -368,6 +385,40 @@ TypeError:
       pistes:
         - "Un résultat de `/` est toujours un nombre à virgule : utilise `//` pour une division entière, ou `int(...)`."
         - "Si la valeur vient de `input()`, transforme-la avec `int(...)`."
+    - motif: (?<classe>[^ .]+)[(][)] takes no arguments
+      titre: La classe « {classe} » n'attend aucune valeur
+      lecon: 16-classes/01-creer-classe
+      explication: |
+        Tu donnes des valeurs à `{classe}(...)`, mais Python n'a pas trouvé de `__init__` pour les recevoir dans cette classe.
+      pistes:
+        - "Vérifie son nom : `__init__` s'écrit avec **deux** tirets bas avant et deux après."
+        - "Vérifie le décalage : `def __init__(self, ...):` doit être dans la classe, à 4 espaces."
+    - motif: (?<classe>[^ .]+)[.]__init__[(][)] (?:takes [0-9]+ positional|missing [0-9]+ required)
+      titre: « {classe} » n'a pas reçu le bon nombre de valeurs
+      lecon: 16-classes/01-creer-classe
+      explication: |
+        Quand tu crées un objet avec `{classe}(...)`, les valeurs entre parenthèses vont à `__init__`. Ici, il y en a trop, ou pas assez.
+      pistes:
+        - "Regarde la ligne `def __init__(self, ...):` de la classe `{classe}` : il faut une valeur pour chaque nom, **sauf** `self`, que Python remplit tout seul."
+        - "Vérifie que `self` est bien le premier paramètre de `__init__`. S'il manque, tout est décalé d'une place."
+        - "Les nombres du message de Python comptent aussi `self` : c'est normal s'ils ont un de plus que ce que tu as écrit."
+    - motif: "missing [0-9]+ required positional arguments?: 'self'"
+      titre: La méthode ne sait pas sur quel objet agir
+      lecon: 16-classes/02-methodes
+      explication: |
+        Tu appelles une méthode sans lui donner d'objet. Cela arrive quand on écrit le nom de la **classe** avant le point, au lieu du nom d'un **objet**.
+      pistes:
+        - "Crée d'abord un objet, puis appelle la méthode sur lui : `rex = Chien(\"Rex\", 3)`, puis `rex.vieillir()`."
+        - "Pour créer l'objet, les parenthèses sont obligatoires : `rex = Chien` sans parenthèses donne la classe elle-même."
+    # « Random » : les fonctions du module random (`randint`...) sont en réalité des méthodes.
+    - motif: ^(?!Random[.])(?<classe>[^ .]+)[.](?<methode>[^ .]+)[(][)] takes [0-9]+ positional
+      titre: « self » manque peut-être dans la méthode « {methode} »
+      lecon: 16-classes/02-methodes
+      explication: |
+        Quand tu écris `objet.{methode}(...)`, Python donne à la méthode l'objet lui-même, **en plus** des valeurs entre parenthèses. La méthode `{methode}` de la classe `{classe}` n'a pas assez de paramètres pour tout recevoir.
+      pistes:
+        - "Regarde la ligne `def {methode}(...)` : son premier paramètre doit être `self`."
+        - "Si `self` y est déjà, tu donnes trop de valeurs en appelant `{methode}`."
     - motif: takes (?<attendu>[0-9]+) positional arguments? but (?<recu>[0-9]+) (?:was|were) given
       titre: Trop de valeurs données à la fonction
       lecon: 07-fonctions/01-fonctions
@@ -632,6 +683,24 @@ AttributeError:
       pistes:
         - "Ouvre d'abord le fichier : `with open(\"scores.json\", encoding=\"utf-8\") as fichier:`, puis écris `json.load(fichier)`."
         - "Pour enregistrer, ouvre-le avec le mode `\"w\"`, puis écris `json.dump(valeur, fichier)`."
+    - motif: "type object '(?<classe>[A-Z][^'.]*)' has no attribute '(?<nom>[^']+)'"
+      titre: C'est l'objet qu'il faut utiliser, pas la classe
+      lecon: 16-classes/01-creer-classe
+      explication: |
+        Tu demandes `{nom}` à la classe `{classe}` elle-même. La classe est seulement le modèle : les attributs créés dans `__init__` appartiennent à chaque **objet**.
+      pistes:
+        - "Écris le nom de l'objet avant le point : `rex = Chien(\"Rex\", 3)`, puis `rex.nom` et non `Chien.nom`."
+        - "As-tu mis les parenthèses en créant l'objet ? `rex = Chien` sans parenthèses donne la classe elle-même."
+        - "Vérifie aussi l'orthographe de `{nom}`."
+    - motif: "'(?<classe>[A-Z][^'.]*)' object has no attribute '(?<nom>[^']+)'"
+      titre: Cet objet n'a pas de « {nom} »
+      lecon: 16-classes/01-creer-classe
+      explication: |
+        Tu utilises `.{nom}` sur un objet de la classe `{classe}`, mais il n'a ni attribut ni méthode de ce nom.
+      pistes:
+        - "Vérifie l'orthographe de `{nom}` : elle doit être la même dans la classe et à la ligne indiquée."
+        - "Si c'est un attribut, il doit être créé dans `__init__`, avec `self.` devant : `self.{nom} = ...`."
+        - "Si c'est une méthode, son `def` doit être décalé de 4 espaces, pour être dans la classe."
     - motif: "'(?<objet>[^']+)' object has no attribute '(?<nom>[^']+)'"
       titre: Une valeur de type « {objet} » n'a pas de « {nom} »
       lecon: 09-texte/01-transformer

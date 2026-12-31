@@ -1,0 +1,15 @@
+titre: Une liste d'objets
+duree_minutes: 20
+criteres:
+  - texte: La méthode total renvoie le prix multiplié par la quantité
+    test: test_total
+  - texte: L'article Pain est ajouté au panier
+    test: test_ajoute_pain
+  - texte: Le programme parcourt le panier avec une boucle
+    test: test_boucle
+  - texte: Il affiche le total de chaque article, puis celui du panier
+    test: test_affichage
+debloque: []
+# Une ligne mal décalée. Pas de NameError ni de TypeError : voir la première leçon du chapitre.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

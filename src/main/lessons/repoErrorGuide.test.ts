@@ -809,6 +809,73 @@ const EXAMPLES: Example[] = [
     code: 'def f():\n    return f()\nf()\n',
     type: 'RecursionError',
     title: "Une fonction s'appelle elle-même sans jamais s'arrêter"
+  },
+  // --- Classes
+  {
+    nom: 'self oublié dans une méthode',
+    code: 'class Livre:\n    def lire():\n        self.lu = 1\nLivre.lire()\n',
+    type: 'NameError',
+    title: "« self » n'est pas connu ici"
+  },
+  {
+    nom: 'crochets sur un objet',
+    code: 'class Livre:\n    def __init__(self, titre):\n        self.titre = titre\n    def lire(self):\n        pass\nLivre(1)[0]\n',
+    type: 'TypeError',
+    title: 'Un objet se lit avec un point, pas avec des crochets',
+    contient: ['`Livre`']
+  },
+  {
+    nom: '_init_ avec un seul tiret bas',
+    code: 'class Livre:\n    def _init_(self, titre):\n        pass\nLivre(1)\n',
+    type: 'TypeError',
+    title: "La classe « Livre » n'attend aucune valeur",
+    contient: ['`__init__`']
+  },
+  {
+    nom: 'valeur oubliée en créant un objet',
+    code: 'class Livre:\n    def __init__(self, titre):\n        self.titre = titre\n    def lire(self):\n        pass\nLivre()\n',
+    type: 'TypeError',
+    title: "« Livre » n'a pas reçu le bon nombre de valeurs",
+    contient: ['`Livre(...)`']
+  },
+  {
+    nom: 'valeur en trop en créant un objet',
+    code: 'class Livre:\n    def __init__(self, titre):\n        self.titre = titre\n    def lire(self):\n        pass\nLivre(1, 2)\n',
+    type: 'TypeError',
+    title: "« Livre » n'a pas reçu le bon nombre de valeurs"
+  },
+  {
+    nom: 'méthode appelée sur la classe',
+    code: 'class Livre:\n    def __init__(self, titre):\n        self.titre = titre\n    def lire(self):\n        pass\nLivre.lire()\n',
+    type: 'TypeError',
+    title: 'La méthode ne sait pas sur quel objet agir'
+  },
+  {
+    nom: 'méthode définie sans self',
+    code: 'class Livre:\n    def lire():\n        pass\nLivre().lire()\n',
+    type: 'TypeError',
+    title: '« self » manque peut-être dans la méthode « lire »',
+    contient: ['`Livre`']
+  },
+  {
+    nom: 'randint avec trop de valeurs',
+    code: 'import random\nrandom.randint(1, 6, 2)\n',
+    type: 'TypeError',
+    title: 'Trop de valeurs données à la fonction'
+  },
+  {
+    nom: 'attribut demandé à la classe',
+    code: 'class Livre:\n    def __init__(self, titre):\n        self.titre = titre\n    def lire(self):\n        pass\nLivre.titre\n',
+    type: 'AttributeError',
+    title: "C'est l'objet qu'il faut utiliser, pas la classe",
+    contient: ['`titre`']
+  },
+  {
+    nom: "attribut absent d'un objet",
+    code: 'class Livre:\n    def __init__(self, titre):\n        self.titre = titre\n    def lire(self):\n        pass\nLivre(1).pages\n',
+    type: 'AttributeError',
+    title: "Cet objet n'a pas de « pages »",
+    contient: ['`Livre`']
   }
 ]
 
@@ -1004,6 +1071,46 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
         'DatabaseError (pas une base)',
         'import sqlite3\nc = sqlite3.connect(":memory:")\nc.execute("CREATE TABLE films (titre TEXT, annee INTEGER)")\nopen("z.db", "w").write("bonjour " * 200)\nsqlite3.connect("z.db").execute("SELECT * FROM a")\n',
         '15-sqlite/01-creer-table'
+      ],
+      [
+        'NameError (self oublié dans une méthode)',
+        'class Livre:\n    def lire():\n        self.lu = 1\nLivre.lire()\n',
+        '16-classes/02-methodes'
+      ],
+      [
+        'TypeError (crochets sur un objet)',
+        'class Livre:\n    def __init__(self, titre):\n        self.titre = titre\n    def lire(self):\n        pass\nLivre(1)[0]\n',
+        '16-classes/01-creer-classe'
+      ],
+      [
+        'TypeError (_init_ avec un seul tiret bas)',
+        'class Livre:\n    def _init_(self, titre):\n        pass\nLivre(1)\n',
+        '16-classes/01-creer-classe'
+      ],
+      [
+        'TypeError (valeur oubliée en créant un objet)',
+        'class Livre:\n    def __init__(self, titre):\n        self.titre = titre\n    def lire(self):\n        pass\nLivre()\n',
+        '16-classes/01-creer-classe'
+      ],
+      [
+        'TypeError (méthode appelée sur la classe)',
+        'class Livre:\n    def __init__(self, titre):\n        self.titre = titre\n    def lire(self):\n        pass\nLivre.lire()\n',
+        '16-classes/02-methodes'
+      ],
+      [
+        'TypeError (méthode définie sans self)',
+        'class Livre:\n    def lire():\n        pass\nLivre().lire()\n',
+        '16-classes/02-methodes'
+      ],
+      [
+        'AttributeError (attribut demandé à la classe)',
+        'class Livre:\n    def __init__(self, titre):\n        self.titre = titre\n    def lire(self):\n        pass\nLivre.titre\n',
+        '16-classes/01-creer-classe'
+      ],
+      [
+        "AttributeError (attribut absent d'un objet)",
+        'class Livre:\n    def __init__(self, titre):\n        self.titre = titre\n    def lire(self):\n        pass\nLivre(1).pages\n',
+        '16-classes/01-creer-classe'
       ],
       ['TypeError (texte + nombre)', 'print("a" + 1)\n', '02-variables/03-texte'],
       ['TypeError (texte comparé)', 'print("5" > 3)\n', '03-saisie/02-demander-nombre'],

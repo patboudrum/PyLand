@@ -1,0 +1,16 @@
+titre: Créer une classe
+duree_minutes: 15
+criteres:
+  - texte: La classe Livre est définie, avec un __init__ qui reçoit le titre et les pages
+    test: test_definit_livre
+  - texte: Chaque livre garde son titre et ses pages dans ses attributs
+    test: test_attributs
+  - texte: Le programme crée deux livres avec la classe
+    test: test_cree_deux_livres
+  - texte: Il affiche les deux livres en lisant leurs attributs
+    test: test_affichage
+debloque: []
+# Une ligne mal décalée. Pas de NameError ni de TypeError : erreurs.yaml explique mieux les erreurs
+# de classes (self oublié, __init__ mal écrit).
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

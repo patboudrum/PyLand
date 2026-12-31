@@ -437,7 +437,11 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - Explications ajoutées dans `erreurs.yaml` : `OperationalError`, `ProgrammingError`, `DatabaseError` (10 situations, vérifiées avec toutes les versions de Python installées)
   - Vérifié : 40 réponses d'élèves dans `repoSqliteLessons.test.ts`, et les quatre leçons faites dans l'application réelle
   - Choix à relire : les valeurs des `?` sont données dans une liste (`[titre, annee]`), car les tuples ne sont pas enseignés ; une phrase SQL construite avec une f-string est refusée par un titre à apostrophe ; `WHERE` et `ORDER BY` sont exigés dans la leçon 2
-- ⬜ **9I** Chapitre 16 Les classes (3 leçons) : classe, `__init__` et attributs ; méthodes ; plusieurs objets dans une liste
+- ✅ **9I** Chapitre 16 Les classes (3 leçons ; validé par Patrick) : classe, `__init__` et attributs ; méthodes ; plusieurs objets dans une liste
+  - Exercices : une classe `Livre` ; un `Compte` (`deposer`, `retirer` qui répond `True` ou `False`) ; un panier d'objets `Article` avec son total
+  - Explications ajoutées dans `erreurs.yaml` (8 situations, vérifiées avec Python 3.13 et 3.14) : `self` oublié, `__init__` absent ou mal écrit, mauvais nombre de valeurs, classe utilisée à la place d'un objet, attribut inconnu, crochets sur un objet
+  - Vérifié : 49 réponses d'élèves dans `repoClassesLessons.test.ts`, et les trois leçons faites dans l'application réelle
+  - Choix à relire : un autre nom que `self` est accepté ; on peut retirer tout le solde ; les informations des livres doivent être lues dans les objets, pas réécrites ; `__str__` et l'héritage ne sont pas enseignés
 - ⬜ **9J** Chapitre 17 Projet final : le carnet d'adresses enregistré dans SQLite (1 leçon)
 
 **À développer dans PyLand avant certaines leçons**
@@ -516,4 +520,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-31 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G faite (dossier durable par leçon et chapitre 14) et validée ; 9H faite (chapitre 15, SQLite) et validée.
+31 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G faite (dossier durable par leçon et chapitre 14) et validée ; 9H faite (chapitre 15, SQLite) et validée ; 9I faite (chapitre 16, les classes) et validée.

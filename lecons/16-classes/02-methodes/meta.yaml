@@ -1,0 +1,15 @@
+titre: Les méthodes
+duree_minutes: 15
+criteres:
+  - texte: deposer ajoute le montant au solde
+    test: test_deposer
+  - texte: retirer enlève le montant et renvoie True quand il y a assez d'argent
+    test: test_retirer
+  - texte: retirer ne change rien et renvoie False quand il n'y a pas assez d'argent
+    test: test_retrait_refuse
+  - texte: "Le programme affiche « Retrait refusé » puis « Solde : 50 »"
+    test: test_affichage
+debloque: []
+# Une ligne mal décalée. Pas de NameError ni de TypeError : voir la première leçon du chapitre.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon
