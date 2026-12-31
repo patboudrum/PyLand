@@ -104,7 +104,7 @@ criteres:
     test: test_utilise_for
   - texte: Affiche 1, 2, 3, 4, 5
     test: test_affichage
-debloque: []          # ex. [debogueur] pour la leçon sur les bugs
+debloque: []          # outils révélés par la leçon ; seul nom connu : [pas-a-pas]
 lecons_liees_erreurs:
   SyntaxError: 01-bases/04-blocs-indentation
 ```

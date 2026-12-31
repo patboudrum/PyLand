@@ -3,6 +3,8 @@ import { STEP_SHORTCUT } from '../../../shared/stepDisplay'
 interface RunControlsProps {
   running: boolean
   canRun: boolean
+  /** Le pas à pas est débloqué (étape 11) ; sinon son bouton est absent. */
+  showSteps: boolean
   onToggleRun: () => void
   onStartSteps: () => void
 }
@@ -11,12 +13,13 @@ interface RunControlsProps {
 function RunControls({
   running,
   canRun,
+  showSteps,
   onToggleRun,
   onStartSteps
 }: RunControlsProps): React.JSX.Element {
   return (
     <>
-      {!running && (
+      {showSteps && !running && (
         <button
           type="button"
           className="step-button"

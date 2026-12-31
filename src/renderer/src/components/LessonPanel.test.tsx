@@ -15,8 +15,8 @@ const lessons: LessonsApi = {
         title: 'Les bases',
         description: '',
         lessons: [
-          { id: '01-bases/01-a', title: 'Première leçon', durationMinutes: 5 },
-          { id: '01-bases/02-b', title: 'Seconde leçon', durationMinutes: 5 }
+          { id: '01-bases/01-a', title: 'Première leçon', durationMinutes: 5, unlocks: [] },
+          { id: '01-bases/02-b', title: 'Seconde leçon', durationMinutes: 5, unlocks: [] }
         ]
       }
     ],
@@ -110,7 +110,6 @@ describe('dossier de la leçon', () => {
       startCode: '',
       criteria: [{ text: 'Un critère' }],
       hintCount: 3,
-      unlocks: [],
       folder: files && { files }
     }
   })

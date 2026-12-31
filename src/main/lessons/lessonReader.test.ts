@@ -73,7 +73,14 @@ describe('createLessonReader : liste', () => {
         id: '03-boucles',
         title: 'Les boucles',
         description: 'Une description.',
-        lessons: [{ id: '03-boucles/02-boucle-for', title: 'La boucle for', durationMinutes: 10 }]
+        lessons: [
+          {
+            id: '03-boucles/02-boucle-for',
+            title: 'La boucle for',
+            durationMinutes: 10,
+            unlocks: []
+          }
+        ]
       }
     ])
   })
@@ -247,7 +254,7 @@ describe('createLessonReader : validation d’une leçon', () => {
 describe('createLessonReader : get', () => {
   it('renvoie le contenu complet, sans solution, tests ni texte des indices', async () => {
     await putChapter('03-boucles', 'Les boucles')
-    await putLesson('03-boucles/02-boucle-for', { 'meta.yaml': META + 'debloque: [debogueur]\n' })
+    await putLesson('03-boucles/02-boucle-for', { 'meta.yaml': META + 'debloque: [pas-a-pas]\n' })
     const result = await createLessonReader(root).get('03-boucles/02-boucle-for')
     expect(result).toEqual({
       ok: true,
@@ -261,7 +268,6 @@ describe('createLessonReader : get', () => {
         startCode: '# Écris ton code ici\n',
         criteria: [{ text: 'Utilise une boucle for' }, { text: 'Affiche 1, 2, 3' }],
         hintCount: 3,
-        unlocks: ['debogueur'],
         folder: null
       }
     })

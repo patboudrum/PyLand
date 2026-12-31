@@ -3,6 +3,7 @@
 
 import { parseDocument } from 'yaml'
 import { HINT_COUNT, LESSON_ID_PATTERN } from '../../shared/lessons'
+import { isToolId, TOOLS, type ToolId } from '../../shared/tools'
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; messages: string[] }
 
@@ -80,7 +81,7 @@ export interface LessonMeta {
   title: string
   durationMinutes: number | null
   criteria: Criterion[]
-  unlocks: string[]
+  unlocks: ToolId[]
   /** Type d'erreur Python -> identifiant de la leçon de rappel. */
   linkedLessons: Record<string, string>
   /** La leçon a un dossier durable pour les fichiers de l'élève. */
@@ -150,14 +151,14 @@ export function parseLessonMeta(value: unknown): Parsed<LessonMeta> {
     })
   }
 
-  const unlocks: string[] = []
+  const unlocks: ToolId[] = []
   const rawUnlocks = value.debloque
   if (rawUnlocks !== undefined && rawUnlocks !== null) {
-    if (Array.isArray(rawUnlocks) && rawUnlocks.every((u) => nonEmptyString(u, 60) !== null)) {
-      for (const u of rawUnlocks) unlocks.push((u as string).trim())
+    if (Array.isArray(rawUnlocks) && rawUnlocks.every(isToolId)) {
+      unlocks.push(...rawUnlocks)
     } else {
       messages.push(
-        'Le champ « debloque » doit être une liste de noms d’outils, par exemple [debogueur].'
+        `Le champ « debloque » doit être une liste d’outils connus de PyLand : [${TOOLS.join(', ')}].`
       )
     }
   }

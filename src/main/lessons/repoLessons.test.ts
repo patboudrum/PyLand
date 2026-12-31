@@ -12,6 +12,15 @@ describe('dossier lecons/ du dépôt', () => {
     expect(catalog.chapters.length).toBeGreaterThan(0)
   })
 
+  it('débloque le pas à pas dans sa leçon, et nulle part ailleurs', async () => {
+    const catalog = await reader.list()
+    const unlocking = catalog.chapters
+      .flatMap((chapter) => chapter.lessons)
+      .filter((lesson) => lesson.unlocks.length > 0)
+      .map((lesson) => [lesson.id, lesson.unlocks])
+    expect(unlocking).toEqual([['05-boucles/04-pas-a-pas', ['pas-a-pas']]])
+  })
+
   // Le lecteur relit tout le dossier à chaque leçon : la durée grandit avec leur nombre.
   it('permet de lire chaque leçon listée', async () => {
     const catalog = await reader.list()

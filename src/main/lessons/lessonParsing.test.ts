@@ -137,8 +137,9 @@ describe('parseLessonMeta', () => {
     expect(parseLessonMeta({ ...base, duree_minutes: 'dix' }).ok).toBe(false)
     expect(parseLessonMeta({ ...base, duree_minutes: 0 }).ok).toBe(false)
     expect(parseLessonMeta({ ...base, duree_minutes: 2.5 }).ok).toBe(false)
-    expect(parseLessonMeta({ ...base, debloque: 'debogueur' }).ok).toBe(false)
-    expect(parseLessonMeta({ ...base, debloque: ['debogueur'] }).ok).toBe(true)
+    expect(parseLessonMeta({ ...base, debloque: 'pas-a-pas' }).ok).toBe(false)
+    expect(parseLessonMeta({ ...base, debloque: ['pas-a-pas'] }).ok).toBe(true)
+    expect(parseLessonMeta({ ...base, debloque: ['debogueur'] }).ok).toBe(false)
     expect(parseLessonMeta({ ...base, lecons_liees_erreurs: ['x'] }).ok).toBe(false)
     expect(
       parseLessonMeta({ ...base, lecons_liees_erreurs: { SyntaxError: 'n-importe-quoi' } }).ok

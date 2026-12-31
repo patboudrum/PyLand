@@ -32,6 +32,8 @@ interface CodeEditorProps {
   stepLine?: number | null
   /** Vrai pendant le pas à pas : le code affiché doit rester celui qui s'exécute. */
   readOnly?: boolean
+  /** Montre la marge des points d'arrêt (outil débloqué, étape 11). */
+  showBreakpointMargin?: boolean
   /** Appelé quand l'élève pose ou retire un point d'arrêt. */
   onBreakpointsChange?: (lines: number[]) => void
   ref?: React.Ref<CodeEditorHandle>
@@ -44,6 +46,7 @@ function CodeEditor({
   errorLine = null,
   stepLine = null,
   readOnly = false,
+  showBreakpointMargin = true,
   onBreakpointsChange,
   ref
 }: CodeEditorProps): React.JSX.Element {
@@ -196,7 +199,7 @@ function CodeEditor({
       }}
       options={{
         fontSize: 16,
-        glyphMargin: true,
+        glyphMargin: showBreakpointMargin,
         readOnly,
         readOnlyMessage: { value: 'Arrête le programme pour modifier ton code.' },
         minimap: { enabled: false },

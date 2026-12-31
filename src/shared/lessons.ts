@@ -7,6 +7,8 @@
 // (principe 5 : guider sans donner la réponse) : un indice ou la solution ne part que sur demande
 // explicite (`lessons:hint`, `lessons:solution`), un à la fois.
 
+import type { ToolId } from './tools'
+
 /** Forme d'un nom de dossier de chapitre ou de leçon : « 03-boucles ». */
 export const LESSON_FOLDER_PATTERN = /^\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/
 
@@ -35,6 +37,8 @@ export interface LessonSummary {
   id: string
   title: string
   durationMinutes: number | null
+  /** Outils débloqués par la leçon (champ `debloque`). */
+  unlocks: ToolId[]
 }
 
 export interface ChapterSummary {
@@ -63,8 +67,6 @@ export interface LessonContent {
   /** Critères affichés (cochés par la vérification, étape 5). */
   criteria: { text: string }[]
   hintCount: number
-  /** Outils débloqués par la leçon (champ `debloque`). */
-  unlocks: string[]
   /** Dossier durable de la leçon et noms des fichiers fournis ; `null` si elle n'en a pas. */
   folder: { files: string[] } | null
 }

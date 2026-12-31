@@ -5,9 +5,15 @@ import RunControls from './RunControls'
 import StepBar from './StepBar'
 
 const noop = (): void => undefined
-const controls = (running: boolean, canRun = true): string =>
+const controls = (running: boolean, canRun = true, showSteps = true): string =>
   renderToStaticMarkup(
-    <RunControls running={running} canRun={canRun} onToggleRun={noop} onStartSteps={noop} />
+    <RunControls
+      running={running}
+      canRun={canRun}
+      showSteps={showSteps}
+      onToggleRun={noop}
+      onStartSteps={noop}
+    />
   )
 const bar = (phase: StepPhase): string =>
   renderToStaticMarkup(<StepBar phase={phase} onStep={noop} onStepOver={noop} onResume={noop} />)
@@ -18,6 +24,12 @@ describe('RunControls', () => {
     expect(html).toContain('Pas à pas')
     expect(html).toContain('Exécuter')
     expect(html).not.toContain('disabled')
+  })
+
+  it('pas à pas verrouillé : Exécuter seulement', () => {
+    const html = controls(false, true, false)
+    expect(html).toContain('Exécuter')
+    expect(html).not.toContain('Pas à pas')
   })
 
   it('sans Python prêt, les deux sont désactivés', () => {

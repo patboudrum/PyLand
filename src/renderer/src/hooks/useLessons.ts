@@ -36,8 +36,12 @@ export interface LessonsApi {
 /**
  * Les leçons : liste lue au démarrage, leçon en cours.
  * `startDocument` remplace le document de l'éditeur (voir `useDocument().startFromText`).
+ * `onOpened` est appelé quand l'ouverture d'une leçon a été notée dans la progression.
  */
-export function useLessons(startDocument: (code: string) => Promise<number | null>): LessonsApi {
+export function useLessons(
+  startDocument: (code: string) => Promise<number | null>,
+  onOpened: () => Promise<void>
+): LessonsApi {
   const [catalog, setCatalog] = useState<LessonCatalog | null>(null)
   const [current, setCurrent] = useState<LessonContent | null>(null)
   const [lessonDocumentId, setLessonDocumentId] = useState<number | null>(null)
@@ -84,7 +88,10 @@ export function useLessons(startDocument: (code: string) => Promise<number | nul
         setLessonDocumentId(documentId)
         setListOpen(false)
         // Noté pour reprendre ici au prochain lancement ; un échec n'a aucune importance pour l'élève.
-        void window.api.markLessonOpened(result.lesson.id).catch(() => undefined)
+        void window.api
+          .markLessonOpened(result.lesson.id)
+          .then(onOpened)
+          .catch(() => undefined)
         return true
       } catch (e) {
         setError(`Impossible d’ouvrir la leçon : ${String(e)}`)
@@ -94,7 +101,7 @@ export function useLessons(startDocument: (code: string) => Promise<number | nul
         setOpening(false)
       }
     },
-    [startDocument]
+    [startDocument, onOpened]
   )
 
   const close = useCallback((): void => {

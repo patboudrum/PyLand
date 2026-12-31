@@ -21,6 +21,7 @@ import {
   type LessonProblem,
   type SolutionResult
 } from '../../shared/lessons'
+import type { ToolId } from '../../shared/tools'
 import type { LessonLinks } from './errorExplainer'
 import { parseErrorGuide, type ErrorGuide, type GuideProblem } from './errorGuideParsing'
 import {
@@ -132,6 +133,7 @@ const BAD_FOLDER_NAME =
 
 interface LoadedLesson {
   content: LessonContent
+  unlocks: ToolId[]
   links: Record<string, string>
   /** Pour la vérification (jamais envoyé à l'interface). */
   testsSource: string
@@ -234,7 +236,8 @@ export function createLessonReader(rootDir: string): LessonReader {
             lessons: lessons.map((l) => ({
               id: l.content.id,
               title: l.content.title,
-              durationMinutes: l.content.durationMinutes
+              durationMinutes: l.content.durationMinutes,
+              unlocks: l.unlocks
             }))
           },
           lessons
@@ -346,9 +349,9 @@ export function createLessonReader(rootDir: string): LessonReader {
           startCode,
           criteria: meta.criteria.map((c) => ({ text: c.text })),
           hintCount,
-          unlocks: meta.unlocks,
           folder: meta.folder ? { files: files.map((f) => f.name) } : null
         },
+        unlocks: meta.unlocks,
         links: meta.linkedLessons,
         testsSource,
         criteria: meta.criteria,

@@ -5,7 +5,7 @@ criteres:
     test: test_quatre_semaines
   - texte: Avec d'autres durées (6, 2 et 1 semaines), le total est juste
     test: test_autres_durees
-debloque: []
+debloque: [pas-a-pas]
 # Un `:` oublié ou une faute de frappe, un nom de variable mal écrit.
 lecons_liees_erreurs:
   SyntaxError: 01-bases/01-premier-print

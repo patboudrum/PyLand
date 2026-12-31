@@ -23,15 +23,17 @@ import { useLessons } from './hooks/useLessons'
 import { useRun } from './hooks/useRun'
 import { useHelp } from './hooks/useHelp'
 import { useProgress } from './hooks/useProgress'
+import { useToolUnlock } from './hooks/useToolUnlock'
 import { useVerification } from './hooks/useVerification'
 import { errorLineToShow } from '../../shared/runError'
+import { isToolUnlocked, isToolVisible } from '../../shared/tools'
 import { STEP_SHORTCUT, stepLineToShow } from '../../shared/stepDisplay'
 import { VERIFY_SHORTCUT } from '../../shared/verifyDisplay'
 
 function App(): React.JSX.Element {
   const doc = useDocument()
-  const lessons = useLessons(doc.startFromText)
   const progress = useProgress()
+  const lessons = useLessons(doc.startFromText, progress.reload)
   // Mode : le choix de cette session, sinon celui du dernier lancement (étape 7C), sinon Apprendre.
   const [modeChoice, setModeChoice] = useState<AppMode | null>(null)
   const mode = resolveMode(modeChoice, progress.mode)
@@ -60,6 +62,15 @@ function App(): React.JSX.Element {
 
   const canRun = !state.loading
   const { code, markSaved, documentId } = doc
+  // Pas à pas : visible en mode Créer, ou une fois débloqué par sa leçon (étape 11). Si les leçons
+  // ne peuvent pas être lues, il reste visible.
+  const chapters = lessons.catalog?.chapters ?? (lessons.error !== null ? [] : null)
+  const stepUnlocked =
+    progress.loaded && chapters !== null
+      ? isToolUnlocked('pas-a-pas', chapters, progress.lessons)
+      : null
+  const showSteps = isToolVisible(mode, stepUnlocked)
+  const { announced: stepAnnounced, dismiss: dismissStepAnnouncement } = useToolUnlock(stepUnlocked)
   const currentLessonId = lessons.current?.id ?? null
   const lessonFolder = useLessonFolder(currentLessonId)
   const folderLessonId = lessonFolderToUse({
@@ -75,6 +86,7 @@ function App(): React.JSX.Element {
   const start = useCallback(
     (stepByStep: boolean): void => {
       if (!canRun) return
+      if (stepByStep) dismissStepAnnouncement()
       // Si le document a un fichier, le lancement l'enregistre d'abord (enregistrement automatique).
       setRunDocumentId(documentId)
       // La leçon ouverte compte seulement en mode Apprendre : en Créer, le code n'est pas pour elle.
@@ -89,6 +101,7 @@ function App(): React.JSX.Element {
     },
     [
       canRun,
+      dismissStepAnnouncement,
       code,
       documentId,
       markSaved,
@@ -105,9 +118,10 @@ function App(): React.JSX.Element {
   }, [runState.running, stop, start])
   const stepPhase = runState.step?.phase ?? null
   const startOrStep = useCallback((): void => {
-    if (!runState.running) start(true)
-    else if (stepPhase === 'pause') step()
-  }, [runState.running, stepPhase, start, step])
+    if (runState.running) {
+      if (stepPhase === 'pause') step()
+    } else if (showSteps) start(true)
+  }, [runState.running, stepPhase, showSteps, start, step])
 
   // « Revoir la leçon » (dans l'explication d'une erreur) : passe en mode Apprendre et montre la leçon.
   // Si l'élève annule la question « Enregistrer ? », il reste où il était.
@@ -268,6 +282,7 @@ function App(): React.JSX.Element {
           <RunControls
             running={runState.running}
             canRun={canRun}
+            showSteps={showSteps}
             onToggleRun={toggleRun}
             onStartSteps={() => start(true)}
           />
@@ -282,6 +297,17 @@ function App(): React.JSX.Element {
             onClick={() => setDismissedWarning(progress.warning)}
             aria-label="Fermer le message"
           >
+            ×
+          </button>
+        </div>
+      )}
+      {stepAnnounced && showsLessonPanel(mode) && (
+        <div className="tool-unlocked" role="status">
+          <span>
+            Nouvel outil : <strong>Pas à pas</strong> ({STEP_SHORTCUT}), à côté d’Exécuter. Il fait
+            avancer ton programme une ligne à la fois.
+          </span>
+          <button type="button" onClick={dismissStepAnnouncement} aria-label="Fermer le message">
             ×
           </button>
         </div>
@@ -325,6 +351,7 @@ function App(): React.JSX.Element {
                 errorLine={errorLine}
                 stepLine={stepLine}
                 readOnly={codeLocked}
+                showBreakpointMargin={showSteps || stepPhase !== null}
                 onBreakpointsChange={(lines) => {
                   if (codeLocked) void window.api.setBreakpoints(lines)
                 }}
