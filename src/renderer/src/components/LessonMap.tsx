@@ -1,8 +1,10 @@
+import type { BadgeId } from '../../../shared/badges'
 import { buildCourseMap, describePassed, describeStage } from '../../../shared/courseMap'
 import { describeLearningDays, type LearningDays } from '../../../shared/learningDays'
 import { formatDuration } from '../../../shared/lessonDisplay'
 import type { ChapterSummary } from '../../../shared/lessons'
 import type { LessonProgress } from '../../../shared/progress'
+import BadgeList from './BadgeList'
 import ValidatedMark from './ValidatedMark'
 
 /** Chapitres que l'élève a lui-même dépliés (vrai) ou repliés (faux). */
@@ -14,6 +16,7 @@ function LessonMap({
   progress,
   lastLessonId,
   learningDays,
+  badges,
   currentId,
   opening,
   choices,
@@ -25,6 +28,8 @@ function LessonMap({
   lastLessonId: string | null
   /** Jours d'apprentissage : série et total. */
   learningDays: LearningDays
+  /** Badges obtenus. */
+  badges: readonly BadgeId[]
   /** Leçon ouverte en ce moment. */
   currentId: string | null
   opening: boolean
@@ -54,6 +59,7 @@ function LessonMap({
         ) : (
           <p className="course-done">Bravo, tu as réussi toutes les leçons !</p>
         )}
+        <BadgeList earned={badges} />
       </div>
       {map.chapters.map(({ chapter, passed, total, done, openByDefault }) => {
         // Le choix de l'élève vaut tant que l'état du chapitre (terminé ou non) ne change pas.

@@ -648,20 +648,30 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
     )
 
     it(
-      'note la réussite (une fois par vérification réussie) mais pas un échec',
+      'note la réussite (une fois par vérification réussie) ou l’essai raté, et donne les badges gagnés',
       async () => {
         const validated: string[] = []
+        const failed: string[] = []
         const verifier = createLessonVerifier({
           reader,
           ensurePytestEnv: okEnv,
           baseDir: workDir(),
-          onValidated: (id) => validated.push(id)
+          onValidated: (id) => validated.push(id),
+          onFailed: (id) => failed.push(id),
+          awardBadges: async () => (validated.length > 0 ? ['premier-pas'] : [])
         })
-        await verifier.verify('01-bases/01-premier-print', 'print("Salut")')
+        const bad = await verifier.verify('01-bases/01-premier-print', 'print("Salut")')
+        expect(bad).not.toHaveProperty('newBadges')
         expect(validated).toEqual([])
+        expect(failed).toEqual(['01-bases/01-premier-print'])
         const good = await verifier.verify('01-bases/01-premier-print', 'print("Bonjour")')
-        expect(good).toMatchObject({ ok: true, result: { status: 'reussie' } })
+        expect(good).toMatchObject({
+          ok: true,
+          result: { status: 'reussie' },
+          newBadges: ['premier-pas']
+        })
         expect(validated).toEqual(['01-bases/01-premier-print'])
+        expect(failed).toHaveLength(1)
       },
       T
     )
@@ -708,6 +718,9 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
           baseDir: workDir(),
           onValidated: () => {
             throw new Error('base indisponible')
+          },
+          awardBadges: async () => {
+            throw new Error('leçons illisibles')
           }
         })
         const result = await verifier.verify('01-bases/01-premier-print', 'print("Bonjour")')

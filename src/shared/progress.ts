@@ -6,6 +6,7 @@
 // Seuls le mode (Apprendre / Créer) et le brouillon du code d'une leçon sont écrits à la demande de
 // l'interface (étape 7C).
 
+import type { BadgeId } from './badges'
 import type { AppMode } from './mode'
 
 /** Taille maximale du brouillon d'une leçon (en caractères) ; au-delà, il n'est pas enregistré. */
@@ -25,6 +26,8 @@ export interface LessonProgress {
   hintsUsed: number
   /** La solution a été affichée. */
   solutionViewed: boolean
+  /** Vérifications ratées avant la réussite (absent : aucune). */
+  failedChecks?: number
   /** Projet guidé : nombre d'étapes réussies (absent : aucune). */
   stagesPassed?: number
   /** Projet guidé : aide ouverte, par numéro d'étape (absent : aucune). */
@@ -40,6 +43,8 @@ export interface ProgressSnapshot {
   mode: AppMode | null
   /** Jours où une vérification a réussi (« 2026-12-31 »), du plus ancien au plus récent. */
   learningDays: string[]
+  /** Badges obtenus. */
+  badges: BadgeId[]
   /**
    * Message à montrer à l'élève quand la progression n'est pas (ou plus) enregistrée
    * normalement : fichier abîmé, version plus récente, disque inaccessible... `null` : tout va bien.

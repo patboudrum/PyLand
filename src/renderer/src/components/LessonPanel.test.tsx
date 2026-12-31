@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import type { BadgeId } from '../../../shared/badges'
 import type { LessonsApi } from '../hooks/useLessons'
 import type { HelpApi } from '../hooks/useHelp'
 import type { LessonFolderApi } from '../hooks/useLessonFolder'
@@ -51,6 +52,7 @@ const verification: VerificationApi = {
   slow: false,
   result: null,
   failure: null,
+  newBadges: [],
   verify: async () => undefined,
   cancel: () => undefined
 }
@@ -79,7 +81,8 @@ const render = (
   opened: LessonsApi = lessons,
   folderApi = folder,
   others: Record<string, LessonProgress> = {},
-  learningDays = { streak: 0, total: 0 }
+  learningDays = { streak: 0, total: 0 },
+  badges: BadgeId[] = []
 ): string =>
   renderToStaticMarkup(
     <LessonPanel
@@ -93,6 +96,7 @@ const render = (
       progress={{ ...passed(validated), ...others }}
       lastLessonId={null}
       learningDays={learningDays}
+      badges={badges}
       stagesPassed={0}
       canRestart={false}
       onRestart={() => undefined}
@@ -138,6 +142,17 @@ describe('carte du parcours', () => {
     expect(render([])).not.toContain('course-days')
     const html = render([FIRST], lessons, folder, {}, { streak: 3, total: 12 })
     expect(html).toContain('3 jours de suite, 12 jours d’apprentissage en tout')
+  })
+
+  it('montre les badges, repliés : obtenus cochés, autres avec leur but', () => {
+    expect(render([])).toContain('Badges : 0 sur 8')
+    const html = render([], lessons, folder, {}, undefined, ['batisseur'])
+    expect(html).toContain('<details class="badge-list">')
+    expect(html).toContain('Badges : 1 sur 8')
+    expect(html.match(/badge-earned/g)).toHaveLength(1)
+    expect(html).toContain('(obtenu)')
+    expect(html).toContain('Terminer un premier projet')
+    expect(html).toContain('Réussir la leçon du pas à pas')
   })
 
   it('replie un chapitre terminé et félicite à la fin', () => {

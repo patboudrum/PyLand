@@ -10,6 +10,7 @@ const idle: VerificationApi = {
   slow: false,
   result: null,
   failure: null,
+  newBadges: [],
   verify: async () => undefined,
   cancel: () => undefined
 }
@@ -87,6 +88,18 @@ describe('LessonVerify', () => {
     const html = render({ ...idle, result: { status: 'reussie', criteria: [] } })
     expect(html).toContain('Bravo')
     expect(html).toContain('verify-banner-success')
+  })
+
+  it('annonce les badges gagnés sous le message, jamais pendant une nouvelle vérification', () => {
+    const won: VerificationApi = {
+      ...idle,
+      result: { status: 'reussie', criteria: [] },
+      newBadges: ['regulier', 'premier-pas']
+    }
+    expect(render(won)).toContain('Nouveaux badges : Premier pas, Régulier')
+    expect(render({ ...won, newBadges: ['regulier'] })).toContain('Nouveau badge : Régulier')
+    expect(render({ ...won, newBadges: [] })).not.toContain('badge')
+    expect(render({ ...won, running: true })).not.toContain('badge')
   })
 
   it('montre le détail technique d’une erreur dans un bloc replié', () => {

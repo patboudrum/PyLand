@@ -342,6 +342,7 @@ function App(): React.JSX.Element {
           progress={progress.lessons}
           lastLessonId={progress.lastLessonId}
           learningDays={countLearningDays(progress.learningDays, localDay(new Date()))}
+          badges={progress.badges}
           stagesPassed={stagesPassed}
           canRestart={
             !codeLocked &&

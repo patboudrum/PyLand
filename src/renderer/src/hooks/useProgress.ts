@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { BadgeId } from '../../../shared/badges'
 import type { AppMode } from '../../../shared/mode'
 import type { LessonProgress } from '../../../shared/progress'
 
@@ -13,6 +14,8 @@ export interface ProgressApi {
   mode: AppMode | null
   /** Jours où une vérification a réussi (« 2026-12-31 »). */
   learningDays: readonly string[]
+  /** Badges obtenus. */
+  badges: readonly BadgeId[]
   /** Problème d'enregistrement à signaler à l'élève, ou `null`. */
   warning: string | null
   /** Relit la progression (à appeler après un événement noté par le processus principal). */
@@ -21,6 +24,7 @@ export interface ProgressApi {
 
 const NO_LESSONS: Readonly<Record<string, LessonProgress>> = {}
 const NO_DAYS: readonly string[] = []
+const NO_BADGES: readonly BadgeId[] = []
 
 /**
  * Progression **enregistrée** (base SQLite, étape 7B). L'interface ne fait que la lire : les
@@ -33,6 +37,7 @@ export function useProgress(): ProgressApi {
   const [lastLessonId, setLastLessonId] = useState<string | null>(null)
   const [mode, setMode] = useState<AppMode | null>(null)
   const [learningDays, setLearningDays] = useState(NO_DAYS)
+  const [badges, setBadges] = useState(NO_BADGES)
   const [warning, setWarning] = useState<string | null>(null)
   /** Numéro de la dernière lecture demandée : une réponse plus ancienne est écartée. */
   const latest = useRef(0)
@@ -48,6 +53,7 @@ export function useProgress(): ProgressApi {
           setLastLessonId(snapshot.lastLessonId)
           setMode(snapshot.mode)
           setLearningDays(snapshot.learningDays)
+          setBadges(snapshot.badges)
           setWarning(snapshot.warning)
         },
         (e: unknown) => {
@@ -64,5 +70,5 @@ export function useProgress(): ProgressApi {
     void reload()
   }, [reload])
 
-  return { loaded, lessons, lastLessonId, mode, learningDays, warning, reload }
+  return { loaded, lessons, lastLessonId, mode, learningDays, badges, warning, reload }
 }

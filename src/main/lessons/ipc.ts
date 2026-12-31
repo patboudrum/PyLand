@@ -14,6 +14,7 @@ import { parsePythonError } from '../../shared/pythonError'
 import { MAX_ERROR_TEXT } from '../../shared/runError'
 import type { VerifyStartResult } from '../../shared/verify'
 import type { PythonIpc } from '../python/ipc'
+import { awardBadges } from '../progress/badgeKeeper'
 import type { ProgressService } from '../progress/progressService'
 import { explainError } from './errorExplainer'
 import type { LessonFolders } from './lessonFolders'
@@ -49,7 +50,9 @@ export function registerLessonsIpc(
     ensurePytestEnv: python.ensurePytestEnv,
     baseDir: join(app.getPath('temp'), 'pyland-verify'),
     onValidated: (lessonId) => progress.markValidated(lessonId),
-    onStagePassed: (lessonId, stage) => progress.recordStagePassed(lessonId, stage)
+    onStagePassed: (lessonId, stage) => progress.recordStagePassed(lessonId, stage),
+    onFailed: (lessonId) => progress.recordFailedCheck(lessonId),
+    awardBadges: () => awardBadges(reader, progress)
   })
 
   ipcMain.handle('lessons:list', (): Promise<LessonCatalog> => reader.list())

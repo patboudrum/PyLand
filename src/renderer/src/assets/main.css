@@ -709,6 +709,40 @@ body {
   color: #bfe9cc;
 }
 
+.badge-list {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #a8a8a8;
+}
+
+.badge-list summary {
+  cursor: pointer;
+}
+
+.badge-list ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  padding: 5px 0;
+}
+
+.badge strong,
+.badge span {
+  font-weight: normal;
+}
+
+.badge > span {
+  display: block;
+  font-size: 12px;
+}
+
+.badge-earned strong {
+  color: #d7f5e0;
+}
+
 .lesson-chapter {
   margin-top: 16px;
 }
@@ -963,6 +997,10 @@ body {
 
 .verify-banner p {
   margin: 0;
+}
+
+.verify-banner .verify-badges {
+  margin-top: 4px;
 }
 
 .verify-banner-success {

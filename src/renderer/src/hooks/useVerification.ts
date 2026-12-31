@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { BadgeId } from '../../../shared/badges'
 import type { VerifyFailure } from '../../../shared/verifyDisplay'
 import type { LessonVerification } from '../../../shared/verify'
 
@@ -13,6 +14,8 @@ export interface VerificationApi {
   result: LessonVerification | null
   /** Échec de la demande elle-même (environnement impossible à préparer...). */
   failure: VerifyFailure | null
+  /** Badges gagnés grâce à la dernière vérification. */
+  newBadges: readonly BadgeId[]
   verify: (code: string) => Promise<void>
   cancel: () => void
 }
@@ -24,6 +27,7 @@ interface Stored {
   slow: boolean
   result: LessonVerification | null
   failure: VerifyFailure | null
+  newBadges: readonly BadgeId[]
 }
 
 const empty = (lessonId: string | null): Stored => ({
@@ -31,7 +35,8 @@ const empty = (lessonId: string | null): Stored => ({
   running: false,
   slow: false,
   result: null,
-  failure: null
+  failure: null,
+  newBadges: []
 })
 
 /**
@@ -84,8 +89,10 @@ export function useVerification(
     }, SLOW_AFTER_MS)
 
     let outcome: { result: LessonVerification | null; failure: VerifyFailure | null }
+    let newBadges: readonly BadgeId[] = []
     try {
       const response = await window.api.verifyLesson(id, code)
+      if (response.ok) newBadges = response.newBadges ?? []
       outcome = response.ok
         ? { result: response.result, failure: null }
         : { result: null, failure: response }
@@ -109,7 +116,8 @@ export function useVerification(
       slow: false,
       // En cas d'échec de la demande, on garde le résultat précédent.
       result: outcome.result ?? s.result,
-      failure: outcome.failure
+      failure: outcome.failure,
+      newBadges
     }))
   }, [])
 
@@ -122,6 +130,7 @@ export function useVerification(
     slow: state.slow,
     result: state.result,
     failure: state.failure,
+    newBadges: state.newBadges,
     verify,
     cancel
   }

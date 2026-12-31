@@ -526,7 +526,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - Chaque étape a ses propres indices ; `depart.py` ne liste plus les étapes
   - Testé : solution de chaque étape ; réponses d'élèves des trois projets (14 nouvelles pour le nombre secret, `repoNombreSecretLessons.test.ts`)
 
-### 🔄 Étape 13 : ludification légère *(plan validé par Patrick le 31 décembre 2026)*
+### ✅ Étape 13 : ludification légère *(plan validé par Patrick le 31 décembre 2026)*
 
 Limites : pas de points, de niveaux, de classement, de son ni de fenêtre qui interrompt ; tout reste dans le panneau des leçons (rien en mode Créer). Demander de l'aide n'est jamais pénalisé.
 
@@ -538,7 +538,11 @@ Limites : pas de points, de niveaux, de classement, de son ni de fenêtre qui in
   - Une ligne discrète sous la barre d'avancement ; rien tant qu'aucun jour ne compte. La série n'est montrée qu'à partir de 2 jours, et reste affichée le lendemain tant que la journée n'est pas finie
   - Un jour va de minuit à minuit, à l'heure de l'ordinateur
   - Testé : règles, enregistrement et reprise d'une ancienne base (tests automatiques) ; étape déjà réussie refaite et réinitialisation en pilotant l'application
-- ⬜ **13C. Quelques badges** : Premier pas (première leçon), Bases solides (chapitres 1 à 7), Bâtisseur (premier projet), Détective (leçon du pas à pas), Archiviste (chapitres Fichiers et SQLite), Persévérant (réussite après au moins 5 essais ratés), Régulier (7 jours au total), Parcours complet (toutes les leçons). Annonce en une ligne sous « Bravo » ; badges acquis pour de bon
+- ✅ **13C. Quelques badges** : Premier pas (première leçon), Bases solides (chapitres 1 à 7), Bâtisseur (premier projet), Détective (leçon du pas à pas), Archiviste (chapitres Fichiers et SQLite), Persévérant (réussite après au moins 5 essais ratés), Régulier (7 jours au total), Parcours complet (toutes les leçons). Annonce en une ligne sous « Bravo » ; badges acquis pour de bon
+  - Liste repliée sous le bouton Continuer (« Badges : 2 sur 8 ») : badges obtenus cochés, autres avec leur but
+  - Les badges déjà mérités sont donnés sans annonce au premier lancement
+  - Essai raté : vérification qui n'apporte ni réussite ni nouvelle étape, ou qui dépasse la limite de temps ; compté par leçon (par projet entier) jusqu'à sa réussite
+  - Testé : règles, enregistrement, vraies leçons du dépôt (tests automatiques) ; reprise d'une ancienne base, cinq échecs puis réussite, réinitialisation en pilotant l'application
 - Réinitialiser la progression efface aussi les jours et les badges
 
 ## Version 3 : concepteur d'interface Tkinter *(aperçu)*
@@ -589,6 +593,6 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée ; 11B faite (déblocage) et validée : étape 11 terminée. Plan de l'étape 12 validé ; 12A faite (projets en étapes) et validée ; 12B faite (la calculatrice) et validée ; 12C faite (projets existants en étapes) et validée : étape 12 terminée. Plan de l'étape 13 validé ; 13A faite (carte du parcours) et validée ; 13B faite (jours d'apprentissage) et validée.
+31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée ; 11B faite (déblocage) et validée : étape 11 terminée. Plan de l'étape 12 validé ; 12A faite (projets en étapes) et validée ; 12B faite (la calculatrice) et validée ; 12C faite (projets existants en étapes) et validée : étape 12 terminée. Plan de l'étape 13 validé ; 13A faite (carte du parcours) et validée ; 13B faite (jours d'apprentissage) et validée ; 13C faite (badges) et validée : étape 13 terminée.
 
 31 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G faite (dossier durable par leçon et chapitre 14) et validée ; 9H faite (chapitre 15, SQLite) et validée ; 9I faite (chapitre 16, les classes) et validée ; 9J faite (chapitre 17, projet final) et validée : étape 9 terminée.

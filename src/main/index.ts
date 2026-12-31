@@ -67,7 +67,7 @@ app.whenReady().then(() => {
   })
   const python = registerPythonIpc(files, folders)
   const language = registerLanguageIpc(files, python)
-  const progress = registerProgressIpc()
+  const progress = registerProgressIpc(reader)
   registerLessonsIpc(reader, folders, python, progress)
 
   createWindow()

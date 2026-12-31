@@ -18,7 +18,8 @@ function ResetDialog({
     <Modal title="Réinitialiser la progression ?" onEscape={onCancel}>
       <p className="modal-text">
         Toutes les leçons redeviendront comme si elles n’avaient jamais été faites : réussites,
-        indices, solutions vues, code écrit dans les leçons et jours d’apprentissage seront effacés.
+        indices, solutions vues, code écrit dans les leçons, jours d’apprentissage et badges seront
+        effacés.
       </p>
       <p className="modal-text">
         <strong>C’est définitif.</strong> Les fichiers que tu as enregistrés ne sont pas touchés.

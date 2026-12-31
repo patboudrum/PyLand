@@ -15,6 +15,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync, renameSync, statSync } from 'fs'
 import { basename, dirname } from 'path'
+import { isBadgeId, type BadgeId } from '../../shared/badges'
 import { DAY_PATTERN, localDay } from '../../shared/learningDays'
 import { LESSON_ID_PATTERN } from '../../shared/lessons'
 import { MODES, type AppMode } from '../../shared/mode'
@@ -68,7 +69,13 @@ export const MIGRATIONS: readonly string[] = [
        SELECT date(validated_at, 'localtime') AS day FROM lesson_progress
        UNION
        SELECT date(passed_at, 'localtime') FROM lesson_stages
-     ) WHERE day IS NOT NULL;`
+     ) WHERE day IS NOT NULL;`,
+  // 13C : badges obtenus, et vérifications ratées avant la réussite d'une leçon.
+  `ALTER TABLE lesson_progress ADD COLUMN failed_checks INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE badges (
+     badge_id TEXT PRIMARY KEY,
+     earned_at TEXT NOT NULL
+   );`
 ]
 
 /** La base existe mais est d'une version de schéma que cette version de PyLand ne connaît pas. */
@@ -109,6 +116,10 @@ export interface ProgressService {
    * d'apprentissage est noté dans tous les cas.
    */
   recordStagePassed(lessonId: string, stage: number): boolean
+  /** Compte une vérification ratée. Sans effet si la leçon est déjà réussie. */
+  recordFailedCheck(lessonId: string): void
+  /** Note un badge, acquis pour de bon. Vrai si c'est nouveau. */
+  recordBadge(id: BadgeId): boolean
   /** Note qu'un indice (1 à 3) a été ouvert, pour la leçon ou une étape. Le plus grand numéro est gardé. */
   recordHint(lessonId: string, number: number, stage?: number | null): void
   /** Note que la solution a été affichée, pour la leçon ou une étape. */
@@ -125,7 +136,7 @@ export interface ProgressService {
   clearDraft(lessonId: string): void
   /**
    * Efface la progression de toutes les leçons (réussites, indices, solutions vues, brouillons,
-   * dernière leçon, jours d'apprentissage). Le mode choisi est gardé. Définitif. Renvoie false si le fichier n'a pas pu être
+   * dernière leçon, jours d'apprentissage, badges). Le mode choisi est gardé. Définitif. Renvoie false si le fichier n'a pas pu être
    * écrit : rien n'est alors effacé.
    */
   resetAll(): boolean
@@ -140,6 +151,7 @@ interface LessonRow {
   validated_at: string | null
   hints_used: number
   solution_viewed: number
+  failed_checks: number
 }
 
 interface StageRow {
@@ -166,6 +178,7 @@ export function createProgressService(options: ProgressServiceOptions): Progress
   let mode: AppMode | null = null
   const drafts = new Map<string, string>()
   const days = new Set<string>()
+  const badges = new Set<BadgeId>()
   let warning: string | null = null
   let db: DatabaseSync | null = null
 
@@ -205,13 +218,17 @@ export function createProgressService(options: ProgressServiceOptions): Progress
 
   function loadInto(database: DatabaseSync): void {
     const rows = database
-      .prepare('SELECT lesson_id, validated_at, hints_used, solution_viewed FROM lesson_progress')
+      .prepare(
+        'SELECT lesson_id, validated_at, hints_used, solution_viewed, failed_checks FROM lesson_progress'
+      )
       .all() as unknown as LessonRow[]
     for (const row of rows) {
+      const failedChecks = Number(row.failed_checks) || 0
       lessons.set(row.lesson_id, {
         validated: row.validated_at !== null,
         hintsUsed: Math.max(0, Math.min(MAX_HINT_NUMBER, Number(row.hints_used) || 0)),
-        solutionViewed: Number(row.solution_viewed) === 1
+        solutionViewed: Number(row.solution_viewed) === 1,
+        ...(failedChecks > 0 ? { failedChecks } : {})
       })
     }
     const stageRows = database
@@ -245,6 +262,10 @@ export function createProgressService(options: ProgressServiceOptions): Progress
       day: string
     }[]
     for (const row of dayRows) if (DAY_PATTERN.test(row.day)) days.add(row.day)
+    const badgeRows = database.prepare('SELECT badge_id FROM badges').all() as unknown as {
+      badge_id: string
+    }[]
+    for (const row of badgeRows) if (isBadgeId(row.badge_id)) badges.add(row.badge_id)
   }
 
   /** Ouvre la base, la met à jour et la charge. Renvoie `null` si elle est inutilisable (avertissement posé). */
@@ -296,6 +317,7 @@ export function createProgressService(options: ProgressServiceOptions): Progress
       mode = null
       drafts.clear()
       days.clear()
+      badges.clear()
       const unusable = (reason: unknown): null => {
         warn(
           `La progression ne peut pas être enregistrée sur cet ordinateur (${describeError(reason)}). ` +
@@ -368,6 +390,7 @@ export function createProgressService(options: ProgressServiceOptions): Progress
         lastLessonId,
         mode,
         learningDays: [...days].sort(),
+        badges: [...badges],
         warning
       }
     },
@@ -399,6 +422,29 @@ export function createProgressService(options: ProgressServiceOptions): Progress
         lessonId,
         stage,
         date.toISOString()
+      )
+      return true
+    },
+
+    recordFailedCheck(lessonId) {
+      if (!valid(lessonId) || entry(lessonId).validated) return
+      const failedChecks = (entry(lessonId).failedChecks ?? 0) + 1
+      lessons.set(lessonId, { ...entry(lessonId), failedChecks })
+      write(
+        `INSERT INTO lesson_progress (lesson_id, failed_checks) VALUES (?, ?)
+         ON CONFLICT(lesson_id) DO UPDATE SET failed_checks = excluded.failed_checks`,
+        lessonId,
+        failedChecks
+      )
+    },
+
+    recordBadge(id) {
+      if (!isBadgeId(id) || badges.has(id)) return false
+      badges.add(id)
+      write(
+        'INSERT OR IGNORE INTO badges (badge_id, earned_at) VALUES (?, ?)',
+        id,
+        now().toISOString()
       )
       return true
     },
@@ -515,6 +561,7 @@ export function createProgressService(options: ProgressServiceOptions): Progress
           db.exec('DELETE FROM lesson_drafts')
           db.exec('DELETE FROM lesson_stages')
           db.exec('DELETE FROM learning_days')
+          db.exec('DELETE FROM badges')
           db.prepare('DELETE FROM app_state WHERE key = ?').run(LAST_LESSON_KEY)
           db.exec('COMMIT')
         } catch {
@@ -529,6 +576,7 @@ export function createProgressService(options: ProgressServiceOptions): Progress
       lessons.clear()
       drafts.clear()
       days.clear()
+      badges.clear()
       lastLessonId = null
       return true
     },

@@ -3,6 +3,8 @@ import { join } from 'path'
 import { LESSON_ID_PATTERN } from '../../shared/lessons'
 import { MODES, type AppMode } from '../../shared/mode'
 import type { ProgressSnapshot } from '../../shared/progress'
+import type { LessonReader } from '../lessons/lessonReader'
+import { awardBadges } from './badgeKeeper'
 import { createProgressService, type ProgressService } from './progressService'
 
 /**
@@ -15,10 +17,16 @@ import { createProgressService, type ProgressService } from './progressService'
  * processus principal, au moment où ils ont lieu : l'interface ne peut pas les fabriquer. Elle peut
  * seulement tout effacer (`progress:reset`), après confirmation de l'élève.
  */
-export function registerProgressIpc(): ProgressService {
+export function registerProgressIpc(reader: Pick<LessonReader, 'list'>): ProgressService {
   const service = createProgressService({ dbPath: join(app.getPath('userData'), 'progression.db') })
 
-  ipcMain.handle('progress:get', (): ProgressSnapshot => service.snapshot())
+  // Au lancement, les badges déjà mérités sont donnés sans annonce (progression d'avant les badges).
+  // Un dossier de leçons illisible ne doit pas empêcher de lire la progression.
+  const badgesReady = awardBadges(reader, service).catch(() => [])
+  ipcMain.handle('progress:get', async (): Promise<ProgressSnapshot> => {
+    await badgesReady
+    return service.snapshot()
+  })
 
   ipcMain.handle('progress:lesson-opened', (_event, id: unknown): void => {
     if (typeof id === 'string' && id.length <= 200 && LESSON_ID_PATTERN.test(id)) {

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { BadgeId } from '../../../shared/badges'
 import { describeProblems, formatDuration } from '../../../shared/lessonDisplay'
 import type { LearningDays } from '../../../shared/learningDays'
 import type { LessonProgress } from '../../../shared/progress'
@@ -30,6 +31,7 @@ function LessonPanel({
   progress,
   lastLessonId,
   learningDays,
+  badges,
   stagesPassed,
   canRestart,
   onRestart,
@@ -42,6 +44,8 @@ function LessonPanel({
   lastLessonId: string | null
   /** Jours d'apprentissage : série et total. */
   learningDays: LearningDays
+  /** Badges obtenus. */
+  badges: readonly BadgeId[]
   /** Projet guidé : nombre d'étapes réussies (0 pour une leçon ordinaire). */
   stagesPassed: number
   verification: VerificationApi
@@ -120,6 +124,7 @@ function LessonPanel({
                 progress={progress}
                 lastLessonId={lastLessonId}
                 learningDays={learningDays}
+                badges={badges}
                 currentId={current?.id ?? null}
                 opening={opening}
                 choices={chapterChoices}

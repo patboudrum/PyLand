@@ -1,3 +1,4 @@
+import { describeNewBadges } from '../../../shared/badges'
 import { VERIFY_SHORTCUT, type VerifyBanner } from '../../../shared/verifyDisplay'
 import type { VerificationApi } from '../hooks/useVerification'
 
@@ -17,6 +18,7 @@ function LessonVerify({
 }): React.JSX.Element {
   const { running, slow, cancel } = verification
   const banner = running ? null : outcome
+  const badgesText = describeNewBadges(verification.newBadges)
 
   return (
     <div className="lesson-verify">
@@ -37,6 +39,7 @@ function LessonVerify({
         {banner && (
           <div className={`verify-banner verify-banner-${banner.tone}`}>
             <p>{banner.text}</p>
+            {badgesText !== null && <p className="verify-badges">{badgesText}</p>}
             {banner.detail && (
               <details>
                 <summary>Détail technique</summary>

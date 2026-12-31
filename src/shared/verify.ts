@@ -4,6 +4,8 @@
 // processus principal), puis le résultat par critère de la leçon (`LessonVerification`), qui est
 // ce que reçoit l'interface.
 
+import type { BadgeId } from './badges'
+
 export type RawTestOutcome = 'passed' | 'failed' | 'error' | 'skipped'
 
 export interface RawTestResult {
@@ -59,7 +61,8 @@ export type LessonVerification =
 
 /** Réponse du canal `lessons:verify`. */
 export type VerifyStartResult =
-  | { ok: true; result: LessonVerification }
+  /** `newBadges` : badges gagnés grâce à cette vérification (absent : aucun). */
+  | { ok: true; result: LessonVerification; newBadges?: BadgeId[] }
   | {
       ok: false
       reason: 'deja-en-cours' | 'python-absent' | 'environnement' | 'lecon' | 'erreur'

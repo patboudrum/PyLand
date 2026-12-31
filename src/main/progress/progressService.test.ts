@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import type { BadgeId } from '../../shared/badges'
 import { MAX_DRAFT_LENGTH } from '../../shared/progress'
 import { MIGRATIONS, createProgressService, type ProgressService } from './progressService'
 
@@ -53,6 +54,7 @@ describe('progression : création et enregistrement', () => {
       lastLessonId: null,
       mode: null,
       learningDays: [],
+      badges: [],
       warning: null
     })
     service.close()
@@ -141,6 +143,7 @@ describe('progression : création et enregistrement', () => {
       lastLessonId: null,
       mode: null,
       learningDays: [],
+      badges: [],
       warning: null
     })
     service.close()
@@ -587,6 +590,38 @@ describe('progression : jours d’apprentissage (13B)', () => {
   })
 })
 
+describe('progression : badges et essais ratés (13C)', () => {
+  it('note un badge une seule fois et le retrouve ; un badge inconnu est ignoré', () => {
+    const service = open()
+    expect(service.recordBadge('batisseur')).toBe(true)
+    expect(service.recordBadge('batisseur')).toBe(false)
+    expect(service.recordBadge('inconnu' as BadgeId)).toBe(false)
+    service.close()
+    const raw = new DatabaseSync(dbPath())
+    raw.exec("INSERT INTO badges VALUES ('futur', '2027-01-01T00:00:00.000Z')")
+    raw.close()
+    const again = open()
+    expect(again.snapshot().badges).toEqual(['batisseur'])
+    expect(again.recordBadge('batisseur')).toBe(false)
+  })
+
+  it('compte les essais ratés jusqu’à la réussite, sans toucher au reste', () => {
+    const service = open()
+    service.recordHint(A, 2)
+    service.recordFailedCheck(A)
+    const again = reopen(service)
+    again.recordFailedCheck(A)
+    again.markValidated(A)
+    again.recordFailedCheck(A) // déjà réussie : ne compte plus
+    again.recordFailedCheck('../x')
+    const expected = {
+      [A]: { validated: true, hintsUsed: 2, solutionViewed: false, failedChecks: 2 }
+    }
+    expect(again.snapshot().lessons).toEqual(expected)
+    expect(reopen(again).snapshot().lessons).toEqual(expected)
+  })
+})
+
 describe('progression : réinitialisation', () => {
   it('efface leçons, brouillons et dernière leçon, même après réouverture ; le mode reste', () => {
     const service = open()
@@ -597,6 +632,8 @@ describe('progression : réinitialisation', () => {
     service.saveDraft(A, 'x = 1\n')
     service.recordStagePassed(B, 2)
     service.recordHint(B, 1, 3)
+    service.recordFailedCheck(B)
+    service.recordBadge('premier-pas')
     service.setMode('creer')
 
     expect(service.resetAll()).toBe(true)
@@ -606,6 +643,7 @@ describe('progression : réinitialisation', () => {
       lastLessonId: null,
       mode: 'creer',
       learningDays: [],
+      badges: [],
       warning: null
     }
     expect(service.snapshot()).toEqual(empty)

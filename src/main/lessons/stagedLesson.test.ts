@@ -111,6 +111,7 @@ describe.skipIf(detection.status !== 'ok' || !existsSync(wheelsDir))(
     it('avance étape par étape, une seule fois chacune, puis termine', async () => {
       let passed = 0
       const validated: string[] = []
+      let failed = 0
       const verifier = createLessonVerifier({
         reader,
         ensurePytestEnv: async () => env,
@@ -120,7 +121,8 @@ describe.skipIf(detection.status !== 'ok' || !existsSync(wheelsDir))(
           const isNew = stage > passed
           passed = Math.max(passed, stage)
           return isNew
-        }
+        },
+        onFailed: () => failed++
       })
       const check = async (code: string): Promise<unknown> => {
         const response = await verifier.verify(ID, code)
@@ -141,6 +143,7 @@ describe.skipIf(detection.status !== 'ok' || !existsSync(wheelsDir))(
       expect(validated).toEqual([])
       expect(await check(await solution(3))).toBe('reussie')
       expect(validated).toEqual([ID])
+      expect(failed).toBe(3) // les trois « rien » : une étape nouvelle n'est pas un essai raté
     }, 90_000)
   }
 )

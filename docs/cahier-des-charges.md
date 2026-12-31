@@ -175,7 +175,7 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 - Python : celui déjà installé sur l’ordinateur de l’élève ; s’il manque, l’IDE guide son installation
 - Projet gratuit et libre (open source), code sous licence LGPL 3.0
 - Progression enregistrée uniquement sur l’ordinateur, sans compte en ligne
-- Un bouton au bas de la liste des leçons réinitialise la progression de **toutes** les leçons (réussites, indices, solutions vues, code des leçons, jours d’apprentissage), après confirmation ; les fichiers enregistrés par l’élève ne sont pas touchés
+- Un bouton au bas de la liste des leçons réinitialise la progression de **toutes** les leçons (réussites, indices, solutions vues, code des leçons, jours d’apprentissage, badges), après confirmation ; les fichiers enregistrés par l’élève ne sont pas touchés
 - Contenu des leçons (dossier `lecons/`) sous licence Creative Commons BY-SA 4.0 (réutilisation libre avec mention de la source ; les versions modifiées restent sous la même licence) ; texte dans `lecons/LICENSE`
 - Nom définitif du projet: PyLand
 - pytest : installé par PyLand dans un environnement virtuel qui lui est propre (le Python de l’élève reste celui de l’ordinateur), **sans internet** : les fichiers d’installation de pytest sont livrés avec PyLand
@@ -183,5 +183,6 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 - Pas à pas : « Ligne suivante » entre dans les fonctions de l’élève, jamais dans celles de Python ; une leçon à la fin du chapitre sur les boucles débloquera l’outil, dès son ouverture ; en mode Créer, il est toujours visible
 - Projets guidés : le nombre secret et la calculatrice (chapitre 8), le carnet d’adresses (chapitre 13) et le carnet SQLite (chapitre 17) sont découpés en trois ou quatre étapes
 - Jours d’apprentissage : un jour compte dès qu’une vérification réussit (leçon ou étape, même déjà réussie) ; le total ne baisse jamais, et rien n’est reproché quand la série s’arrête
+- Badges : huit, annoncés en une ligne après une vérification et acquis pour de bon ; demander de l’aide n’en fait jamais perdre
 - Progression : base SQLite locale
 - Autocomplétion Pyright : intégrée à la version 1, en sous-étape 3D de la feuille de route

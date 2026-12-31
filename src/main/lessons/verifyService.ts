@@ -1,6 +1,7 @@
 // Orchestration de « Vérifier » : lit les tests de la leçon, prépare l'environnement de pytest,
 // lance la vérification. Indépendant d'Electron (tout est injecté). Une seule vérification à la fois.
 
+import type { BadgeId } from '../../shared/badges'
 import { countPassedStages } from '../../shared/stages'
 import type { VerifyStartResult } from '../../shared/verify'
 import type { PytestEnvOutcome } from '../python/pytestEnv'
@@ -33,6 +34,10 @@ export interface LessonVerifierOptions {
    * vrai si elle ne l'était pas encore.
    */
   onStagePassed?: (lessonId: string, stage: number) => boolean
+  /** Appelé après un essai raté : critères manquants sans nouvelle étape, ou limite de temps dépassée. */
+  onFailed?: (lessonId: string) => void
+  /** Attribue les badges mérités et renvoie les nouveaux. Appelé une fois le résultat noté. */
+  awardBadges?: () => Promise<BadgeId[]>
 }
 
 export const MAX_STUDENT_CODE_LENGTH = 1_000_000
@@ -104,6 +109,17 @@ export function createLessonVerifier(options: LessonVerifierOptions): LessonVeri
           } catch {
             // même règle que pour la réussite
           }
+        }
+        if (result.status === 'delai' || (result.status === 'echec' && !result.stagePassed)) {
+          try {
+            options.onFailed?.(id)
+          } catch {
+            // même règle
+          }
+        }
+        if (result.status === 'reussie' || result.status === 'echec') {
+          const newBadges = (await options.awardBadges?.().catch(() => [])) ?? []
+          if (newBadges.length > 0) return { ok: true, result, newBadges }
         }
         return { ok: true, result }
       } catch (error) {
