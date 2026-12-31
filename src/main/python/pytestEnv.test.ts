@@ -276,6 +276,9 @@ describe.skipIf(!python || !hasRealWheels)(
 
       // Un vrai test pytest, lancé avec le Python de l'environnement.
       const dir = await freshDir('essai')
+      // Sans ce fichier, pytest remonte et parcourt tout le dossier temporaire : il échoue si un autre
+      // test y supprime un dossier au même moment. (Le vérificateur de leçons en pose un aussi.)
+      await writeFile(join(dir, 'pytest.ini'), '[pytest]\n')
       await writeFile(join(dir, 'test_exemple.py'), 'def test_ok():\n    assert 1 + 1 == 2\n')
       const run = await execFileAsync(result.python, ['-m', 'pytest', '-q', dir], {
         env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' }
