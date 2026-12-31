@@ -27,9 +27,12 @@ export function RestartButton({
 
 /** Confirmation affichée sous l'en-tête. */
 export function RestartConfirm({
+  files = [],
   onConfirm,
   onCancel
 }: {
+  /** Fichiers fournis avec la leçon : ils seront aussi remis dans leur état d'origine. */
+  files?: string[]
   onConfirm: () => void
   onCancel: () => void
 }): React.JSX.Element {
@@ -39,6 +42,12 @@ export function RestartConfirm({
         Remettre le code de départ ? Ton code actuel sera remplacé (tu pourras annuler avec Ctrl+Z
         dans l’éditeur).
       </p>
+      {files.length > 0 && (
+        <p>
+          Les fichiers fournis avec la leçon ({files.join(', ')}) reviendront aussi à leur état
+          d’origine, sans annulation possible. Tes autres fichiers ne changent pas.
+        </p>
+      )}
       <div className="help-confirm-buttons">
         <button type="button" className="help-button" onClick={onCancel}>
           Non, je garde mon code

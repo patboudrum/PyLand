@@ -7,6 +7,7 @@ import FileDialog from './components/FileDialog'
 import UnsavedDialog from './components/UnsavedDialog'
 import ResetDialog from './components/ResetDialog'
 import { displayName } from '../../shared/document'
+import { lessonFolderToUse } from '../../shared/lessonFolder'
 import { NO_LESSON_PROGRESS } from '../../shared/progress'
 import { showsLessonPanel, type AppMode } from '../../shared/mode'
 import { canRestart, lessonToResume, resolveMode } from '../../shared/resume'
@@ -14,6 +15,7 @@ import { PythonBadge, PythonInstallGuide } from './components/PythonStatus'
 import { usePythonDetection } from './hooks/usePythonDetection'
 import { useDocument } from './hooks/useDocument'
 import { useLessonDraft, type DraftTarget } from './hooks/useLessonDraft'
+import { useLessonFolder } from './hooks/useLessonFolder'
 import { useLessons } from './hooks/useLessons'
 import { useRun } from './hooks/useRun'
 import { useHelp } from './hooks/useHelp'
@@ -55,6 +57,13 @@ function App(): React.JSX.Element {
   const canRun = !state.loading
   const { code, markSaved, documentId } = doc
   const currentLessonId = lessons.current?.id ?? null
+  const lessonFolder = useLessonFolder(currentLessonId)
+  const folderLessonId = lessonFolderToUse({
+    mode,
+    lessonId: currentLessonId,
+    isLessonDocument: lessons.lessonDocumentId === documentId,
+    documentName: doc.name
+  })
   const errorLine = errorLineToShow(runState.error, runDocumentId, documentId, code)
   const toggleRun = useCallback((): void => {
     if (runState.running) stop()
@@ -62,11 +71,25 @@ function App(): React.JSX.Element {
       // Si le document a un fichier, le lancement l'enregistre d'abord (enregistrement automatique).
       setRunDocumentId(documentId)
       // La leçon ouverte compte seulement en mode Apprendre : en Créer, le code n'est pas pour elle.
-      void run(code, showsLessonPanel(mode) ? currentLessonId : null).then((result) => {
-        if (result?.ok && result.file) markSaved(code, result.file.name)
-      })
+      void run(code, showsLessonPanel(mode) ? currentLessonId : null, folderLessonId).then(
+        (result) => {
+          if (result?.ok && result.file) markSaved(code, result.file.name)
+        }
+      )
     }
-  }, [runState.running, canRun, code, documentId, markSaved, run, stop, mode, currentLessonId])
+  }, [
+    runState.running,
+    canRun,
+    code,
+    documentId,
+    markSaved,
+    run,
+    stop,
+    mode,
+    currentLessonId,
+    folderLessonId,
+    setRunDocumentId
+  ])
 
   // « Revoir la leçon » (dans l'explication d'une erreur) : passe en mode Apprendre et montre la leçon.
   // Si l'élève annule la question « Enregistrer ? », il reste où il était.
@@ -102,13 +125,17 @@ function App(): React.JSX.Element {
   )
   const discardDraft = useLessonDraft(draftTarget, code)
 
-  // Recommencer : remet le code de départ dans le document de la leçon (annulable avec Ctrl+Z).
+  // Recommencer : remet le code de départ dans le document de la leçon (annulable avec Ctrl+Z), et
+  // les fichiers fournis avec elle dans leur état d'origine (les autres ne sont pas touchés).
   const { setCode } = doc
+  const { restoreFiles } = lessonFolder
+  const hasProvidedFiles = (currentLesson?.folder?.files.length ?? 0) > 0
   const restartLesson = useCallback((): void => {
     if (draftLessonId === null) return
     editorRef.current?.markUndoPoint()
     setCode(draftStartCode)
-  }, [draftLessonId, draftStartCode, setCode])
+    if (hasProvidedFiles) void restoreFiles()
+  }, [draftLessonId, draftStartCode, setCode, hasProvidedFiles, restoreFiles])
 
   // Réinitialiser la progression (après confirmation) : tout ce que l'interface garde en mémoire sur
   // les leçons est aussi oublié. Un fichier enregistré par l'élève reste ouvert dans l'éditeur.
@@ -255,7 +282,13 @@ function App(): React.JSX.Element {
           canVerify={canVerify}
           onVerify={verifyCode}
           validated={progress.validated}
-          canRestart={canRestart(code, currentLesson?.startCode ?? '', lessonDocumentActive)}
+          canRestart={canRestart(
+            code,
+            currentLesson?.startCode ?? '',
+            lessonDocumentActive,
+            hasProvidedFiles
+          )}
+          folder={lessonFolder}
           onRestart={restartLesson}
           onReset={() => setReset({ busy: false, error: null })}
         />

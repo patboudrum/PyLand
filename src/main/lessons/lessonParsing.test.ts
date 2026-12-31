@@ -88,7 +88,8 @@ describe('parseLessonMeta', () => {
           { text: 'Affiche 1, 2, 3', test: 'test_affichage' }
         ],
         unlocks: [],
-        linkedLessons: { SyntaxError: '01-bases/04-blocs-indentation' }
+        linkedLessons: { SyntaxError: '01-bases/04-blocs-indentation' },
+        folder: false
       }
     })
   })

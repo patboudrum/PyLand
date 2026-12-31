@@ -5,11 +5,12 @@
 // écrit une leçon voit ses changements sans relancer PyLand. Une leçon ou un chapitre mal formé
 // est écarté et signalé (`problems`), sans empêcher les autres de fonctionner.
 
-import { access, readdir, readFile } from 'fs/promises'
+import { access, readdir, readFile, stat } from 'fs/promises'
 import { join } from 'path'
 import { MAX_FILE_LENGTH } from '../../shared/files'
 import {
   HINT_COUNT,
+  LESSON_FILE_PATTERN,
   LESSON_FOLDER_PATTERN,
   LESSON_ID_PATTERN,
   type ChapterSummary,
@@ -32,6 +33,13 @@ import {
   type Parsed
 } from './lessonParsing'
 
+/** Fichier fourni avec une leçon (sous-dossier `fichiers/`). */
+export interface LessonFile {
+  name: string
+  /** Chemin du fichier d'origine : ne quitte jamais le processus principal. */
+  path: string
+}
+
 export interface LessonReader {
   /** Chapitres et leçons utilisables, et problèmes rencontrés. */
   list(): Promise<LessonCatalog>
@@ -49,6 +57,13 @@ export interface LessonReader {
   getHint(id: string, number: number): Promise<HintResult>
   /** La solution de la leçon, lue seulement quand l'élève la demande en dernier recours. */
   getSolution(id: string): Promise<SolutionResult>
+  /**
+   * Fichiers fournis avec la leçon ; `files` vaut `null` si la leçon n'a pas de dossier durable.
+   * Réservé au processus principal.
+   */
+  getFolder(
+    id: string
+  ): Promise<{ ok: true; files: LessonFile[] | null } | { ok: false; message: string }>
   /** Explications d'erreurs de `erreurs.yaml` (vides si le fichier manque ou est invalide). */
   getErrorGuide(): Promise<ErrorGuide>
   /**
@@ -59,7 +74,8 @@ export interface LessonReader {
 }
 
 export type LessonVerificationResult =
-  { ok: true; testsSource: string; criteria: Criterion[] } | { ok: false; message: string }
+  | { ok: true; testsSource: string; criteria: Criterion[]; files: LessonFile[] }
+  | { ok: false; message: string }
 
 /** Explique une erreur du système de fichiers à la personne qui écrit les leçons. */
 function describeReadError(error: unknown): string {
@@ -123,6 +139,7 @@ interface LoadedLesson {
   /** Les indices, du plus vague au plus précis (jamais envoyés avec la leçon). */
   hints: string[]
   solution: string
+  files: LessonFile[]
 }
 
 interface Loaded {
@@ -298,6 +315,15 @@ export function createLessonReader(rootDir: string): LessonReader {
         }
       }
 
+      const files = await loadFiles(id)
+      if (files.length > 0 && meta && !meta.folder) {
+        problem(
+          'erreur',
+          `${id}/meta.yaml`,
+          'La leçon a un sous-dossier « fichiers » : ajoute « dossier: true ».'
+        )
+      }
+
       const broken = problems.slice(before).some((p) => p.level === 'erreur')
       if (
         broken ||
@@ -320,14 +346,46 @@ export function createLessonReader(rootDir: string): LessonReader {
           startCode,
           criteria: meta.criteria.map((c) => ({ text: c.text })),
           hintCount,
-          unlocks: meta.unlocks
+          unlocks: meta.unlocks,
+          folder: meta.folder ? { files: files.map((f) => f.name) } : null
         },
         links: meta.linkedLessons,
         testsSource,
         criteria: meta.criteria,
         hints,
-        solution
+        solution,
+        files
       }
+    }
+
+    /** Fichiers fournis avec la leçon : le sous-dossier `fichiers/` est facultatif. */
+    async function loadFiles(id: string): Promise<LessonFile[]> {
+      const dir = join(rootDir, ...id.split('/'), 'fichiers')
+      let entries
+      try {
+        entries = await readdir(dir, { withFileTypes: true })
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          problem('erreur', `${id}/fichiers`, describeReadError(error))
+        }
+        return []
+      }
+      const files: LessonFile[] = []
+      for (const entry of entries) {
+        if (entry.name.startsWith('.')) continue
+        const where = `${id}/fichiers/${entry.name}`
+        const path = join(dir, entry.name)
+        if (!entry.isFile() || !LESSON_FILE_PATTERN.test(entry.name)) {
+          problem(
+            'erreur',
+            where,
+            'Il faut un simple fichier, nommé avec des lettres sans accent, comme « courses.txt ».'
+          )
+        } else if ((await stat(path)).size > MAX_FILE_LENGTH) {
+          problem('erreur', where, 'Fichier trop volumineux (1 Mo au plus).')
+        } else files.push({ name: entry.name, path })
+      }
+      return files.sort((a, b) => a.name.localeCompare(b.name))
     }
   }
 
@@ -367,7 +425,14 @@ export function createLessonReader(rootDir: string): LessonReader {
     async getVerification(id) {
       const found = await find(id)
       if (!found.ok) return found
-      return { ok: true, testsSource: found.lesson.testsSource, criteria: found.lesson.criteria }
+      const { testsSource, criteria, files } = found.lesson
+      return { ok: true, testsSource, criteria, files }
+    },
+
+    async getFolder(id) {
+      const found = await find(id)
+      if (!found.ok) return found
+      return { ok: true, files: found.lesson.content.folder ? found.lesson.files : null }
     },
 
     async getHint(id, number) {

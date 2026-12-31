@@ -4,7 +4,9 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { guardWindowClose, registerFilesIpc } from './files/ipc'
 import { registerLanguageIpc } from './language/ipc'
-import { registerLessonsIpc } from './lessons/ipc'
+import { lessonsRoot, registerLessonsIpc } from './lessons/ipc'
+import { createLessonFolders } from './lessons/lessonFolders'
+import { createLessonReader } from './lessons/lessonReader'
 import { registerProgressIpc } from './progress/ipc'
 import { registerPythonIpc } from './python/ipc'
 
@@ -53,11 +55,20 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
+  // Outil de test (jamais actif dans l'application installée) : un autre dossier « Documents ».
+  const testDocuments = process.env['PYLAND_DOCUMENTS_DIR']
+  if (!app.isPackaged && testDocuments) app.setPath('documents', testDocuments)
+
   const files = registerFilesIpc()
-  const python = registerPythonIpc(files)
+  const reader = createLessonReader(lessonsRoot())
+  const folders = createLessonFolders({
+    reader,
+    baseDir: join(app.getPath('documents'), 'PyLand', 'Leçons')
+  })
+  const python = registerPythonIpc(files, folders)
   const language = registerLanguageIpc(files, python)
   const progress = registerProgressIpc()
-  registerLessonsIpc(python, progress)
+  registerLessonsIpc(reader, folders, python, progress)
 
   createWindow()
 

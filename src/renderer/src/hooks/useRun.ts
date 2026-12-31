@@ -36,10 +36,15 @@ export function useRun(): {
   state: RunState
   /**
    * Lance le programme. `lessonId` : la leçon que l'élève est en train de faire (null en mode Créer),
-   * pour que l'explication d'une erreur propose la bonne leçon à revoir.
+   * pour que l'explication d'une erreur propose la bonne leçon à revoir. `folderLessonId` : la leçon
+   * dont le dossier sert au programme (voir `lessonFolderToUse`).
    * Renvoie le résultat du lancement (null si l'appel a échoué).
    */
-  run: (code: string, lessonId: string | null) => Promise<RunStartResult | null>
+  run: (
+    code: string,
+    lessonId: string | null,
+    folderLessonId: string | null
+  ) => Promise<RunStartResult | null>
   stop: () => void
   sendInput: (text: string) => void
   clear: () => void
@@ -82,14 +87,18 @@ export function useRun(): {
   }, [])
 
   const run = useCallback(
-    async (code: string, lessonId: string | null): Promise<RunStartResult | null> => {
+    async (
+      code: string,
+      lessonId: string | null,
+      folderLessonId: string | null
+    ): Promise<RunStartResult | null> => {
       generation.current++
       errorText.current = ''
       lastCode.current = code
       lastLessonId.current = lessonId
       setState({ ...INITIAL, running: true })
       try {
-        const result = await window.api.runCode(code)
+        const result = await window.api.runCode(code, folderLessonId)
         if (!result.ok) {
           setState({
             ...INITIAL,

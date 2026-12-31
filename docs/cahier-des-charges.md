@@ -111,6 +111,8 @@ lecons_liees_erreurs:
 
 **Autres fichiers** : `chapitre.yaml` contient `titre` et, facultativement, `description`. `indices.md` contient trois sections `# Indice 1`, `# Indice 2`, `# Indice 3`. Les noms de dossiers s'écrivent `01-nom` (minuscules sans accent) et fixent l'ordre. Le titre d'une leçon vient de `meta.yaml` : `lecon.md` ne commence pas par un titre.
 
+**Leçons qui travaillent avec des fichiers** : `dossier: true` dans `meta.yaml` donne à la leçon un dossier durable, `Documents/PyLand/Leçons/<chapitre>/<leçon>`, où le programme de l’élève lit et écrit. Les fichiers fournis avec la leçon sont dans son sous-dossier `fichiers/` ; ils sont copiés s’ils manquent, et le bouton Recommencer les remet dans leur état d’origine. PyLand ne supprime jamais un fichier de l’élève. La vérification utilise à chaque fois un dossier jetable.
+
 **Vérification d’un exercice**
 
 1. L’élève clique sur Vérifier.

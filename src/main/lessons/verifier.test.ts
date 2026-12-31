@@ -1,5 +1,5 @@
 import { existsSync } from 'fs'
-import { mkdtemp, readdir, readFile, rm } from 'fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -353,6 +353,43 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
     )
   })
 
+  describe('fichiers : un dossier neuf par exécution', () => {
+    it(
+      'copie les fichiers de la leçon, les remplace ou les retire, et rend ceux du programme',
+      async () => {
+        const provided = join(base, 'courses.txt')
+        await writeFile(provided, 'pain\n', 'utf8')
+        const student = [
+          'import os',
+          'print(sorted(os.listdir()))',
+          'if os.path.exists("courses.txt"):',
+          '    print(open("courses.txt", encoding="utf-8").read().strip())',
+          'open("journal.txt", "a", encoding="utf-8").write("été\\n")'
+        ].join('\n')
+        const tests = [
+          'def test_fournis(run):',
+          '    sortie = run()',
+          '    assert sortie.splitlines() == ["[\'courses.txt\']", "pain"]',
+          '    assert sortie.fichiers == {"courses.txt": "pain\\n", "journal.txt": "été\\n"}',
+          'def test_remplace(run):',
+          '    assert run(fichiers={"courses.txt": "lait"}).splitlines()[1] == "lait"',
+          'def test_retire(run):',
+          '    assert run(fichiers={"courses.txt": None}).strip() == "[]"',
+          'def test_relance(run):',
+          '    suite = run(fichiers=run().fichiers)',
+          '    assert suite.fichiers["journal.txt"] == "été\\nété\\n"',
+          ''
+        ].join('\n')
+        const files = [{ name: 'courses.txt', path: provided }]
+        const result = await verify(student, tests, { files })
+        expect(names(result, 'failed')).toEqual([])
+        expect(names(result, 'passed')).toHaveLength(4)
+        expect(await readFile(provided, 'utf8')).toBe('pain\n')
+      },
+      T
+    )
+  })
+
   describe('robustesse face au code de l’élève', () => {
     it(
       'une boucle infinie échoue proprement, ne s’exécute qu’une fois et ne laisse aucun processus',
@@ -490,7 +527,7 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
       async () => {
         const result = await verify(
           'import os\nprint(os.path.basename(os.getcwd()))\n',
-          'def test_a(output):\n    assert output.strip() == "work"\n'
+          'def test_a(output):\n    assert output.strip() == "0"  # essais/0, dans le dossier jetable\n'
         )
         expect(names(result, 'passed')).toEqual(['test_a'])
       },
@@ -576,7 +613,7 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
           test: t
         }))
         const verifier = createLessonVerifier({
-          reader: { getVerification: async () => ({ ok: true, testsSource, criteria }) },
+          reader: { getVerification: async () => ({ ok: true, testsSource, criteria, files: [] }) },
           ensurePytestEnv: okEnv,
           baseDir: workDir()
         })

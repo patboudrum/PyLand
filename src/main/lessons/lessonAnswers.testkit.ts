@@ -49,6 +49,7 @@ export function describeAnswers(title: string, answers: StudentAnswer[]): void {
           pythonPath,
           testsSource: data.testsSource,
           studentCode: answer,
+          files: data.files,
           baseDir: join(base, 'verifs')
         }).result
         if (result.status !== 'termine') throw new Error(JSON.stringify(result))

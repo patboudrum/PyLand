@@ -7,10 +7,11 @@
 
 import { spawn } from 'child_process'
 import { randomUUID } from 'crypto'
-import { mkdir, readFile, rm, writeFile } from 'fs/promises'
+import { copyFile, mkdir, readFile, rm, writeFile } from 'fs/promises'
 import { join } from 'path'
 import type { RawTestResult, RawVerification } from '../../shared/verify'
 import { killProcessTree } from '../python/runner'
+import type { LessonFile } from './lessonReader'
 import pluginSource from './plugin/pyland_plugin.py?raw'
 
 export const DEFAULT_VERIFY_TIMEOUT_MS = 30_000
@@ -24,6 +25,8 @@ export interface VerifyOptions {
   testsSource: string
   /** Code de l'élève. */
   studentCode: string
+  /** Fichiers fournis avec la leçon : chaque exécution du programme en reçoit une copie neuve. */
+  files?: readonly LessonFile[]
   /** Dossier où créer le dossier temporaire de la vérification. */
   baseDir: string
   /** Limite de temps de toute la vérification. */
@@ -98,7 +101,9 @@ export function startVerification(options: VerifyOptions): VerifyHandle {
       const workDir = join(dir, 'work')
       const studentFile = join(workDir, 'main.py')
       const resultsFile = join(dir, 'results.jsonl')
+      const filesDir = join(dir, 'fichiers')
       await mkdir(workDir, { recursive: true })
+      await mkdir(filesDir)
       await Promise.all([
         writeFile(studentFile, options.studentCode, 'utf8'),
         writeFile(join(dir, 'tests.py'), options.testsSource, 'utf8'),
@@ -106,7 +111,8 @@ export function startVerification(options: VerifyOptions): VerifyHandle {
         // Un fichier de configuration vide fixe la racine ici : pytest ne remonte pas
         // chercher la configuration d'un dossier parent.
         writeFile(join(dir, 'pytest.ini'), '[pytest]\n', 'utf8'),
-        writeFile(resultsFile, '', 'utf8')
+        writeFile(resultsFile, '', 'utf8'),
+        ...(options.files ?? []).map((file) => copyFile(file.path, join(filesDir, file.name)))
       ])
       if (cancelled) return { status: 'annule', tests: [] }
 
@@ -126,6 +132,7 @@ export function startVerification(options: VerifyOptions): VerifyHandle {
             PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1',
             PYLAND_STUDENT_FILE: studentFile,
             PYLAND_RESULTS_FILE: resultsFile,
+            PYLAND_FILES_DIR: filesDir,
             PYLAND_RUN_TIMEOUT: String(runTimeout)
           }
         }

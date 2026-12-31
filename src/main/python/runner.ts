@@ -23,6 +23,11 @@ export interface RunHandle {
 
 interface CommonRunOptions {
   python: PythonOk
+  /**
+   * Dossier courant du programme, là où `open("notes.txt")` cherche (dossier d'une leçon). Par défaut :
+   * celui du programme. Il doit exister ; il n'est jamais supprimé.
+   */
+  workDir?: string
   events: RunEvents
 }
 
@@ -53,15 +58,15 @@ export async function startRun(options: StartRunOptions): Promise<RunHandle> {
   const runId = randomUUID()
 
   let scriptPath: string
-  let workDir: string
+  let programDir: string
   let tempDir: string | null = null
   if ('filePath' in options) {
     scriptPath = options.filePath
-    workDir = dirname(options.filePath)
+    programDir = dirname(options.filePath)
   } else {
     tempDir = join(options.baseDir, runId)
     scriptPath = join(tempDir, 'main.py')
-    workDir = tempDir
+    programDir = tempDir
     await mkdir(tempDir, { recursive: true })
     await writeFile(scriptPath, options.code, 'utf8')
   }
@@ -70,7 +75,7 @@ export async function startRun(options: StartRunOptions): Promise<RunHandle> {
   // le processus qu'on contrôle est alors bien celui qui exécute le programme.
   // `-u` : sortie sans tampon, pour afficher les résultats en direct.
   const child = spawn(python.executable, ['-u', scriptPath], {
-    cwd: workDir,
+    cwd: options.workDir ?? programDir,
     windowsHide: true,
     // Hors Windows : le programme forme son propre groupe de processus,
     // ce qui permet d'arrêter d'un coup lui et ses enfants.

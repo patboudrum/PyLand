@@ -14,7 +14,13 @@ import type {
   HoverInfo,
   SignatureHelpInfo
 } from '../shared/language'
-import type { HintResult, LessonCatalog, LessonGetResult, SolutionResult } from '../shared/lessons'
+import type {
+  HintResult,
+  LessonCatalog,
+  LessonFolderActionResult,
+  LessonGetResult,
+  SolutionResult
+} from '../shared/lessons'
 import type { PythonDetection } from '../shared/python'
 import type { PytestEnvResult } from '../shared/pytestEnv'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../shared/run'
@@ -37,8 +43,12 @@ const api = {
   detectPython: (): Promise<PythonDetection> => ipcRenderer.invoke('python:detect'),
   /** Prépare l'environnement de la correction automatique (pytest) ; le crée au premier besoin. */
   ensurePytestEnv: (): Promise<PytestEnvResult> => ipcRenderer.invoke('pytest:ensure'),
-  /** Lance le code dans un processus Python séparé. */
-  runCode: (code: string): Promise<RunStartResult> => ipcRenderer.invoke('python:run', code),
+  /**
+   * Lance le code dans un processus Python séparé. `lessonId` : leçon dont le dossier durable sert
+   * de dossier courant, si elle en a un (`null` : aucune).
+   */
+  runCode: (code: string, lessonId: string | null): Promise<RunStartResult> =>
+    ipcRenderer.invoke('python:run', code, lessonId),
   /** Envoie du texte à l'entrée du programme en cours (réponse à `input()`). */
   sendInput: (text: string): Promise<boolean> => ipcRenderer.invoke('python:input', text),
   /** Arrête le programme en cours (et ses sous-processus). */
@@ -87,6 +97,12 @@ const api = {
   listLessons: (): Promise<LessonCatalog> => ipcRenderer.invoke('lessons:list'),
   /** Une leçon (texte, code de départ, critères), par identifiant. */
   getLesson: (id: string): Promise<LessonGetResult> => ipcRenderer.invoke('lessons:get', id),
+  /** Montre le dossier de la leçon dans l'explorateur de fichiers (créé s'il manque). */
+  openLessonFolder: (id: string): Promise<LessonFolderActionResult> =>
+    ipcRenderer.invoke('lessons:open-folder', id),
+  /** Remet les fichiers fournis avec la leçon dans leur état d'origine. */
+  restoreLessonFiles: (id: string): Promise<LessonFolderActionResult> =>
+    ipcRenderer.invoke('lessons:restore-files', id),
   /** Progression enregistrée (leçons réussies, indices ouverts, dernière leçon) : lecture seule. */
   getProgress: (): Promise<ProgressSnapshot> => ipcRenderer.invoke('progress:get'),
   /** Dit que la leçon est maintenant ouverte dans l'éditeur (pour la retrouver au prochain lancement). */

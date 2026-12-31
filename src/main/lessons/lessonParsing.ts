@@ -83,6 +83,8 @@ export interface LessonMeta {
   unlocks: string[]
   /** Type d'erreur Python -> identifiant de la leçon de rappel. */
   linkedLessons: Record<string, string>
+  /** La leçon a un dossier durable pour les fichiers de l'élève. */
+  folder: boolean
 }
 
 const TEST_NAME = /^test_[A-Za-z0-9_]+$/
@@ -160,6 +162,12 @@ export function parseLessonMeta(value: unknown): Parsed<LessonMeta> {
     }
   }
 
+  const rawFolder = value.dossier
+  const folder = rawFolder === true
+  if (rawFolder !== undefined && rawFolder !== null && typeof rawFolder !== 'boolean') {
+    messages.push('Le champ « dossier » doit être « true » ou « false ».')
+  }
+
   const linkedLessons: Record<string, string> = {}
   const rawLinks = value.lecons_liees_erreurs
   if (rawLinks !== undefined && rawLinks !== null) {
@@ -185,7 +193,7 @@ export function parseLessonMeta(value: unknown): Parsed<LessonMeta> {
   }
 
   if (messages.length > 0 || !title) return { ok: false, messages }
-  return { ok: true, value: { title, durationMinutes, criteria, unlocks, linkedLessons } }
+  return { ok: true, value: { title, durationMinutes, criteria, unlocks, linkedLessons, folder } }
 }
 
 /** Noms des fonctions `test_...` définies dans un fichier de tests. */

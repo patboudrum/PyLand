@@ -78,6 +78,7 @@ export function createLessonVerifier(options: LessonVerifierOptions): LessonVeri
           pythonPath: env.python,
           testsSource: lesson.testsSource,
           studentCode,
+          files: lesson.files,
           baseDir: options.baseDir,
           timeoutMs: options.timeoutMs,
           runTimeoutSeconds: options.runTimeoutSeconds

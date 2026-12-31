@@ -261,7 +261,8 @@ describe('createLessonReader : get', () => {
         startCode: '# Écris ton code ici\n',
         criteria: [{ text: 'Utilise une boucle for' }, { text: 'Affiche 1, 2, 3' }],
         hintCount: 3,
-        unlocks: ['debogueur']
+        unlocks: ['debogueur'],
+        folder: null
       }
     })
     const serialized = JSON.stringify(result)
@@ -319,6 +320,54 @@ describe('createLessonReader : get', () => {
     expect((await reader.list()).chapters[0].lessons[0].title).toBe('La boucle for')
     await put('01-a/01-x/meta.yaml', META.replace('La boucle for', 'Autre titre'))
     expect((await reader.list()).chapters[0].lessons[0].title).toBe('Autre titre')
+  })
+})
+
+describe('createLessonReader : dossier et fichiers fournis', () => {
+  const ID = '14-fichiers/01-lire'
+  const FOLDER_META = META + 'dossier: true\n'
+
+  it('donne les noms à l’interface, et les chemins seulement au processus principal', async () => {
+    await putChapter('14-fichiers')
+    await putLesson(ID, {
+      'meta.yaml': FOLDER_META,
+      'fichiers/notes.txt': 'b',
+      'fichiers/courses.txt': 'a'
+    })
+    const reader = createLessonReader(root)
+    const lesson = await reader.get(ID)
+    expect(lesson.ok && lesson.lesson.folder).toEqual({ files: ['courses.txt', 'notes.txt'] })
+    expect(JSON.stringify(lesson)).not.toContain(JSON.stringify(root).slice(1, -1))
+    const expected = ['courses.txt', 'notes.txt'].map((name) => ({
+      name,
+      path: join(root, '14-fichiers', '01-lire', 'fichiers', name)
+    }))
+    expect(await reader.getFolder(ID)).toEqual({ ok: true, files: expected })
+    expect(await reader.getVerification(ID)).toMatchObject({ ok: true, files: expected })
+  })
+
+  it('accepte un dossier sans fichier fourni, et une leçon sans dossier', async () => {
+    await putChapter('14-fichiers')
+    await putLesson(ID, { 'meta.yaml': FOLDER_META })
+    await putLesson('14-fichiers/02-sans')
+    const reader = createLessonReader(root)
+    expect(await reader.getFolder(ID)).toEqual({ ok: true, files: [] })
+    expect(await reader.getFolder('14-fichiers/02-sans')).toEqual({ ok: true, files: null })
+    expect((await reader.getFolder('../secret')).ok).toBe(false)
+  })
+
+  it.each([
+    ['fichiers sans « dossier: true »', META, 'fichiers/a.txt', 'dossier: true'],
+    ['« dossier » qui n’est pas vrai ou faux', META + 'dossier: oui\n', null, '« dossier »'],
+    ['nom avec un accent', FOLDER_META, 'fichiers/été.txt', 'simple fichier'],
+    ['nom sans extension', FOLDER_META, 'fichiers/notes', 'simple fichier'],
+    ['sous-dossier', FOLDER_META, 'fichiers/sous/a.txt', 'simple fichier']
+  ])('écarte et signale : %s', async (_nom, meta, file, message) => {
+    await putChapter('14-fichiers')
+    await putLesson(ID, { 'meta.yaml': meta, ...(file !== null ? { [file]: 'x' } : {}) })
+    const catalog = await createLessonReader(root).list()
+    expect(catalog.chapters).toEqual([])
+    expect(catalog.problems.map((p) => p.message).join('\n')).toContain(message)
   })
 })
 

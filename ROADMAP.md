@@ -423,6 +423,11 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - Vérifié : 19 réponses d'élèves (bonnes et mauvaises) dans `repoCarnetLessons.test.ts`. PyLand utilise le carnet comme une personne et juge ce qui s'affiche après chaque réponse, pas la façon d'écrire (dictionnaire ou liste, avec ou sans fonctions)
   - Choix à relire : pas de « Supprimer » (`del` n'est pas enseigné) ; l'ordre des questions est imposé (nom, puis téléphone) ; un nom ajouté deux fois garde le nouveau numéro
 - ⬜ **9G** Chapitre 14 Les fichiers (3 leçons) : lire (`with open`) ; écrire et ajouter ; garder un dictionnaire en JSON
+  - ✅ **9G1** Un dossier durable par leçon (à valider par Patrick, avec 9G2 : aucune leçon ne s'en sert encore)
+    - `dossier: true` dans `meta.yaml`, fichiers fournis dans `fichiers/` ; dossier de l'élève : `Documents\PyLand\Leçons\<chapitre>\<leçon>` ; boutons « Ouvrir le dossier » et Recommencer (qui répare les fichiers fournis) ; Réinitialiser ne supprime aucun fichier
+    - Vérifier : un dossier neuf et jetable par exécution, `run(fichiers=...)` et `sortie.fichiers`
+    - Vérifié : tests du dépôt, et application réelle pilotée avec une leçon d'essai (deux exécutions, Vérifier, Recommencer, ouverture du dossier, leçon ordinaire inchangée)
+  - ⬜ **9G2** Les trois leçons et les liens d'erreurs
 - ⬜ **9H** Chapitre 15 Les bases de données SQLite (4 leçons) : créer une table et insérer (avec `?`) ; chercher (`SELECT`, `WHERE`, `ORDER BY`) ; modifier et supprimer ; utiliser la base depuis des fonctions
 - ⬜ **9I** Chapitre 16 Les classes (3 leçons) : classe, `__init__` et attributs ; méthodes ; plusieurs objets dans une liste
 - ⬜ **9J** Chapitre 17 Projet final : le carnet d'adresses enregistré dans SQLite (1 leçon)
@@ -430,7 +435,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 **À développer dans PyLand avant certaines leçons**
 
 - ✅ Avant 9D : pouvoir fixer le hasard pendant la vérification (`run(avant=...)` : lignes exécutées avant le programme de l'élève, sans lui donner leurs variables)
-- ⬜ Avant 9G : un dossier durable par leçon. Aujourd'hui, Exécuter lance le code d'une leçon dans un dossier temporaire supprimé à la fin : un fichier ou une base créés par l'élève disparaissent aussitôt. Prévoir aussi des fichiers fournis avec la leçon, et un dossier propre à chaque exécution de test
+- ✅ Avant 9G : un dossier durable par leçon (fait en 9G1). Avant, Exécuter lance le code d'une leçon dans un dossier temporaire supprimé à la fin : un fichier ou une base créés par l'élève disparaissent aussitôt. Prévoir aussi des fichiers fournis avec la leçon, et un dossier propre à chaque exécution de test
 
 **Erreurs à relier à leur leçon au fur et à mesure** (`erreurs.yaml`)
 
@@ -503,4 +508,4 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée.
+30 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G1 (dossier durable par leçon) faite, à valider avec 9G2.

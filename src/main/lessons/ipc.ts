@@ -1,10 +1,11 @@
-import { app, ipcMain } from 'electron'
+import { app, ipcMain, shell } from 'electron'
 import { join } from 'path'
 import type { ErrorExplainResult } from '../../shared/errorExplain'
 import {
   HINT_COUNT,
   LESSON_ID_PATTERN,
   type HintResult,
+  type LessonFolderActionResult,
   type LessonCatalog,
   type LessonGetResult,
   type SolutionResult
@@ -15,7 +16,8 @@ import type { VerifyStartResult } from '../../shared/verify'
 import type { PythonIpc } from '../python/ipc'
 import type { ProgressService } from '../progress/progressService'
 import { explainError } from './errorExplainer'
-import { createLessonReader } from './lessonReader'
+import type { LessonFolders } from './lessonFolders'
+import type { LessonReader } from './lessonReader'
 import { createLessonVerifier } from './verifyService'
 
 /**
@@ -30,8 +32,12 @@ export function lessonsRoot(): string {
  * Branche la lecture des leçons sur les canaux IPC `lessons:list` et `lessons:get`,
  * et la vérification sur `lessons:verify` / `lessons:verify-cancel`.
  */
-export function registerLessonsIpc(python: PythonIpc, progress: ProgressService): void {
-  const reader = createLessonReader(lessonsRoot())
+export function registerLessonsIpc(
+  reader: LessonReader,
+  folders: LessonFolders,
+  python: PythonIpc,
+  progress: ProgressService
+): void {
   const verifier = createLessonVerifier({
     reader,
     ensurePytestEnv: python.ensurePytestEnv,
@@ -46,6 +52,30 @@ export function registerLessonsIpc(python: PythonIpc, progress: ProgressService)
       ? reader.get(id)
       : { ok: false, message: 'Leçon introuvable.' }
   })
+
+  // Dossier d'une leçon : l'interface ne donne que l'identifiant et ne reçoit jamais le chemin.
+  ipcMain.handle(
+    'lessons:open-folder',
+    async (_event, id: unknown): Promise<LessonFolderActionResult> => {
+      if (typeof id !== 'string') return { ok: false, message: 'Leçon introuvable.' }
+      const folder = await folders.prepare(id)
+      if (!folder.ok) return folder
+      if (folder.path === null) return { ok: false, message: 'Cette leçon n’a pas de dossier.' }
+      const failure = await shell.openPath(folder.path) // texte vide : réussi
+      return failure === ''
+        ? { ok: true }
+        : { ok: false, message: 'Impossible d’ouvrir le dossier de la leçon.' }
+    }
+  )
+
+  ipcMain.handle(
+    'lessons:restore-files',
+    async (_event, id: unknown): Promise<LessonFolderActionResult> => {
+      if (typeof id !== 'string') return { ok: false, message: 'Leçon introuvable.' }
+      const folder = await folders.restore(id)
+      return folder.ok ? { ok: true } : folder
+    }
+  )
 
   // Un indice ou la solution ne part que sur demande explicite, un à la fois : le texte des
   // indices et `solution.py` ne voyagent jamais avec la leçon. Le renderer ne donne que

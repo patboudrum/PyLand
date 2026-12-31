@@ -3,7 +3,7 @@
 Fixtures fournies aux fonctions de test :
 
 - ``code``   : le texte du code de l'élève (pour vérifier qu'il utilise ``for``, ``if``...).
-- ``run(entrees=None, delai=None, ajout=None, avant=None)`` : exécute le code de l'élève dans un processus à
+- ``run(entrees=None, delai=None, ajout=None, avant=None, fichiers=None)`` : exécute le code de l'élève dans un processus à
   part et renvoie ce qu'il a affiché. ``entrees`` est la liste des réponses données à ``input()``.
   ``delai`` : secondes avant d'abandonner (5 par défaut). ``ajout`` : lignes de Python ajoutées
   à la fin du programme de l'élève et exécutées dans le même processus (par exemple
@@ -11,8 +11,13 @@ Fixtures fournies aux fonctions de test :
   jamais cet ajout. ``avant`` : lignes de Python exécutées **avant** le programme de l'élève, dans
   le même processus mais avec leurs propres variables (par exemple pour remplacer
   ``random.randint`` et fixer le hasard). Un ``import`` écrit dans ``avant`` ne profite donc pas au
-  programme de l'élève : s'il a oublié le sien, il a bien l'erreur. Le texte renvoyé a aussi les attributs ``.erreurs`` (ce que Python a
-  affiché en cas de plantage), ``.code_retour`` et ``.ok``.
+  programme de l'élève : s'il a oublié le sien, il a bien l'erreur.
+  Chaque exécution a son propre dossier courant, neuf, qui contient une copie des fichiers fournis
+  avec la leçon. ``fichiers`` : dictionnaire nom -> texte qui en ajoute ou en remplace
+  (``{"courses.txt": "pain\\nlait\\n"}``) ; la valeur ``None`` retire le fichier. Le texte renvoyé a aussi les attributs ``.erreurs`` (ce que Python a
+  affiché en cas de plantage), ``.code_retour`` et ``.ok``, plus ``.fichiers`` : les fichiers présents
+  à la fin (nom -> texte), et ``.dossier`` : leur dossier. Pour relancer le programme avec ce qu'il a
+  laissé : ``run(fichiers=sortie.fichiers)``.
 - ``output`` : raccourci pour ``run()`` (le programme est lancé sans réponse à ``input()``).
 
 Fonction à importer dans ``tests.py`` (``from pyland_plugin import simplifie``) :
@@ -20,7 +25,7 @@ Fonction à importer dans ``tests.py`` (``from pyland_plugin import simplifie``)
 - ``simplifie(texte)`` : le texte sans majuscules, accents ni ponctuation, espaces réduits à un seul,
   lignes conservées. Sert à comparer un message sans refuser l'élève pour un point ou un accent.
 
-Une même exécution (mêmes ``entrees``, ``delai``, ``ajout`` et ``avant``) n'est faite qu'une fois,
+Une même exécution (mêmes ``entrees``, ``delai``, ``ajout``, ``avant`` et ``fichiers``) n'est faite qu'une fois,
 même si plusieurs tests la demandent. Un programme qui ne s'arrête pas fait échouer les tests qui en ont besoin,
 avec un message clair, sans jamais bloquer pytest.
 
@@ -30,6 +35,7 @@ résultat), au fur et à mesure : si pytest est arrêté en route, ce qui avait 
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -38,6 +44,7 @@ import unicodedata
 import pytest
 
 MAX_OUTPUT_BYTES = 1_000_000  # au-delà, la suite de la sortie est jetée (boucle d'affichage infinie)
+MAX_FILE_BYTES = 1_000_000  # au-delà, la suite d'un fichier écrit par l'élève n'est pas lue
 DEFAULT_RUN_TIMEOUT = 5.0
 CREATE_NO_WINDOW = 0x08000000  # Windows : pas de fenêtre noire pour le programme de l'élève
 
@@ -55,11 +62,22 @@ class Sortie(str):
 
     erreurs: str = ""
     code_retour: int = 0
+    dossier: str = ""
 
     @property
     def ok(self):
         """Vrai si le programme s'est terminé sans erreur."""
         return self.code_retour == 0
+
+    @property
+    def fichiers(self):
+        """Les fichiers présents dans le dossier du programme à la fin : nom -> texte."""
+        contenus = {}
+        for entree in sorted(os.scandir(self.dossier), key=lambda e: e.name):
+            if entree.is_file():
+                with open(entree.path, "rb") as f:
+                    contenus[entree.name] = _text([f.read(MAX_FILE_BYTES)])
+        return contenus
 
 
 class _TooLong:
@@ -138,9 +156,24 @@ def _program_file(ajout, avant):
     return combined
 
 
-def _execute(entrees, delai, ajout=None, avant=None):
+def _new_folder(fichiers):
+    """Un dossier neuf pour une exécution : les fichiers de la leçon, puis ceux donnés par le test."""
+    folder = os.path.join(os.path.dirname(os.path.dirname(_student_file())), "essais", str(len(_executions)))
+    shutil.copytree(os.environ["PYLAND_FILES_DIR"], folder)
+    for name, text in (fichiers or {}).items():
+        path = os.path.join(folder, name)
+        if text is not None:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+        elif os.path.exists(path):
+            os.remove(path)
+    return folder
+
+
+def _execute(entrees, delai, ajout=None, avant=None, fichiers=None):
     seconds = _default_timeout() if delai is None else delai
     student = _program_file(ajout, avant)
+    folder = _new_folder(fichiers)
     env = dict(os.environ)
     env.update(PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1")
     options = {}
@@ -151,7 +184,7 @@ def _execute(entrees, delai, ajout=None, avant=None):
 
     process = subprocess.Popen(
         [sys.executable, "-u", student],
-        cwd=os.path.dirname(student),
+        cwd=folder,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -189,6 +222,7 @@ def _execute(entrees, delai, ajout=None, avant=None):
     result = Sortie(_text(out_chunks))
     result.erreurs = _text(err_chunks)
     result.code_retour = process.returncode
+    result.dossier = folder
     return result
 
 
@@ -200,10 +234,11 @@ def code():
 
 @pytest.fixture
 def run():
-    def _run(entrees=None, delai=None, ajout=None, avant=None):
-        key = (tuple(entrees) if entrees is not None else None, delai, ajout, avant)
+    def _run(entrees=None, delai=None, ajout=None, avant=None, fichiers=None):
+        given_files = tuple(sorted(fichiers.items())) if fichiers else None
+        key = (tuple(entrees) if entrees is not None else None, delai, ajout, avant, given_files)
         if key not in _executions:
-            _executions[key] = _execute(entrees, delai, ajout, avant)
+            _executions[key] = _execute(entrees, delai, ajout, avant, fichiers)
         outcome = _executions[key]
         if isinstance(outcome, _TooLong):
             seconds = int(outcome.seconds) if outcome.seconds == int(outcome.seconds) else outcome.seconds

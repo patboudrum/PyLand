@@ -9,7 +9,7 @@ import { detectPython } from '../python/detector'
 import { createPytestEnv, type PytestEnvOutcome } from '../python/pytestEnv'
 import type { PythonOk } from '../python/runner'
 import type { RawVerification } from '../../shared/verify'
-import { createLessonReader } from './lessonReader'
+import { createLessonReader, type LessonFile } from './lessonReader'
 import { startVerification } from './verifier'
 
 // Contrôle de chaque leçon du dépôt (`lecons/`) avec un vrai Python et un vrai pytest :
@@ -62,10 +62,14 @@ describe.skipIf(!canRunReal)('leçons du dépôt avec un vrai pytest', () => {
     await rm(base, { recursive: true, force: true })
   })
 
-  const verify = (studentCode: string, testsSource: string): Promise<RawVerification> =>
+  const verify = (
+    studentCode: string,
+    lesson: { testsSource: string; files: LessonFile[] }
+  ): Promise<RawVerification> =>
     startVerification({
       pythonPath,
-      testsSource,
+      testsSource: lesson.testsSource,
+      files: lesson.files,
       studentCode,
       baseDir: join(base, 'verifs')
     }).result
@@ -163,7 +167,7 @@ describe.skipIf(!canRunReal)('leçons du dépôt avec un vrai pytest', () => {
     async (id, answer, accepted) => {
       const data = await reader.getVerification(id)
       if (!data.ok) throw new Error(data.message)
-      const result = await verify(answer, data.testsSource)
+      const result = await verify(answer, data)
       const passed = passedTests(result)
       const ok = data.criteria.every((c) => passed.has(c.test))
       expect(ok, describeFailures(result)).toBe(accepted)
@@ -179,7 +183,7 @@ describe.skipIf(!canRunReal)('leçons du dépôt avec un vrai pytest', () => {
           const data = await reader.getVerification(lesson.id)
           if (!data.ok) throw new Error(data.message)
           const solution = await readFile(lessonFile(lesson.id, 'solution.py'), 'utf8')
-          const result = await verify(solution, data.testsSource)
+          const result = await verify(solution, data)
           const passed = passedTests(result)
           const missing = data.criteria.filter((c) => !passed.has(c.test)).map((c) => c.test)
           expect(missing, describeFailures(result)).toEqual([])
@@ -193,7 +197,7 @@ describe.skipIf(!canRunReal)('leçons du dépôt avec un vrai pytest', () => {
           const data = await reader.getVerification(lesson.id)
           if (!data.ok) throw new Error(data.message)
           const start = await readFile(lessonFile(lesson.id, 'depart.py'), 'utf8')
-          const result = await verify(start, data.testsSource)
+          const result = await verify(start, data)
           const passed = passedTests(result)
           const failing = data.criteria.filter((c) => !passed.has(c.test))
           expect(failing.length, "l'exercice est déjà réussi au départ").toBeGreaterThan(0)

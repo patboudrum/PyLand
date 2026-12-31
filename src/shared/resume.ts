@@ -39,8 +39,14 @@ export function draftAction(code: string, startCode: string): 'save' | 'clear' {
 
 /**
  * Le bouton « Recommencer » est utile seulement si le document est celui de la leçon et que le
- * code n'est pas déjà le code de départ.
+ * code n'est pas déjà le code de départ. Si la leçon fournit des fichiers, il reste toujours utile :
+ * l'élève a pu en abîmer un sans changer son code.
  */
-export function canRestart(code: string, startCode: string, isLessonDocument: boolean): boolean {
-  return isLessonDocument && code !== startCode
+export function canRestart(
+  code: string,
+  startCode: string,
+  isLessonDocument: boolean,
+  hasProvidedFiles = false
+): boolean {
+  return isLessonDocument && (code !== startCode || hasProvidedFiles)
 }

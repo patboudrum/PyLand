@@ -55,4 +55,9 @@ describe('canRestart', () => {
     expect(canRestart('depart', 'depart', true)).toBe(false)
     expect(canRestart('x', 'depart', false)).toBe(false)
   })
+
+  it('toujours, dans le document de la leçon, si elle fournit des fichiers à remettre en état', () => {
+    expect(canRestart('depart', 'depart', true, true)).toBe(true)
+    expect(canRestart('x', 'depart', false, true)).toBe(false)
+  })
 })

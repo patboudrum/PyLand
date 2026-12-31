@@ -941,6 +941,25 @@ body {
   cursor: pointer;
 }
 
+/* Dossier durable d'une leçon qui travaille avec des fichiers. */
+.lesson-folder {
+  margin: 16px 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: #252526;
+  border: 1px solid #333;
+  border-radius: 4px;
+}
+
+.lesson-folder p {
+  margin: 0 0 8px;
+}
+
+.lesson-folder .lesson-error {
+  margin: 8px 0 0;
+}
+
 /* Recommencer : remettre le code de départ de la leçon. */
 .lesson-restart {
   padding: 2px 10px;

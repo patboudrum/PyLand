@@ -3,8 +3,10 @@ import { describeProblems, formatDuration } from '../../../shared/lessonDisplay'
 import { viewCriteria } from '../../../shared/verifyDisplay'
 import type { LessonsApi } from '../hooks/useLessons'
 import type { HelpApi } from '../hooks/useHelp'
+import type { LessonFolderApi } from '../hooks/useLessonFolder'
 import type { VerificationApi } from '../hooks/useVerification'
 import LessonCriteria from './LessonCriteria'
+import LessonFolder from './LessonFolder'
 import LessonHelp from './LessonHelp'
 import LessonMarkdown from './LessonMarkdown'
 import { RestartButton, RestartConfirm } from './LessonRestart'
@@ -17,6 +19,7 @@ function LessonPanel({
   visible,
   verification,
   help,
+  folder,
   canVerify,
   onVerify,
   validated,
@@ -30,6 +33,8 @@ function LessonPanel({
   verification: VerificationApi
   /** Indices et solution de la leçon en cours. */
   help: HelpApi
+  /** Dossier durable de la leçon en cours (affiché si elle en a un). */
+  folder: LessonFolderApi
   /** Vérifier est possible (Python disponible). */
   canVerify: boolean
   onVerify: () => void
@@ -152,6 +157,7 @@ function LessonPanel({
             </div>
             {confirmingRestart && canRestart && (
               <RestartConfirm
+                files={current.folder?.files ?? []}
                 onCancel={() => setConfirmingFor(null)}
                 onConfirm={() => {
                   setConfirmingFor(null)
@@ -173,6 +179,13 @@ function LessonPanel({
                 </p>
               )}
               <LessonMarkdown text={current.text} />
+              {current.folder && (
+                <LessonFolder
+                  files={current.folder.files}
+                  error={folder.error}
+                  onOpen={() => void folder.openFolder()}
+                />
+              )}
               <LessonHelp key={current.id} help={help} hintCount={current.hintCount} />
               <LessonCriteria criteria={viewCriteria(current.criteria, verification.result)} />
             </div>

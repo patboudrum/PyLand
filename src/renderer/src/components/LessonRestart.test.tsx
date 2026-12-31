@@ -25,5 +25,18 @@ describe('RestartConfirm', () => {
     expect(html).toContain('Ctrl+Z')
     expect(html).toContain('Non, je garde mon code')
     expect(html).toContain('Oui, recommencer')
+    expect(html).not.toContain('fichiers fournis')
+  })
+
+  it('prévient que les fichiers fournis seront aussi remis en état', () => {
+    const html = renderToStaticMarkup(
+      <RestartConfirm
+        files={['courses.txt']}
+        onConfirm={() => undefined}
+        onCancel={() => undefined}
+      />
+    )
+    expect(html).toContain('courses.txt')
+    expect(html).toContain('Tes autres fichiers ne changent pas')
   })
 })

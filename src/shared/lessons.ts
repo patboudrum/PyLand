@@ -13,6 +13,12 @@ export const LESSON_FOLDER_PATTERN = /^\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/
 /** Forme d'un identifiant de leçon : « 03-boucles/02-boucle-for ». */
 export const LESSON_ID_PATTERN = /^\d+-[a-z0-9]+(?:-[a-z0-9]+)*\/\d+-[a-z0-9]+(?:-[a-z0-9]+)*$/
 
+/**
+ * Nom d'un fichier fourni avec une leçon : « courses.txt ». Lettres sans accent, chiffres, tirets, et
+ * une extension : il est valable sur tous les systèmes et ne peut pas désigner un autre dossier.
+ */
+export const LESSON_FILE_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/
+
 /** Nombre d'indices d'une leçon (piste, notion, exemple proche). */
 export const HINT_COUNT = 3
 
@@ -59,7 +65,12 @@ export interface LessonContent {
   hintCount: number
   /** Outils débloqués par la leçon (champ `debloque`). */
   unlocks: string[]
+  /** Dossier durable de la leçon et noms des fichiers fournis ; `null` si elle n'en a pas. */
+  folder: { files: string[] } | null
 }
+
+/** Réponse à « ouvrir le dossier » ou « remettre les fichiers fournis ». */
+export type LessonFolderActionResult = { ok: true } | { ok: false; message: string }
 
 export type LessonGetResult = { ok: true; lesson: LessonContent } | { ok: false; message: string }
 

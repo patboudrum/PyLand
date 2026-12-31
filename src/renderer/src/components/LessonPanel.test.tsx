@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { LessonsApi } from '../hooks/useLessons'
 import type { HelpApi } from '../hooks/useHelp'
+import type { LessonFolderApi } from '../hooks/useLessonFolder'
 import type { VerificationApi } from '../hooks/useVerification'
 import LessonPanel from './LessonPanel'
 import ValidatedMark from './ValidatedMark'
@@ -51,13 +52,20 @@ const help: HelpApi = {
   reset: () => undefined
 }
 
-const render = (validated: string[]): string =>
+const folder: LessonFolderApi = {
+  error: null,
+  openFolder: async () => undefined,
+  restoreFiles: async () => undefined
+}
+
+const render = (validated: string[], opened: LessonsApi = lessons, folderApi = folder): string =>
   renderToStaticMarkup(
     <LessonPanel
-      lessons={lessons}
+      lessons={opened}
       visible
       verification={verification}
       help={help}
+      folder={folderApi}
       canVerify
       onVerify={() => undefined}
       validated={new Set(validated)}
@@ -85,6 +93,47 @@ describe('liste des leçons et leçons réussies', () => {
 
   it('ignore un identifiant de leçon inconnu', () => {
     expect(render(['99-autre/01-x'])).not.toContain('validated-mark')
+  })
+})
+
+describe('dossier de la leçon', () => {
+  const open = (files: string[] | null): LessonsApi => ({
+    ...lessons,
+    listOpen: false,
+    current: {
+      id: '14-fichiers/01-lire',
+      chapterId: '14-fichiers',
+      chapterTitle: 'Les fichiers',
+      title: 'Lire un fichier',
+      durationMinutes: null,
+      text: 'Texte.',
+      startCode: '',
+      criteria: [{ text: 'Un critère' }],
+      hintCount: 3,
+      unlocks: [],
+      folder: files && { files }
+    }
+  })
+
+  it('propose d’ouvrir le dossier et nomme les fichiers fournis', () => {
+    const html = render([], open(['courses.txt', 'notes.txt']))
+    expect(html).toContain('Ouvrir le dossier')
+    expect(html).toContain('courses.txt, notes.txt')
+  })
+
+  it('ne parle pas de fichiers fournis quand il n’y en a pas', () => {
+    const html = render([], open([]))
+    expect(html).toContain('Ouvrir le dossier')
+    expect(html).not.toContain('Il contient déjà')
+  })
+
+  it('n’affiche rien pour une leçon sans dossier', () => {
+    expect(render([], open(null))).not.toContain('Ouvrir le dossier')
+  })
+
+  it('affiche le message d’échec', () => {
+    const html = render([], open([]), { ...folder, error: 'Accès refusé.' })
+    expect(html).toContain('Accès refusé.')
   })
 })
 

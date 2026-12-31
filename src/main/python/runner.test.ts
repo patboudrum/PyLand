@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, realpath, rm, writeFile } from 'fs/promises'
+import { mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -175,6 +175,33 @@ describe.skipIf(!python)('startRun (avec un vrai Python)', () => {
     expect(r.exit.exitCode).toBe(0)
     expect(r.stdout).toContain('Zoé|13|Saint-Étienne')
   })
+
+  it.each(['code', 'fichier'])(
+    'workDir : lit et écrit ses fichiers dans ce dossier, qui reste en place (%s)',
+    async (kind) => {
+      const root = await mkdtemp(join(tmpdir(), 'pyland-test-dossier-'))
+      const workDir = join(root, 'Leçons')
+      const programDir = join(root, 'programme')
+      await Promise.all([mkdir(workDir), mkdir(programDir)])
+      await writeFile(join(workDir, 'notes.txt'), 'bonjour', 'utf8')
+      const code = 'print(open("notes.txt").read())\nopen("suite.txt", "w").write("ok")\n'
+      const filePath = join(programDir, 'essai.py')
+      await writeFile(filePath, code, 'utf8')
+      let stdout = ''
+      await new Promise<void>((resolve, reject) => {
+        startRun({
+          python: python!,
+          workDir,
+          ...(kind === 'code' ? { code, baseDir } : { filePath }),
+          events: { onOutput: (_stream, text) => (stdout += text), onExit: () => resolve() }
+        }).catch(reject)
+      })
+      expect(stdout).toBe('bonjour\n')
+      expect((await readdir(workDir)).sort()).toEqual(['notes.txt', 'suite.txt'])
+      expect(await readdir(programDir)).toEqual(['essai.py'])
+      await rm(root, { recursive: true, force: true })
+    }
+  )
 
   it('input() sans réponse ne se termine pas seul, mais on peut l’arrêter', async () => {
     const exit = await new Promise<Omit<RunExitEvent, 'runId'>>((resolve, reject) => {
