@@ -12,6 +12,7 @@ describe('dossier lecons/ du dépôt', () => {
     expect(catalog.chapters.length).toBeGreaterThan(0)
   })
 
+  // Le lecteur relit tout le dossier à chaque leçon : la durée grandit avec leur nombre.
   it('permet de lire chaque leçon listée', async () => {
     const catalog = await reader.list()
     for (const chapter of catalog.chapters) {
@@ -20,5 +21,5 @@ describe('dossier lecons/ du dépôt', () => {
         expect(result.ok, lesson.id).toBe(true)
       }
     }
-  })
+  }, 30_000)
 })

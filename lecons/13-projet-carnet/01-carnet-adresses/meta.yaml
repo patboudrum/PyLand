@@ -1,0 +1,18 @@
+titre: Le carnet d'adresses
+duree_minutes: 40
+criteres:
+  - texte: Le choix 4 affiche « Au revoir » et arrête le programme
+    test: test_quitter
+  - texte: Un choix qui n'existe pas affiche « Choix inconnu », et le menu revient
+    test: test_choix_inconnu
+  - texte: Le choix 1 ajoute un contact, et le choix 3 les affiche tous
+    test: test_ajouter_et_afficher
+  - texte: Le choix 3 affiche « Le carnet est vide » quand il n'y a aucun contact
+    test: test_carnet_vide
+  - texte: Le choix 2 affiche le numéro cherché, ou « Contact introuvable »
+    test: test_chercher
+debloque: []
+# Une ligne mal décalée, un nom mal écrit. Pour une SyntaxError, erreurs.yaml choisit la leçon.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables
