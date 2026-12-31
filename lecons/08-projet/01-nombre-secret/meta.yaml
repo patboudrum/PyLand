@@ -1,12 +1,24 @@
 titre: Le nombre secret
 duree_minutes: 25
-criteres:
-  - texte: Le programme utilise while, if, input et int
-    test: test_utilise_les_outils
-  - texte: Il répond « Trop petit », « Trop grand » puis « Bravo » dans le bon ordre
-    test: test_reponses
-  - texte: Il annonce le bon nombre d'essais
-    test: test_nombre_essais
+etapes:
+  - titre: Répondre à une proposition
+    criteres:
+      - texte: Si le nombre est plus petit que le secret, le programme affiche « Trop petit »
+        test: test_trop_petit
+      - texte: S'il est plus grand, il affiche « Trop grand »
+        test: test_trop_grand
+      - texte: Si c'est le nombre secret, il affiche « Bravo »
+        test: test_bravo
+  - titre: Rejouer jusqu'à trouver
+    criteres:
+      - texte: Le programme utilise une boucle while
+        test: test_utilise_while
+      - texte: Il répond à chaque proposition, et s'arrête après « Bravo »
+        test: test_partie
+  - titre: Compter les essais
+    criteres:
+      - texte: Il annonce le bon nombre d'essais
+        test: test_nombre_essais
 debloque: []
 # Un `:` oublié, un nom mal écrit, une ligne mal décalée.
 lecons_liees_erreurs:

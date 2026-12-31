@@ -1,6 +1,8 @@
 # `code` : le texte du programme de l'élève ; `run([...], avant="...")` : exécute d'abord les lignes
 # de `avant`, puis le programme, en répondant à ses input() avec la liste donnée ; renvoie ce qu'il
 # a affiché (fournis par PyLand).
+# Projet en étapes : ces tests décrivent le carnet terminé ; ceux d'une étape n'utilisent que les
+# choix déjà écrits à ce moment-là.
 import ast
 import re
 

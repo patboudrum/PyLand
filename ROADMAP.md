@@ -506,7 +506,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - Rien de nouveau dans la base : le déblocage se déduit des leçons ouvertes et réussies, déjà enregistrées
   - Testé : règle et boutons (tests automatiques), parcours complet en pilotant l'application (verrouillé, Créer, déblocage, relancement, réinitialisation)
 
-### 🔄 Étape 12 : projets guidés *(plan validé par Patrick le 31 décembre 2026)*
+### ✅ Étape 12 : projets guidés *(plan validé par Patrick le 31 décembre 2026)*
 
 - ✅ **12A. Le mécanisme**, validé par Patrick le 31 décembre 2026
   - Une leçon peut être découpée en étapes (`etapes` dans `meta.yaml`, un sous-dossier `etape-1/`, `etape-2/`… par étape) ; les leçons ordinaires ne changent pas
@@ -519,7 +519,12 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - Questions dans le même ordre du début à la fin : premier nombre, deuxième nombre, opération, puis « Entrée pour continuer, ou fin ». Une étape ajoute au plus une question, à la fin
   - Le chapitre 8 s'appelle maintenant « Premiers projets » (son dossier ne change pas)
   - Testé : solution de chaque étape, et 24 réponses d'élèves, bonnes et mauvaises (`repoCalculatriceLessons.test.ts`)
-- ⬜ **12C. Les projets existants** : nombre secret (chapitre 8) et carnets (chapitres 13 et 17) au même format, en 3 ou 4 étapes, sans renommer les dossiers
+- ✅ **12C. Les projets existants** au même format, validés par Patrick le 31 décembre 2026 (dossiers inchangés : un projet déjà réussi le reste)
+  - Nombre secret (chapitre 8), 3 étapes : répondre à une proposition ; rejouer jusqu'à trouver ; compter les essais
+  - Carnet d'adresses (chapitre 13), 3 étapes : le menu ; ajouter et afficher ; chercher
+  - Carnet SQLite (chapitre 17), 4 étapes : le menu ; ranger dans la base (et la retrouver en relançant) ; chercher ; supprimer
+  - Chaque étape a ses propres indices ; `depart.py` ne liste plus les étapes
+  - Testé : solution de chaque étape ; réponses d'élèves des trois projets (14 nouvelles pour le nombre secret, `repoNombreSecretLessons.test.ts`)
 
 ### ⬜ Étape 13 : ludification légère
 
@@ -573,6 +578,6 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée ; 11B faite (déblocage) et validée : étape 11 terminée. Plan de l'étape 12 validé ; 12A faite (projets en étapes) et validée ; 12B faite (la calculatrice) et validée.
+31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée ; 11B faite (déblocage) et validée : étape 11 terminée. Plan de l'étape 12 validé ; 12A faite (projets en étapes) et validée ; 12B faite (la calculatrice) et validée ; 12C faite (projets existants en étapes) et validée : étape 12 terminée.
 
 31 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G faite (dossier durable par leçon et chapitre 14) et validée ; 9H faite (chapitre 15, SQLite) et validée ; 9I faite (chapitre 16, les classes) et validée ; 9J faite (chapitre 17, projet final) et validée : étape 9 terminée.

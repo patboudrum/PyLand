@@ -2,6 +2,8 @@
 # d'abord les lignes de `avant`, puis le programme, en répondant à ses input() avec la liste donnée,
 # dans un dossier neuf qui contient `fichiers` ; renvoie ce qu'il a affiché ; `sortie.dossier` : ce
 # dossier (fournis par PyLand).
+# Projet en étapes : ces tests décrivent le carnet terminé ; ceux d'une étape n'utilisent que les
+# choix déjà écrits à ce moment-là.
 import ast
 import os
 import re
@@ -193,9 +195,14 @@ def garde(sortie):
 
 def test_relance(run):
     _, sortie = utiliser(run, [*ajouter(ZOE, OURS), "5"])
-    suites, sortie = utiliser(run, ["3", "4", ZOE, "5"], fichiers=garde(sortie))
+    suites, _ = utiliser(run, ["3", "5"], fichiers=garde(sortie))
     assert not contient(suites[0], VIDE), "On ajoute deux contacts, on quitte, on relance : le carnet est vide. As-tu écrit connexion.commit() après l'INSERT ?"
     verifie_liste(suites[0], {nom: NUMEROS[nom] for nom in (ZOE, OURS)}, "Quand on relance le programme")
+
+
+def test_relance_apres_suppression(run):
+    _, sortie = utiliser(run, [*ajouter(ZOE, OURS), "5"])
+    _, sortie = utiliser(run, ["4", ZOE, "5"], fichiers=garde(sortie))
     suites, _ = utiliser(run, ["3", "5"], fichiers=garde(sortie))
     assert NUMEROS[ZOE] not in suites[0], f"On supprime {ZOE}, on quitte, on relance : ce contact est revenu. As-tu écrit connexion.commit() après le DELETE ?"
     verifie_liste(suites[0], {OURS: NUMEROS[OURS]}, f"Quand on relance après avoir supprimé {ZOE}")

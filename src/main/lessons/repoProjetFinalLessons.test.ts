@@ -96,7 +96,7 @@ while True:
 
 /** Le premier carnet (chapitre 13), qui ne garde rien : la solution, avec 5 pour quitter. */
 const ANCIEN = readFileSync(
-  join(process.cwd(), 'lecons', '13-projet-carnet', '01-carnet-adresses', 'solution.py'),
+  join(process.cwd(), 'lecons', '13-projet-carnet', '01-carnet-adresses', 'etape-3', 'solution.py'),
   'utf8'
 ).replace('choix == "4"', 'choix == "5"')
 

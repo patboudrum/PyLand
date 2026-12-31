@@ -1,21 +1,31 @@
 titre: Le carnet qui se souvient
 duree_minutes: 60
 dossier: true
-criteres:
-  - texte: Le menu revient après chaque choix, et le choix 5 affiche « Au revoir » puis arrête le programme
-    test: test_menu
-  - texte: Le choix 1 ajoute un contact, et le choix 3 les affiche par ordre alphabétique
-    test: test_ajouter_et_afficher
-  - texte: Le choix 3 affiche « Le carnet est vide » quand il n'y a aucun contact
-    test: test_carnet_vide
-  - texte: Le choix 2 affiche le numéro cherché, ou « Contact introuvable »
-    test: test_chercher
-  - texte: Le choix 4 supprime le contact demandé, et lui seul
-    test: test_supprimer
-  - texte: Les contacts sont rangés dans la base carnet.db
-    test: test_base
-  - texte: Quand on relance le programme, le carnet se souvient de tout
-    test: test_relance
+etapes:
+  - titre: Le menu
+    criteres:
+      - texte: Le menu revient après chaque choix, et le choix 5 affiche « Au revoir » puis arrête le programme
+        test: test_menu
+  - titre: Ranger les contacts dans la base
+    criteres:
+      - texte: Le choix 1 ajoute un contact, et le choix 3 les affiche par ordre alphabétique
+        test: test_ajouter_et_afficher
+      - texte: Le choix 3 affiche « Le carnet est vide » quand il n'y a aucun contact
+        test: test_carnet_vide
+      - texte: Les contacts sont rangés dans la base carnet.db
+        test: test_base
+      - texte: Quand on relance le programme, les contacts sont toujours là
+        test: test_relance
+  - titre: Chercher un contact
+    criteres:
+      - texte: Le choix 2 affiche le numéro cherché, ou « Contact introuvable »
+        test: test_chercher
+  - titre: Supprimer un contact
+    criteres:
+      - texte: Le choix 4 supprime le contact demandé, et lui seul
+        test: test_supprimer
+      - texte: Un contact supprimé ne revient pas quand on relance le programme
+        test: test_relance_apres_suppression
 debloque: []
 # Une ligne mal décalée. Pour le reste, erreurs.yaml choisit la leçon (SQL, classes...).
 lecons_liees_erreurs:
