@@ -39,6 +39,8 @@ export interface LessonSummary {
   durationMinutes: number | null
   /** Outils débloqués par la leçon (champ `debloque`). */
   unlocks: ToolId[]
+  /** Nombre d'étapes d'un projet guidé ; `null` pour une leçon ordinaire. */
+  stageCount: number | null
 }
 
 export interface ChapterSummary {

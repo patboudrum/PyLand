@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { describeProblems, formatDuration } from '../../../shared/lessonDisplay'
+import type { LessonProgress } from '../../../shared/progress'
 import { describeStageOutcome, viewStages } from '../../../shared/stages'
 import { describeOutcome, viewCriteria } from '../../../shared/verifyDisplay'
 import type { LessonsApi } from '../hooks/useLessons'
@@ -9,13 +10,14 @@ import type { VerificationApi } from '../hooks/useVerification'
 import LessonCriteria from './LessonCriteria'
 import LessonFolder from './LessonFolder'
 import LessonHelp from './LessonHelp'
+import LessonMap, { type ChapterChoices } from './LessonMap'
 import LessonMarkdown from './LessonMarkdown'
 import { RestartButton, RestartConfirm } from './LessonRestart'
 import LessonStages from './LessonStages'
 import LessonVerify from './LessonVerify'
 import ValidatedMark from './ValidatedMark'
 
-/** Panneau de gauche : liste des chapitres et leçons, ou texte de la leçon en cours. */
+/** Panneau de gauche : carte du parcours, ou texte de la leçon en cours. */
 function LessonPanel({
   lessons,
   visible,
@@ -24,15 +26,18 @@ function LessonPanel({
   folder,
   canVerify,
   onVerify,
-  validated,
+  progress,
+  lastLessonId,
   stagesPassed,
   canRestart,
   onRestart,
   onReset
 }: {
   lessons: LessonsApi
-  /** Leçons réussies pendant cette session. */
-  validated: ReadonlySet<string>
+  /** Progression enregistrée, par leçon. */
+  progress: Readonly<Record<string, LessonProgress>>
+  /** Dernière leçon ouverte, d'un lancement à l'autre. */
+  lastLessonId: string | null
   /** Projet guidé : nombre d'étapes réussies (0 pour une leçon ordinaire). */
   stagesPassed: number
   verification: VerificationApi
@@ -57,6 +62,7 @@ function LessonPanel({
   const showList = listOpen || current === null
   // La confirmation appartient à une leçon : en ouvrir une autre la ferme (rien à réinitialiser).
   const [confirmingFor, setConfirmingFor] = useState<string | null>(null)
+  const [chapterChoices, setChapterChoices] = useState<ChapterChoices>({})
   const confirmingRestart = current !== null && confirmingFor === current.id
 
   const { result, failure } = verification
@@ -104,37 +110,18 @@ function LessonPanel({
             {catalog?.chapters.length === 0 && (
               <p className="lesson-muted">Aucune leçon n’est disponible pour le moment.</p>
             )}
-            {catalog?.chapters.map((chapter) => (
-              <section key={chapter.id} className="lesson-chapter">
-                <h2>{chapter.title}</h2>
-                {chapter.description && <p className="lesson-muted">{chapter.description}</p>}
-                <ul>
-                  {chapter.lessons.map((lesson) => (
-                    <li key={lesson.id}>
-                      <button
-                        type="button"
-                        className={
-                          lesson.id === current?.id
-                            ? 'lesson-item lesson-item-current'
-                            : 'lesson-item'
-                        }
-                        disabled={opening}
-                        onClick={() => void choose(lesson.id)}
-                      >
-                        <span>
-                          {validated.has(lesson.id) && <ValidatedMark />} {lesson.title}
-                        </span>
-                        {lesson.durationMinutes !== null && (
-                          <span className="lesson-duration">
-                            {formatDuration(lesson.durationMinutes)}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+            {catalog !== null && catalog.chapters.length > 0 && (
+              <LessonMap
+                chapters={catalog.chapters}
+                progress={progress}
+                lastLessonId={lastLessonId}
+                currentId={current?.id ?? null}
+                opening={opening}
+                choices={chapterChoices}
+                onChoices={setChapterChoices}
+                onChoose={(id) => void choose(id)}
+              />
+            )}
             {catalog && catalog.problems.length > 0 && (
               <details className="lesson-problems">
                 <summary>Problèmes dans les leçons ({describeProblems(catalog.problems)})</summary>
@@ -181,7 +168,7 @@ function LessonPanel({
             <div className="lesson-panel-body">
               <p className="lesson-chapter-name">{current.chapterTitle}</p>
               <h1 className="lesson-title">{current.title}</h1>
-              {validated.has(current.id) && (
+              {progress[current.id]?.validated && (
                 <p className="lesson-validated">
                   <ValidatedMark /> Tu as réussi {stageViews ? 'ce projet' : 'cette leçon'}.
                 </p>

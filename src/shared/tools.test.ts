@@ -7,7 +7,8 @@ const lesson = (id: string, unlocks: ToolId[] = []): ChapterSummary['lessons'][n
   id,
   title: id,
   durationMinutes: null,
-  unlocks
+  unlocks,
+  stageCount: null
 })
 const CHAPTERS: ChapterSummary[] = [
   {

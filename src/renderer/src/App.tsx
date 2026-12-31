@@ -338,7 +338,8 @@ function App(): React.JSX.Element {
           help={help}
           canVerify={canVerify}
           onVerify={verifyCode}
-          validated={progress.validated}
+          progress={progress.lessons}
+          lastLessonId={progress.lastLessonId}
           stagesPassed={stagesPassed}
           canRestart={
             !codeLocked &&

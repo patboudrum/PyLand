@@ -54,7 +54,9 @@ describe('meta.yaml d’un projet', () => {
 
 describe('lecture d’un projet', () => {
   it('donne les étapes et leurs consignes, sans indices ni solution', async () => {
-    expect((await reader.list()).problems).toEqual([])
+    const catalog = await reader.list()
+    expect(catalog.problems).toEqual([])
+    expect(catalog.chapters[0].lessons[0].stageCount).toBe(3)
     const result = await reader.get(ID)
     if (!result.ok) throw new Error(result.message)
     expect(result.lesson.stages?.map((s) => [s.title, s.criteriaCount])).toEqual([

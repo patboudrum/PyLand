@@ -252,7 +252,8 @@ export function createLessonReader(rootDir: string): LessonReader {
               id: l.content.id,
               title: l.content.title,
               durationMinutes: l.content.durationMinutes,
-              unlocks: l.unlocks
+              unlocks: l.unlocks,
+              stageCount: l.content.stages?.length ?? null
             }))
           },
           lessons

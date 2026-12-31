@@ -78,7 +78,8 @@ describe('createLessonReader : liste', () => {
             id: '03-boucles/02-boucle-for',
             title: 'La boucle for',
             durationMinutes: 10,
-            unlocks: []
+            unlocks: [],
+            stageCount: null
           }
         ]
       }

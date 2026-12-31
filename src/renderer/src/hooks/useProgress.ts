@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AppMode } from '../../../shared/mode'
 import type { LessonProgress } from '../../../shared/progress'
 
@@ -7,8 +7,6 @@ export interface ProgressApi {
   loaded: boolean
   /** Progression par leçon (leçons sans trace : absentes). */
   lessons: Readonly<Record<string, LessonProgress>>
-  /** Leçons réussies : elles le restent d'un lancement à l'autre. */
-  validated: ReadonlySet<string>
   /** Dernière leçon ouverte, retenue d'un lancement à l'autre (reprise au lancement, 7C). */
   lastLessonId: string | null
   /** Dernier mode choisi, retenu d'un lancement à l'autre (`null` : jamais choisi). */
@@ -61,10 +59,5 @@ export function useProgress(): ProgressApi {
     void reload()
   }, [reload])
 
-  const validated = useMemo(
-    () => new Set(Object.keys(lessons).filter((id) => lessons[id].validated)),
-    [lessons]
-  )
-
-  return { loaded, lessons, validated, lastLessonId, mode, warning, reload }
+  return { loaded, lessons, lastLessonId, mode, warning, reload }
 }

@@ -154,6 +154,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Ne jamais renommer un dossier de leçon existant (la progression est enregistrée sous ce nom) : ajouter à la fin du chapitre, nouveaux chapitres à partir de 09 (plan : étape 9 de ROADMAP.md).
 - Une leçon mal formée est écartée et signalée dans `problems`, sans gêner les autres.
 - Interface : hook `useLessons` (liste, leçon en cours, ouverture) + `LessonPanel` (liste ou texte) + `LessonMarkdown` (`react-markdown` : HTML brut ignoré, liens non cliquables, images ignorées). Ouvrir une leçon = `useDocument().startFromText(depart.py)` (nouveau document sans fichier, « Enregistrer ? » si modifié). Le titre affiché vient de `meta.yaml` : `lecon.md` ne commence pas par un titre `#`.
+- Carte du parcours (13A) : la liste des leçons est `LessonMap`, règles pures dans `src/shared/courseMap.ts` (`buildCourseMap` : comptes, leçon proposée par Continuer, chapitres repliés ; `describeStage` : étape d'un projet commencé). Rien n'est enregistré : tout vient de `useProgress().lessons`. Les chapitres dépliés ou repliés par l'élève sont gardés par `LessonPanel`.
 - Modes : `src/shared/mode.ts` + `ModeSwitch` (état dans `App`, Apprendre au démarrage). En Créer, `LessonPanel` est masqué (`visible={false}`) mais reste monté pour garder sa vue ; le document n'est jamais touché par un changement de mode.
 
 ## Environnement de pytest

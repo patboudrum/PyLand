@@ -4,6 +4,7 @@ import type { LessonsApi } from '../hooks/useLessons'
 import type { HelpApi } from '../hooks/useHelp'
 import type { LessonFolderApi } from '../hooks/useLessonFolder'
 import type { VerificationApi } from '../hooks/useVerification'
+import { NO_LESSON_PROGRESS, type LessonProgress } from '../../../shared/progress'
 import LessonPanel from './LessonPanel'
 import ValidatedMark from './ValidatedMark'
 
@@ -15,8 +16,20 @@ const lessons: LessonsApi = {
         title: 'Les bases',
         description: '',
         lessons: [
-          { id: '01-bases/01-a', title: 'Première leçon', durationMinutes: 5, unlocks: [] },
-          { id: '01-bases/02-b', title: 'Seconde leçon', durationMinutes: 5, unlocks: [] }
+          {
+            id: '01-bases/01-a',
+            title: 'Première leçon',
+            durationMinutes: 5,
+            unlocks: [],
+            stageCount: null
+          },
+          {
+            id: '01-bases/02-b',
+            title: 'Seconde leçon',
+            durationMinutes: 5,
+            unlocks: [],
+            stageCount: 3
+          }
         ]
       }
     ],
@@ -58,7 +71,15 @@ const folder: LessonFolderApi = {
   restoreFiles: async () => undefined
 }
 
-const render = (validated: string[], opened: LessonsApi = lessons, folderApi = folder): string =>
+const passed = (ids: string[]): Record<string, LessonProgress> =>
+  Object.fromEntries(ids.map((id) => [id, { ...NO_LESSON_PROGRESS, validated: true }]))
+
+const render = (
+  validated: string[],
+  opened: LessonsApi = lessons,
+  folderApi = folder,
+  others: Record<string, LessonProgress> = {}
+): string =>
   renderToStaticMarkup(
     <LessonPanel
       lessons={opened}
@@ -68,7 +89,8 @@ const render = (validated: string[], opened: LessonsApi = lessons, folderApi = f
       folder={folderApi}
       canVerify
       onVerify={() => undefined}
-      validated={new Set(validated)}
+      progress={{ ...passed(validated), ...others }}
+      lastLessonId={null}
       stagesPassed={0}
       canRestart={false}
       onRestart={() => undefined}
@@ -94,6 +116,34 @@ describe('liste des leçons et leçons réussies', () => {
 
   it('ignore un identifiant de leçon inconnu', () => {
     expect(render(['99-autre/01-x'])).not.toContain('validated-mark')
+  })
+})
+
+describe('carte du parcours', () => {
+  const FIRST = '01-bases/01-a'
+  const SECOND = '01-bases/02-b'
+
+  it('montre l’avancement et propose la leçon suivante', () => {
+    expect(render([])).toContain('Commencer : Première leçon')
+    const html = render([FIRST])
+    expect(html).toContain('1 leçon réussie sur 2')
+    expect(html).toContain('value="1" max="2"')
+    expect(html).toContain('Continuer : Seconde leçon')
+    expect(html).toContain('<details class="lesson-chapter" open="">')
+  })
+
+  it('replie un chapitre terminé et félicite à la fin', () => {
+    const html = render([FIRST, SECOND])
+    expect(html).toContain('<details class="lesson-chapter">')
+    expect(html).toContain('Chapitre terminé')
+    expect(html).toContain('toutes les leçons')
+    expect(html).not.toContain('Continuer')
+  })
+
+  it('montre l’étape d’un projet commencé à la place de sa durée', () => {
+    const started = { [SECOND]: { ...NO_LESSON_PROGRESS, stagesPassed: 1 } }
+    expect(render([FIRST], lessons, folder, started)).toContain('étape 2 sur 3')
+    expect(render([FIRST])).not.toContain('étape')
   })
 })
 

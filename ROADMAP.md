@@ -526,9 +526,17 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - Chaque étape a ses propres indices ; `depart.py` ne liste plus les étapes
   - Testé : solution de chaque étape ; réponses d'élèves des trois projets (14 nouvelles pour le nombre secret, `repoNombreSecretLessons.test.ts`)
 
-### ⬜ Étape 13 : ludification légère
+### 🔄 Étape 13 : ludification légère *(plan validé par Patrick le 31 décembre 2026)*
 
-- Carte du parcours, jours consécutifs, quelques badges
+Limites : pas de points, de niveaux, de classement, de son ni de fenêtre qui interrompt ; tout reste dans le panneau des leçons (rien en mode Créer). Demander de l'aide n'est jamais pénalisé.
+
+- ✅ **13A. La carte du parcours** : la liste des leçons devient la carte. En haut, barre d'avancement et bouton Continuer (prochaine leçon non réussie) ; avancement par chapitre, chapitres terminés repliés ; étape en cours des projets commencés ; aucune leçon verrouillée. Base inchangée
+  - Continuer propose la leçon où l'élève s'est arrêté, sinon la première non réussie après elle, sinon une leçon sautée
+  - Un chapitre que l'élève déplie ou replie lui-même le reste jusqu'à la fermeture de PyLand, ou jusqu'à ce que le chapitre soit terminé
+  - Testé : règles et affichage (tests automatiques), début, milieu, fin de parcours et réinitialisation en pilotant l'application
+- ⬜ **13B. Les jours d'apprentissage** : un jour compte dès qu'une vérification réussit (leçon ou étape, même déjà réussie). Jours de suite et total, qui ne baisse jamais ; aucun message négatif quand la série s'arrête. Nouvelle table (une ligne par jour), dates de réussite déjà enregistrées reprises
+- ⬜ **13C. Quelques badges** : Premier pas (première leçon), Bases solides (chapitres 1 à 7), Bâtisseur (premier projet), Détective (leçon du pas à pas), Archiviste (chapitres Fichiers et SQLite), Persévérant (réussite après au moins 5 essais ratés), Régulier (7 jours au total), Parcours complet (toutes les leçons). Annonce en une ligne sous « Bravo » ; badges acquis pour de bon
+- Réinitialiser la progression efface aussi les jours et les badges
 
 ## Version 3 : concepteur d'interface Tkinter *(aperçu)*
 
@@ -578,6 +586,6 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée ; 11B faite (déblocage) et validée : étape 11 terminée. Plan de l'étape 12 validé ; 12A faite (projets en étapes) et validée ; 12B faite (la calculatrice) et validée ; 12C faite (projets existants en étapes) et validée : étape 12 terminée.
+31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée ; 11B faite (déblocage) et validée : étape 11 terminée. Plan de l'étape 12 validé ; 12A faite (projets en étapes) et validée ; 12B faite (la calculatrice) et validée ; 12C faite (projets existants en étapes) et validée : étape 12 terminée. Plan de l'étape 13 validé ; 13A faite (carte du parcours) et validée.
 
 31 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G faite (dossier durable par leçon et chapitre 14) et validée ; 9H faite (chapitre 15, SQLite) et validée ; 9I faite (chapitre 16, les classes) et validée ; 9J faite (chapitre 17, projet final) et validée : étape 9 terminée.
