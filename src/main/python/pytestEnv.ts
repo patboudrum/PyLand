@@ -215,10 +215,7 @@ export function createPytestEnv(options: PytestEnvOptions): PytestEnv {
     if (creation.exitCode !== 0) {
       await discard()
       if (creation.timedOut) {
-        return fail(
-          'echec',
-          'La préparation de la correction automatique a pris trop de temps. Réessaie.'
-        )
+        return fail('echec', 'La préparation des outils de PyLand a pris trop de temps. Réessaie.')
       }
       const { reason, message } = explainVenvFailure(creation.stderr, platform)
       return fail(reason, message, tail(creation.stderr))

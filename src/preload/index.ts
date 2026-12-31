@@ -24,6 +24,7 @@ import type {
 import type { PythonDetection } from '../shared/python'
 import type { PytestEnvResult } from '../shared/pytestEnv'
 import type { RunExitEvent, RunOutputEvent, RunStartResult } from '../shared/run'
+import type { StepPauseEvent } from '../shared/stepper'
 import type { AppMode } from '../shared/mode'
 import type { ProgressSnapshot } from '../shared/progress'
 import type { VerifyStartResult } from '../shared/verify'
@@ -49,6 +50,13 @@ const api = {
    */
   runCode: (code: string, lessonId: string | null): Promise<RunStartResult> =>
     ipcRenderer.invoke('python:run', code, lessonId),
+  /** Comme `runCode`, mais pas à pas : le programme s'arrête devant chaque ligne (`onRunPause`). */
+  runCodeStepByStep: (code: string, lessonId: string | null): Promise<RunStartResult> =>
+    ipcRenderer.invoke('python:run-steps', code, lessonId),
+  /** Pas à pas : exécute la ligne. false si le programme n'est pas en pause. */
+  stepCode: (): Promise<boolean> => ipcRenderer.invoke('python:step'),
+  /** Pas à pas : laisse le programme continuer jusqu'au bout. */
+  resumeCode: (): Promise<boolean> => ipcRenderer.invoke('python:resume'),
   /** Envoie du texte à l'entrée du programme en cours (réponse à `input()`). */
   sendInput: (text: string): Promise<boolean> => ipcRenderer.invoke('python:input', text),
   /** Arrête le programme en cours (et ses sous-processus). */
@@ -133,6 +141,8 @@ const api = {
     ipcRenderer.invoke('errors:explain', stderr, lessonId),
   onRunOutput: (callback: (event: RunOutputEvent) => void) =>
     subscribe<RunOutputEvent>('python:output', callback),
+  onRunPause: (callback: (event: StepPauseEvent) => void) =>
+    subscribe<StepPauseEvent>('python:pause', callback),
   onRunExit: (callback: (event: RunExitEvent) => void) =>
     subscribe<RunExitEvent>('python:exit', callback)
 }

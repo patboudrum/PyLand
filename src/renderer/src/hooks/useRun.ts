@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { appendOutput, type OutputChunk } from '../../../shared/output'
 import type { RunExitEvent, RunStartResult } from '../../../shared/run'
+import { STEP_START, type StepState } from '../../../shared/stepDisplay'
 import { appendErrorText, buildRunError, type RunError } from '../../../shared/runError'
 
 export type { OutputChunk }
@@ -15,6 +16,8 @@ export interface RunState {
   startError: string | null
   /** Explication de l'erreur qui a arrêté le programme (arrive juste après la fin du programme). */
   error: RunError | null
+  /** Où en est l'exécution pas à pas ; null si le programme n'est pas exécuté ainsi. */
+  step: StepState | null
 }
 
 const INITIAL: RunState = {
@@ -23,7 +26,8 @@ const INITIAL: RunState = {
   truncated: false,
   exit: null,
   startError: null,
-  error: null
+  error: null,
+  step: null
 }
 
 function addOutput(state: RunState, chunk: OutputChunk): RunState {
@@ -37,14 +41,20 @@ export function useRun(): {
   /**
    * Lance le programme. `lessonId` : la leçon que l'élève est en train de faire (null en mode Créer),
    * pour que l'explication d'une erreur propose la bonne leçon à revoir. `folderLessonId` : la leçon
-   * dont le dossier sert au programme (voir `lessonFolderToUse`).
+   * dont le dossier sert au programme (voir `lessonFolderToUse`). `stepByStep` : s'arrêter devant
+   * chaque ligne, puis attendre `step` ou `resume`.
    * Renvoie le résultat du lancement (null si l'appel a échoué).
    */
   run: (
     code: string,
     lessonId: string | null,
-    folderLessonId: string | null
+    folderLessonId: string | null,
+    stepByStep: boolean
   ) => Promise<RunStartResult | null>
+  /** Pas à pas : exécute la ligne en pause. */
+  step: () => void
+  /** Pas à pas : continue jusqu'au bout. */
+  resume: () => void
   stop: () => void
   sendInput: (text: string) => void
   clear: () => void
@@ -63,8 +73,16 @@ export function useRun(): {
       if (stream === 'stderr') errorText.current = appendErrorText(errorText.current, text)
       setState((s) => addOutput(s, { stream, text }))
     })
+    const offPause = window.api.onRunPause(({ line, scopes }) => {
+      setState((s) => (s.step ? { ...s, step: { phase: 'pause', pause: { line, scopes } } } : s))
+    })
     const offExit = window.api.onRunExit(({ exitCode, signal, error, stopped, programName }) => {
-      setState((s) => ({ ...s, running: false, exit: { exitCode, signal, error, stopped } }))
+      setState((s) => ({
+        ...s,
+        running: false,
+        step: null,
+        exit: { exitCode, signal, error, stopped }
+      }))
       // Un programme arrêté par l'élève, ou qui n'a pas pu démarrer, n'a pas d'erreur à expliquer.
       if (stopped || error || exitCode === 0 || errorText.current === '') return
       const stderr = errorText.current
@@ -82,6 +100,7 @@ export function useRun(): {
     })
     return () => {
       offOutput()
+      offPause()
       offExit()
     }
   }, [])
@@ -90,16 +109,20 @@ export function useRun(): {
     async (
       code: string,
       lessonId: string | null,
-      folderLessonId: string | null
+      folderLessonId: string | null,
+      stepByStep: boolean
     ): Promise<RunStartResult | null> => {
       generation.current++
       errorText.current = ''
       lastCode.current = code
       lastLessonId.current = lessonId
-      setState({ ...INITIAL, running: true })
+      setState({ ...INITIAL, running: true, step: stepByStep ? STEP_START : null })
       try {
-        const result = await window.api.runCode(code, folderLessonId)
-        if (!result.ok) {
+        const launch = stepByStep ? window.api.runCodeStepByStep : window.api.runCode
+        const result = await launch(code, folderLessonId)
+        if (!result.ok && result.reason === 'annule') {
+          setState({ ...INITIAL, exit: { exitCode: null, signal: null, stopped: true } })
+        } else if (!result.ok) {
           setState({
             ...INITIAL,
             startError: result.message ?? `Impossible de lancer le programme (${result.reason}).`
@@ -113,6 +136,16 @@ export function useRun(): {
     },
     []
   )
+
+  const step = useCallback(() => {
+    setState((s) => (s.step ? { ...s, step: { ...s.step, phase: 'ligne' } } : s))
+    void window.api.stepCode()
+  }, [])
+
+  const resume = useCallback(() => {
+    setState((s) => (s.step ? { ...s, step: { phase: 'continue', pause: null } } : s))
+    void window.api.resumeCode()
+  }, [])
 
   const stop = useCallback(() => {
     void window.api.stopCode()
@@ -131,5 +164,5 @@ export function useRun(): {
     )
   }, [])
 
-  return { state, run, stop, sendInput, clear }
+  return { state, run, step, resume, stop, sendInput, clear }
 }

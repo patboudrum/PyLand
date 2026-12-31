@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { stepMessage } from '../../../shared/stepDisplay'
 import type { OutputChunk, RunState } from '../hooks/useRun'
 import ErrorHelp from './ErrorHelp'
 
@@ -24,7 +25,11 @@ const STREAM_CLASS: Record<OutputChunk['stream'], string | undefined> = {
   stdin: 'out-stdin'
 }
 
+/** Délai après lequel une ligne du pas à pas qui dure attend sans doute une réponse à `input()`. */
+const STEP_INPUT_DELAY_MS = 300
+
 function exitMessage(exit: NonNullable<RunState['exit']>): string {
+  if (exit.error?.startsWith('L’exécution pas à pas')) return exit.error
   if (exit.error) return `Python n’a pas pu démarrer : ${exit.error}`
   if (exit.stopped) return 'Programme arrêté.'
   if (exit.exitCode === 0) return 'Programme terminé.'
@@ -72,6 +77,15 @@ function Console({
     if (state.running) inputRef.current?.focus()
   }, [state.running])
 
+  // Pas à pas : l'élève vient de cliquer sur « Ligne suivante ». Si la ligne dure, elle pose sans
+  // doute une question : le curseur revient dans le champ de saisie.
+  const stepPhase = state.step?.phase
+  useEffect(() => {
+    if (stepPhase !== 'ligne' && stepPhase !== 'continue') return
+    const timer = setTimeout(() => inputRef.current?.focus(), STEP_INPUT_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [stepPhase])
+
   const submit = (event: React.FormEvent): void => {
     event.preventDefault()
     onInput(answer)
@@ -79,19 +93,25 @@ function Console({
     stickToBottom.current = true
   }
 
+  const stepText = stepMessage(state.step)
   const isEmpty = state.output.length === 0 && !state.exit && !state.startError
 
   return (
     <section className={state.error ? 'console console-with-help' : 'console'} aria-label="Console">
       <div className="console-header">
         <span>Console</span>
+        {stepText && (
+          <span className="console-step" role="status">
+            {stepText}
+          </span>
+        )}
         <button type="button" className="console-clear" onClick={onClear} disabled={isEmpty}>
           Effacer
         </button>
       </div>
       <div className="console-body" ref={bodyRef} onScroll={onScroll}>
         <pre className="console-text">
-          {isEmpty && (
+          {isEmpty && !state.running && (
             <span className="out-info">
               Clique sur « Exécuter » (F5) pour lancer ton programme.
             </span>

@@ -34,4 +34,4 @@ export type RunStartResult =
       /** Présent si le programme a été enregistré puis lancé depuis ce fichier. */
       file?: { name: string }
     }
-  | { ok: false; reason: 'python-absent' | 'deja-en-cours' | 'erreur'; message?: string }
+  | { ok: false; reason: 'python-absent' | 'deja-en-cours' | 'annule' | 'erreur'; message?: string }

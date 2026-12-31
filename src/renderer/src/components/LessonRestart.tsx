@@ -16,7 +16,9 @@ export function RestartButton({
       className="lesson-restart"
       disabled={!available}
       title={
-        available ? 'Remettre le code de départ de la leçon' : 'Le code est déjà celui du départ'
+        available
+          ? 'Remettre le code de départ de la leçon'
+          : 'Le code est déjà celui du départ, ou le programme s’exécute pas à pas'
       }
       onClick={onClick}
     >

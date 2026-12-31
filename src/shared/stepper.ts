@@ -21,3 +21,8 @@ export interface StepPause {
   /** L'endroit où l'on est d'abord ; dans une fonction, le programme vient ensuite. */
   scopes: StepScope[]
 }
+
+/** Pause telle que l'interface la reçoit. */
+export interface StepPauseEvent extends StepPause {
+  runId: string
+}

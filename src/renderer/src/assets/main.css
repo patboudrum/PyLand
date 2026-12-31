@@ -68,6 +68,8 @@ body {
 }
 
 .python-badge {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 12px;
   font-weight: 400;
   padding: 2px 10px;
@@ -159,13 +161,39 @@ body {
   background: #b33a3a;
 }
 
+.step-button {
+  padding: 4px 12px;
+  font-size: 13px;
+  color: #fff;
+  background: #0e639c;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.step-button:disabled,
+.step-button[aria-disabled='true'] {
+  color: #aaa;
+  background: #3a3a3a;
+  cursor: default;
+  /* Une ligne dure d'ordinaire quelques millisecondes : sans ce délai, les boutons clignoteraient. */
+  transition-delay: 0.25s;
+}
+
 .app-title {
+  min-width: 0;
+  margin-right: 12px;
   display: flex;
   align-items: baseline;
   gap: 14px;
 }
 
 .doc-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 400;
   color: #bbb;
@@ -176,6 +204,8 @@ body {
 }
 
 .app-actions {
+  flex-shrink: 0;
+  margin-right: 12px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -239,6 +269,14 @@ body {
   letter-spacing: 0.05em;
   color: #999;
   background: #202020;
+}
+
+.console-step {
+  flex: 1;
+  margin-left: 16px;
+  color: #e2b93d;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .console-clear {
@@ -349,6 +387,16 @@ body {
 /* Ligne fautive dans l'éditeur. */
 .error-line {
   background: rgba(241, 76, 76, 0.2);
+}
+
+.step-line {
+  background: rgba(226, 185, 61, 0.22);
+}
+
+.step-line-gutter {
+  margin-left: 3px;
+  width: 4px !important;
+  background: #e2b93d;
 }
 
 .error-line-gutter {
@@ -789,6 +837,7 @@ body {
 
 /* Sélecteur de mode Apprendre / Créer. */
 .mode-switch {
+  flex-shrink: 0;
   display: flex;
   background: #1e1e1e;
   border: 1px solid #3c3c3c;

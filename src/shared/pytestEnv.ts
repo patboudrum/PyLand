@@ -43,13 +43,13 @@ export function explainVenvFailure(
       reason: 'venv-indisponible',
       message:
         platform === 'linux'
-          ? `Il manque un morceau de Python pour préparer la correction automatique. Ouvre un terminal et tape : ${VENV_INSTALL_COMMAND} — puis réessaie.`
+          ? `Il manque un morceau de Python pour préparer les outils de PyLand. Ouvre un terminal et tape : ${VENV_INSTALL_COMMAND} — puis réessaie.`
           : 'Ton Python ne sait pas créer d’environnement virtuel (module « venv » ou « ensurepip » absent). Réinstalle Python depuis python.org, puis réessaie.'
     }
   }
   return {
     reason: 'echec',
     message:
-      'Impossible de préparer la correction automatique (la création de l’environnement a échoué). Vérifie qu’il reste de la place sur le disque, puis réessaie.'
+      'Impossible de préparer les outils de PyLand (la création de l’environnement a échoué). Vérifie qu’il reste de la place sur le disque, puis réessaie.'
   }
 }

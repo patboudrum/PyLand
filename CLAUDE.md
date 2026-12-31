@@ -169,7 +169,9 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - `src/main/python/stepper/stepper.ts` (indépendant d'Electron) : `startStepping` = `startRun` + `onPause` (`StepPause`, `src/shared/stepper.ts`), `step()`, `resume()`. L'adaptateur de debugpy est un processus à part, piloté en DAP par ses entrées et sorties (`dapClient.ts`) ; le programme s'y connecte (port libre choisi par le système).
 - `pyland_step.py` (importé avec `?raw`) exécute le programme comme `python programme.py`. Ne pas le remplacer par `python -m debugpy` : `stopOnEntry` y est ignoré et chaque erreur affiche une trentaine de lignes internes.
 - Les `rules` de `attach` limitent le suivi au programme et au lanceur. Ne pas compter sur `stepOut` pour ressortir d'un autre fichier : au retour d'un `import`, debugpy perd la pause.
-- Pas encore de canal IPC ni d'interface (étape 10B).
+- Canaux : `python:run-steps` (mêmes règles que `python:run` : un seul programme à la fois), `python:step`, `python:resume`, événement `python:pause`. `python:stop` agit aussi pendant la préparation de debugpy (résultat `annule`), qui se termine alors en arrière-plan.
+- Interface : `useRun` (`state.step` : phase `preparation` / `pause` / `ligne` / `continue`, + dernière pause), règles pures dans `src/shared/stepDisplay.ts`, boutons dans `RunControls`, message dans l'en-tête de la console, `CodeEditor` (`stepLine`, `readOnly`). Raccourci **F10** (Pas à pas, puis Ligne suivante) ; F5 arrête. Pendant le pas à pas, le code et Recommencer sont bloqués pour le document lancé.
+- Les variables arrivent déjà dans `state.step.pause.scopes` ; leur affichage est l'étape 10C.
 
 ## Vérification des leçons (Vérifier)
 

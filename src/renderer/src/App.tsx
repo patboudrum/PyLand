@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import CodeEditor, { type CodeEditorHandle } from './components/CodeEditor'
 import LessonPanel from './components/LessonPanel'
 import ModeSwitch from './components/ModeSwitch'
+import RunControls from './components/RunControls'
 import Console from './components/Console'
 import FileDialog from './components/FileDialog'
 import UnsavedDialog from './components/UnsavedDialog'
@@ -22,6 +23,7 @@ import { useHelp } from './hooks/useHelp'
 import { useProgress } from './hooks/useProgress'
 import { useVerification } from './hooks/useVerification'
 import { errorLineToShow } from '../../shared/runError'
+import { STEP_SHORTCUT, stepLineToShow } from '../../shared/stepDisplay'
 import { VERIFY_SHORTCUT } from '../../shared/verifyDisplay'
 
 function App(): React.JSX.Element {
@@ -36,7 +38,7 @@ function App(): React.JSX.Element {
     void window.api.setMode(next).catch(() => undefined) // un échec n'a pas d'importance pour l'élève
   }, [])
   const { state, recheck } = usePythonDetection()
-  const { state: runState, run, stop, sendInput, clear } = useRun()
+  const { state: runState, run, step, resume, stop, sendInput, clear } = useRun()
   const editorRef = useRef<CodeEditorHandle>(null)
   // Document dont le programme a été lancé en dernier : la ligne fautive n'a de sens que pour lui.
   const [runDocumentId, setRunDocumentId] = useState<number | null>(null)
@@ -65,31 +67,45 @@ function App(): React.JSX.Element {
     documentName: doc.name
   })
   const errorLine = errorLineToShow(runState.error, runDocumentId, documentId, code)
-  const toggleRun = useCallback((): void => {
-    if (runState.running) stop()
-    else if (canRun) {
+  const stepLine = stepLineToShow(runState.step, runDocumentId, documentId)
+  // Pendant le pas à pas, le code à l'écran doit rester celui qui s'exécute.
+  const codeLocked = runState.step !== null && runDocumentId === documentId
+  const start = useCallback(
+    (stepByStep: boolean): void => {
+      if (!canRun) return
       // Si le document a un fichier, le lancement l'enregistre d'abord (enregistrement automatique).
       setRunDocumentId(documentId)
       // La leçon ouverte compte seulement en mode Apprendre : en Créer, le code n'est pas pour elle.
-      void run(code, showsLessonPanel(mode) ? currentLessonId : null, folderLessonId).then(
-        (result) => {
-          if (result?.ok && result.file) markSaved(code, result.file.name)
-        }
-      )
-    }
-  }, [
-    runState.running,
-    canRun,
-    code,
-    documentId,
-    markSaved,
-    run,
-    stop,
-    mode,
-    currentLessonId,
-    folderLessonId,
-    setRunDocumentId
-  ])
+      void run(
+        code,
+        showsLessonPanel(mode) ? currentLessonId : null,
+        folderLessonId,
+        stepByStep
+      ).then((result) => {
+        if (result?.ok && result.file) markSaved(code, result.file.name)
+      })
+    },
+    [
+      canRun,
+      code,
+      documentId,
+      markSaved,
+      run,
+      mode,
+      currentLessonId,
+      folderLessonId,
+      setRunDocumentId
+    ]
+  )
+  const toggleRun = useCallback((): void => {
+    if (runState.running) stop()
+    else start(false)
+  }, [runState.running, stop, start])
+  const stepPhase = runState.step?.phase ?? null
+  const startOrStep = useCallback((): void => {
+    if (!runState.running) start(true)
+    else if (stepPhase === 'pause') step()
+  }, [runState.running, stepPhase, start, step])
 
   // « Revoir la leçon » (dans l'explication d'une erreur) : passe en mode Apprendre et montre la leçon.
   // Si l'élève annule la question « Enregistrer ? », il reste où il était.
@@ -192,6 +208,7 @@ function App(): React.JSX.Element {
   }, [canVerify, verifying, verify, code])
 
   // F5 : Exécuter, ou Arrêter si un programme tourne. F6 : Vérifier.
+  // F10 : Pas à pas, puis Ligne suivante.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'F5') {
@@ -200,11 +217,14 @@ function App(): React.JSX.Element {
       } else if (event.key === VERIFY_SHORTCUT) {
         event.preventDefault()
         verifyCode()
+      } else if (event.key === STEP_SHORTCUT) {
+        event.preventDefault()
+        startOrStep()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [toggleRun, verifyCode])
+  }, [toggleRun, verifyCode, startOrStep])
 
   // Le dernier mode et la dernière leçon sont connus après quelques millisecondes : on attend plutôt
   // que d'afficher un instant la mauvaise disposition.
@@ -242,14 +262,15 @@ function App(): React.JSX.Element {
           >
             Enregistrer sous…
           </button>
-          <button
-            type="button"
-            className={runState.running ? 'run-button run-button-stop' : 'run-button'}
-            disabled={!runState.running && !canRun}
-            onClick={toggleRun}
-          >
-            {runState.running ? '■ Arrêter' : '▶ Exécuter'}
-          </button>
+          <RunControls
+            running={runState.running}
+            stepPhase={stepPhase}
+            canRun={canRun}
+            onToggleRun={toggleRun}
+            onStartSteps={() => start(true)}
+            onStep={step}
+            onResume={resume}
+          />
         </div>
         <PythonBadge state={state} />
       </header>
@@ -282,12 +303,10 @@ function App(): React.JSX.Element {
           canVerify={canVerify}
           onVerify={verifyCode}
           validated={progress.validated}
-          canRestart={canRestart(
-            code,
-            currentLesson?.startCode ?? '',
-            lessonDocumentActive,
-            hasProvidedFiles
-          )}
+          canRestart={
+            !codeLocked &&
+            canRestart(code, currentLesson?.startCode ?? '', lessonDocumentActive, hasProvidedFiles)
+          }
           folder={lessonFolder}
           onRestart={restartLesson}
           onReset={() => setReset({ busy: false, error: null })}
@@ -300,6 +319,8 @@ function App(): React.JSX.Element {
               onChange={doc.setCode}
               documentId={doc.documentId}
               errorLine={errorLine}
+              stepLine={stepLine}
+              readOnly={codeLocked}
             />
           </div>
           <Console

@@ -23,6 +23,10 @@ interface CodeEditorProps {
   documentId: number
   /** Ligne à surligner en rouge (l'erreur du dernier programme), ou null. */
   errorLine?: number | null
+  /** Ligne qui va s'exécuter (pas à pas), surlignée en jaune, ou null. */
+  stepLine?: number | null
+  /** Vrai pendant le pas à pas : le code affiché doit rester celui qui s'exécute. */
+  readOnly?: boolean
   ref?: React.Ref<CodeEditorHandle>
 }
 
@@ -31,14 +35,17 @@ function CodeEditor({
   onChange,
   documentId,
   errorLine = null,
+  stepLine = null,
+  readOnly = false,
   ref
 }: CodeEditorProps): React.JSX.Element {
   const editorRef = useRef<MonacoEditor | null>(null)
   const monacoRef = useRef<MonacoApi | null>(null)
   const decorationsRef = useRef<DecorationsCollection | null>(null)
 
-  // Surligne la ligne fautive (fond rouge pâle, trait dans la marge, repère dans la règle de droite).
-  const applyErrorLine = useCallback((line: number | null): void => {
+  // Surligne une ligne : l'erreur en rouge, la ligne du pas à pas en jaune (fond, trait dans la
+  // marge, repère dans la règle de droite). Jamais les deux : l'erreur n'arrive qu'à la fin.
+  const highlight = useCallback((line: number | null, kind: 'error' | 'step'): void => {
     const editor = editorRef.current
     const monaco = monacoRef.current
     if (!editor || !monaco) return
@@ -50,9 +57,12 @@ function CodeEditor({
         range: new monaco.Range(line, 1, line, 1),
         options: {
           isWholeLine: true,
-          className: 'error-line',
-          linesDecorationsClassName: 'error-line-gutter',
-          overviewRuler: { color: '#f14c4c', position: monaco.editor.OverviewRulerLane.Full }
+          className: `${kind}-line`,
+          linesDecorationsClassName: `${kind}-line-gutter`,
+          overviewRuler: {
+            color: kind === 'error' ? '#f14c4c' : '#e2b93d',
+            position: monaco.editor.OverviewRulerLane.Full
+          }
         }
       }
     ])
@@ -60,10 +70,12 @@ function CodeEditor({
     editor.revealLineInCenterIfOutsideViewport(line)
   }, [])
 
+  const line = stepLine ?? errorLine
+  const lineKind = stepLine !== null ? 'step' : 'error'
   // `documentId` : un nouveau document crée un nouveau texte, qui n'a pas les repères de l'ancien.
   useEffect(() => {
-    applyErrorLine(errorLine)
-  }, [errorLine, documentId, applyErrorLine])
+    highlight(line, lineKind)
+  }, [line, lineKind, documentId, highlight])
 
   useImperativeHandle(
     ref,
@@ -92,10 +104,12 @@ function CodeEditor({
       onMount={(editor, monaco) => {
         editorRef.current = editor
         monacoRef.current = monaco
-        applyErrorLine(errorLine)
+        highlight(line, lineKind)
       }}
       options={{
         fontSize: 16,
+        readOnly,
+        readOnlyMessage: { value: 'Arrête le programme pour modifier ton code.' },
         minimap: { enabled: false },
         automaticLayout: true,
         tabSize: 4,

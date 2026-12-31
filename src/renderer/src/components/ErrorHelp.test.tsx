@@ -144,7 +144,8 @@ describe('Console avec explication', () => {
     truncated: false,
     exit: { exitCode: 1, signal: null },
     startError: null,
-    error: null
+    error: null,
+    step: null
   }
   const render = (state: RunState): string =>
     renderToStaticMarkup(

@@ -7,9 +7,11 @@ import type { LessonFolders } from '../lessons/lessonFolders'
 import { createErrorPathRewriter, createPathMapper } from './errorPaths'
 import { createOutputBatcher } from './outputBatcher'
 import { resolveRunTarget } from './runTarget'
-import { startRun, type PythonOk, type RunHandle } from './runner'
+import { startRun, type PythonOk, type RunEvents, type RunHandle } from './runner'
+import { startStepping, type StepHandle } from './stepper/stepper'
 import type { PythonDetection } from '../../shared/python'
 import type { PytestEnvResult } from '../../shared/pytestEnv'
+import type { StepPauseEvent } from '../../shared/stepper'
 import {
   UNNAMED_PROGRAM_NAME,
   type RunExitEvent,
@@ -40,6 +42,11 @@ export function registerPythonIpc(
   let lastOk: PythonOk | null = null
   let current: RunHandle | null = null
   let busy = false
+  /** Le programme en cours, s'il est exécuté pas à pas. */
+  let stepping: StepHandle | null = null
+  /** Demande d'arrêt reçue avant que le programme ne soit lancé (préparation du pas à pas). */
+  let stopRequested = false
+  let onStopRequested: () => void = () => undefined
 
   async function detect(): Promise<PythonDetection> {
     // Outil de test (jamais actif dans l'application installée) : simule l'absence de Python.
@@ -84,102 +91,159 @@ export function registerPythonIpc(
       : outcome
   })
 
-  ipcMain.handle(
-    'python:run',
-    async (event, code: unknown, lessonId: unknown): Promise<RunStartResult> => {
-      if (typeof code !== 'string' || code.length > MAX_CODE_LENGTH) {
-        return { ok: false, reason: 'erreur', message: 'Code invalide ou trop long.' }
+  /** Lance le programme de l'élève, normalement ou pas à pas. */
+  const launch = async (
+    sender: Electron.WebContents,
+    code: unknown,
+    lessonId: unknown,
+    stepByStep: boolean
+  ): Promise<RunStartResult> => {
+    if (typeof code !== 'string' || code.length > MAX_CODE_LENGTH) {
+      return { ok: false, reason: 'erreur', message: 'Code invalide ou trop long.' }
+    }
+    // Un seul programme à la fois. `busy` est levé avant toute attente, pour refuser
+    // un second lancement même si deux clics arrivent presque en même temps.
+    if (busy) return { ok: false, reason: 'deja-en-cours' }
+    busy = true
+    stopRequested = false
+    const cancelled = new Promise<null>((resolve) => {
+      onStopRequested = () => resolve(null)
+    })
+
+    try {
+      if (!lastOk) await detect()
+      if (!lastOk) {
+        busy = false
+        return { ok: false, reason: 'python-absent' }
       }
-      // Un seul programme à la fois. `busy` est levé avant toute attente, pour refuser
-      // un second lancement même si deux clics arrivent presque en même temps.
-      if (busy) return { ok: false, reason: 'deja-en-cours' }
-      busy = true
 
-      try {
-        if (!lastOk) await detect()
-        if (!lastOk) {
+      // Pas à pas : debugpy vient de l'environnement de PyLand. Sa première préparation prend
+      // plusieurs secondes ; l'élève peut l'interrompre (elle se termine alors sans lui).
+      let libraryDir = ''
+      if (stepByStep) {
+        const env = await Promise.race([ensurePytestEnv(), cancelled])
+        if (env === null) {
           busy = false
-          return { ok: false, reason: 'python-absent' }
+          return { ok: false, reason: 'annule' }
         }
-
-        // Document enregistré : on l'enregistre puis on lance le fichier à sa vraie place.
-        // Document sans nom : fichier temporaire.
-        const target = await resolveRunTarget(files, code)
-        if (target.kind === 'error') {
+        if (!env.ok) {
           busy = false
-          return { ok: false, reason: 'erreur', message: target.message }
+          return { ok: false, reason: 'erreur', message: env.message }
         }
+        libraryDir = env.libraryDir
+      }
 
-        // Leçon avec un dossier durable : le programme y lit et y écrit ses fichiers. Le renderer ne
-        // donne qu'un identifiant, cherché parmi les leçons existantes.
-        let workDir: string | null = null
-        if (typeof lessonId === 'string') {
-          const folder = await folders.prepare(lessonId)
-          if (!folder.ok) {
-            busy = false
-            return {
-              ok: false,
-              reason: 'erreur',
-              message: `Le programme n'a pas été lancé : ${folder.message}`
-            }
+      // Document enregistré : on l'enregistre puis on lance le fichier à sa vraie place.
+      // Document sans nom : fichier temporaire.
+      const target = await resolveRunTarget(files, code)
+      if (target.kind === 'error') {
+        busy = false
+        return { ok: false, reason: 'erreur', message: target.message }
+      }
+
+      // Leçon avec un dossier durable : le programme y lit et y écrit ses fichiers. Le renderer ne
+      // donne qu'un identifiant, cherché parmi les leçons existantes.
+      let workDir: string | null = null
+      if (typeof lessonId === 'string') {
+        const folder = await folders.prepare(lessonId)
+        if (!folder.ok) {
+          busy = false
+          return {
+            ok: false,
+            reason: 'erreur',
+            message: `Le programme n'a pas été lancé : ${folder.message}`
           }
-          workDir = folder.path
         }
+        workDir = folder.path
+      }
 
-        const sender = event.sender
-        const send = (channel: string, payload: RunOutputEvent | RunExitEvent): void => {
-          if (!sender.isDestroyed()) sender.send(channel, payload)
+      const send = (
+        channel: string,
+        payload: RunOutputEvent | RunExitEvent | StepPauseEvent
+      ): void => {
+        if (!sender.isDestroyed()) sender.send(channel, payload)
+      }
+
+      const runsDir = join(app.getPath('temp'), 'pyland-runs')
+      // Dans les messages d'erreur de Python, le chemin du fichier devient son nom, ou « ton programme ».
+      const programName = target.kind === 'file' ? target.name : UNNAMED_PROGRAM_NAME
+      const rewriter = createErrorPathRewriter(
+        createPathMapper(
+          target.kind === 'file'
+            ? { kind: 'file', path: target.path, name: target.name }
+            : { kind: 'temp', baseDir: runsDir }
+        )
+      )
+
+      let runId = ''
+      let exited = false
+      // La sortie est regroupée (quelques dizaines de ms) pour ne pas saturer l'interface.
+      const batcher = createOutputBatcher((stream, text) =>
+        send('python:output', { runId, stream, text })
+      )
+      const events: RunEvents = {
+        onOutput: (stream, text) => {
+          if (stream === 'stderr') {
+            const shown = rewriter.push(text)
+            if (shown) batcher.push(stream, shown)
+          } else batcher.push(stream, text)
+        },
+        onExit: (exit) => {
+          const rest = rewriter.flush()
+          if (rest) batcher.push('stderr', rest)
+          batcher.flush() // la sortie doit arriver avant l'événement de fin
+          exited = true
+          current = null
+          stepping = null
+          busy = false
+          send('python:exit', { runId, ...exit, programName })
         }
-
-        const runsDir = join(app.getPath('temp'), 'pyland-runs')
-        // Dans les messages d'erreur de Python, le chemin du fichier devient son nom, ou « ton programme ».
-        const programName = target.kind === 'file' ? target.name : UNNAMED_PROGRAM_NAME
-        const rewriter = createErrorPathRewriter(
-          createPathMapper(
-            target.kind === 'file'
-              ? { kind: 'file', path: target.path, name: target.name }
-              : { kind: 'temp', baseDir: runsDir }
-          )
-        )
-
-        let runId = ''
-        let exited = false
-        // La sortie est regroupée (quelques dizaines de ms) pour ne pas saturer l'interface.
-        const batcher = createOutputBatcher((stream, text) =>
-          send('python:output', { runId, stream, text })
-        )
-        const handle = await startRun({
-          python: lastOk,
-          ...(workDir !== null && { workDir }),
-          ...(target.kind === 'file' ? { filePath: target.path } : { code, baseDir: runsDir }),
+      }
+      const options = {
+        python: lastOk,
+        ...(workDir !== null && { workDir }),
+        ...(target.kind === 'file' ? { filePath: target.path } : { code, baseDir: runsDir })
+      }
+      let handle: RunHandle
+      if (stepByStep) {
+        const stepHandle = await startStepping({
+          ...options,
+          libraryDir,
           events: {
-            onOutput: (stream, text) => {
-              if (stream === 'stderr') {
-                const shown = rewriter.push(text)
-                if (shown) batcher.push(stream, shown)
-              } else batcher.push(stream, text)
-            },
-            onExit: (exit) => {
-              const rest = rewriter.flush()
-              if (rest) batcher.push('stderr', rest)
-              batcher.flush() // la sortie doit arriver avant l'événement de fin
-              exited = true
-              current = null
-              busy = false
-              send('python:exit', { runId, ...exit, programName })
+            ...events,
+            onPause: (pause) => {
+              batcher.flush() // ce que la ligne précédente a affiché, avant la pause
+              send('python:pause', { runId, ...pause })
             }
           }
         })
-        runId = handle.runId
-        if (!exited) current = handle
-        return { ok: true, runId, ...(target.kind === 'file' && { file: { name: target.name } }) }
-      } catch (error) {
-        current = null
-        busy = false
-        return { ok: false, reason: 'erreur', message: String(error) }
+        handle = stepHandle
+        if (!exited) stepping = stepHandle
+      } else {
+        handle = await startRun({ ...options, events })
       }
+      runId = handle.runId
+      if (!exited) current = handle
+      if (stopRequested) handle.kill()
+      return { ok: true, runId, ...(target.kind === 'file' && { file: { name: target.name } }) }
+    } catch (error) {
+      current = null
+      stepping = null
+      busy = false
+      const message = error instanceof Error ? error.message : String(error)
+      return { ok: false, reason: 'erreur', message }
     }
+  }
+
+  ipcMain.handle('python:run', (event, code: unknown, lessonId: unknown) =>
+    launch(event.sender, code, lessonId, false)
   )
+  ipcMain.handle('python:run-steps', (event, code: unknown, lessonId: unknown) =>
+    launch(event.sender, code, lessonId, true)
+  )
+  // Pas à pas : exécuter la ligne, ou continuer jusqu'au bout. false si le programme n'est pas en pause.
+  ipcMain.handle('python:step', (): boolean => stepping?.step() ?? false)
+  ipcMain.handle('python:resume', (): boolean => stepping?.resume() ?? false)
 
   ipcMain.handle('python:input', (_event, text: unknown): boolean => {
     if (typeof text !== 'string' || text.length > MAX_INPUT_LENGTH) return false
@@ -187,6 +251,10 @@ export function registerPythonIpc(
   })
 
   ipcMain.handle('python:stop', () => {
+    if (busy) {
+      stopRequested = true
+      onStopRequested()
+    }
     current?.kill()
   })
 

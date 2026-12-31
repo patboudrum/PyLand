@@ -258,6 +258,7 @@ export async function startStepping(options: StartStepOptions): Promise<StepHand
           finished = true
           pausedThread = null
           cleanUp()
+          if (exit.error) failure ??= `${FAILURE_MESSAGE} (${exit.error})`
           events.onExit(failure === null ? exit : { exitCode: null, signal: null, error: failure })
         }
       }
