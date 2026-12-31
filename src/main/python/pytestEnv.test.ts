@@ -56,6 +56,7 @@ async function freshDir(name: string): Promise<string> {
 async function fakeWheelsDir(): Promise<string> {
   const dir = await freshDir('fakewheels')
   await writeFile(join(dir, 'pytest-9.0.0-py3-none-any.whl'), '')
+  await writeFile(join(dir, 'debugpy-1.8.0-py2.py3-none-any.whl'), '')
   return dir
 }
 
@@ -112,6 +113,15 @@ describe('createPytestEnv (échecs simulés, sans Python)', () => {
     await writeFile(join(dir, 'colorama-0.4.6-py2.py3-none-any.whl'), '')
     const env = createPytestEnv({ venvDir: join(await freshDir('v'), 'env'), wheelsDir: dir })
     expect(await env.ensure(fakePython)).toMatchObject({ ok: false, reason: 'wheels-absentes' })
+  })
+
+  it('signale debugpy absent (dossier wheels/ d’une ancienne version)', async () => {
+    const dir = await freshDir('wheels-anciennes')
+    await writeFile(join(dir, 'pytest-9.0.0-py3-none-any.whl'), '')
+    const env = createPytestEnv({ venvDir: join(await freshDir('v'), 'env'), wheelsDir: dir })
+    const result = await env.ensure(fakePython)
+    expect(result).toMatchObject({ ok: false, reason: 'wheels-absentes' })
+    expect(!result.ok && result.message).toContain('debugpy')
   })
 
   it('explique « python3-venv manquant » et ne laisse rien derrière lui', async () => {
@@ -187,7 +197,7 @@ describe('createPytestEnv (échecs simulés, sans Python)', () => {
         if (failing) return { exitCode: 1, stdout: '', stderr: 'boom', timedOut: false }
         await mkdir(venvDir, { recursive: true })
       }
-      return ok('9.0.0')
+      return ok('9.0.0\nC:\\env\\site-packages\n')
     }
     const env = createPytestEnv({
       venvDir,
@@ -205,7 +215,7 @@ describe('createPytestEnv (échecs simulés, sans Python)', () => {
     const env = createPytestEnv({
       venvDir,
       wheelsDir: await fakeWheelsDir(),
-      exec: async () => ok('9.0.0')
+      exec: async () => ok('9.0.0\nC:\\env\\site-packages\n')
     })
     const result = await env.ensure(fakePython)
     expect(result).toMatchObject({ ok: false, reason: 'echec' })
@@ -221,7 +231,7 @@ describe('createPytestEnv (échecs simulés, sans Python)', () => {
         await mkdir(venvDir, { recursive: true })
       }
       await new Promise((r) => setTimeout(r, 30))
-      return ok('9.0.0')
+      return ok('9.0.0\nC:\\env\\site-packages\n')
     }
     const env = createPytestEnv({
       venvDir,
@@ -262,6 +272,7 @@ describe.skipIf(!python || !hasRealWheels)(
       expect(result.created).toBe(true)
       expect(result.pytestVersion).toMatch(/^\d+\.\d+/)
       expect(result.python).toBe(venvPythonPath(venvDir))
+      expect(existsSync(join(result.libraryDir, 'debugpy', 'adapter'))).toBe(true)
 
       // Un vrai test pytest, lancé avec le Python de l'environnement.
       const dir = await freshDir('essai')

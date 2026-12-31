@@ -177,5 +177,8 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 - Contenu des leçons (dossier `lecons/`) sous licence Creative Commons BY-SA 4.0 (réutilisation libre avec mention de la source ; les versions modifiées restent sous la même licence) ; texte dans `lecons/LICENSE`
 - Nom définitif du projet: PyLand
 - pytest : installé par PyLand dans un environnement virtuel qui lui est propre (le Python de l’élève reste celui de l’ordinateur), **sans internet** : les fichiers d’installation de pytest sont livrés avec PyLand
+- debugpy (exécution pas à pas) : livré et installé de la même façon, dans le même environnement que pytest
+- Pas à pas : « Ligne suivante » entre dans les fonctions de l’élève, jamais dans celles de Python ; une leçon à la fin du chapitre sur les boucles débloquera l’outil
+- Projets guidés : seule la calculatrice reste à écrire, le nombre secret et le carnet d’adresses sont déjà des leçons
 - Progression : base SQLite locale
 - Autocomplétion Pyright : intégrée à la version 1, en sous-étape 3D de la feuille de route

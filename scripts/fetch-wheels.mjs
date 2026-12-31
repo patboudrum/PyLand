@@ -1,5 +1,5 @@
-// Télécharge les fichiers d'installation (« wheels ») de pytest dans `wheels/`.
-// PyLand les embarque pour installer pytest sans internet chez l'élève (voir src/main/python/pytestEnv.ts).
+// Télécharge les fichiers d'installation (« wheels ») de pytest et de debugpy dans `wheels/`.
+// PyLand les embarque pour les installer sans internet chez l'élève (voir src/main/python/pytestEnv.ts).
 // Nécessite un Python avec pip et une connexion internet, sur la machine de développement seulement.
 // Si le dossier est déjà complet, le script ne fait rien.
 import { spawnSync } from 'node:child_process'
@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 
 // Version de pytest embarquée. Pour la changer : modifier ici, puis `npm run fetch:wheels -- --force`.
 const PYTEST_VERSION = '9.2.0'
+const DEBUGPY_VERSION = '1.8.23'
 // colorama n'est exigé que par Windows : on le télécharge toujours, pour qu'un build fait sur
 // Linux ou macOS reste installable sous Windows (ces fichiers sont indépendants du système).
 const REQUIREMENTS = [`pytest==${PYTEST_VERSION}`, 'colorama']
@@ -22,8 +23,10 @@ function listWheels() {
   return existsSync(wheelsDir) ? readdirSync(wheelsDir).filter((n) => n.endsWith('.whl')) : []
 }
 
-if (!force && listWheels().some((n) => n.startsWith(`pytest-${PYTEST_VERSION}-`))) {
-  console.log(`wheels/ est déjà complet (pytest ${PYTEST_VERSION}).`)
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- script JavaScript, sans types
+const isPresent = (prefix) => listWheels().some((n) => n.startsWith(prefix))
+if (!force && isPresent(`pytest-${PYTEST_VERSION}-`) && isPresent(`debugpy-${DEBUGPY_VERSION}-`)) {
+  console.log(`wheels/ est déjà complet (pytest ${PYTEST_VERSION}, debugpy ${DEBUGPY_VERSION}).`)
   process.exit(0)
 }
 
@@ -34,22 +37,29 @@ for (const command of candidates) {
   const args = command === 'py' ? ['-3'] : []
   if (existsSync(wheelsDir)) rmSync(wheelsDir, { recursive: true, force: true })
   mkdirSync(wheelsDir, { recursive: true })
-  const result = spawnSync(
-    command,
-    [
-      ...args,
-      '-m',
-      'pip',
-      'download',
-      '--only-binary=:all:',
-      '--disable-pip-version-check',
-      '-d',
-      wheelsDir,
-      ...REQUIREMENTS
-    ],
-    { stdio: 'inherit' }
-  )
-  if (result.status === 0) {
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- script JavaScript, sans types
+  const download = (...what) =>
+    spawnSync(
+      command,
+      [
+        ...args,
+        '-m',
+        'pip',
+        'download',
+        '--only-binary=:all:',
+        '--disable-pip-version-check',
+        '-d',
+        wheelsDir,
+        ...what
+      ],
+      { stdio: 'inherit' }
+    ).status === 0
+  // debugpy existe aussi compilé pour chaque système et version de Python : on prend la variante
+  // indépendante (`--platform any`), la seule qui convienne à tous les élèves.
+  if (
+    download(...REQUIREMENTS) &&
+    download('--no-deps', '--platform', 'any', `debugpy==${DEBUGPY_VERSION}`)
+  ) {
     done = true
     break
   }
@@ -58,7 +68,7 @@ for (const command of candidates) {
 if (!done) {
   rmSync(wheelsDir, { recursive: true, force: true })
   console.error(
-    'Impossible de télécharger pytest : il faut Python avec pip et une connexion internet.'
+    'Impossible de télécharger pytest et debugpy : il faut Python avec pip et une connexion internet.'
   )
   process.exit(1)
 }

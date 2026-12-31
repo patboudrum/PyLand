@@ -5,7 +5,8 @@ import { explainVenvFailure, type PytestEnvFailureReason } from '../../shared/py
 import type { PythonOk } from './runner'
 
 /**
- * Environnement virtuel géré par PyLand : il contient pytest, que l'ordinateur de l'élève n'a pas.
+ * Environnement virtuel géré par PyLand : il contient pytest (correction des leçons) et debugpy
+ * (exécution pas à pas), que l'ordinateur de l'élève n'a pas.
  * Créé au premier besoin avec le Python détecté, installé **sans internet** à partir des fichiers
  * d'installation (« wheels ») livrés avec PyLand. Le Python de l'élève n'est jamais modifié.
  */
@@ -56,6 +57,8 @@ export type PytestEnvOutcome =
       /** Python de l'environnement virtuel (celui qui a pytest). */
       python: string
       pytestVersion: string
+      /** Dossier qui contient debugpy (celui des bibliothèques de l'environnement). */
+      libraryDir: string
       created: boolean
     }
   | { ok: false; reason: PytestEnvFailureReason; message: string; detail?: string }
@@ -80,6 +83,8 @@ const VENV_TIMEOUT_MS = 120_000
 const INSTALL_TIMEOUT_MS = 180_000
 const PROBE_TIMEOUT_MS = 20_000
 const DETAIL_MAX = 1500
+const PROBE_CODE =
+  'import os, pytest, debugpy; print(pytest.__version__); print(os.path.dirname(os.path.dirname(os.path.abspath(debugpy.__file__))))'
 
 interface Marker {
   version: number
@@ -141,14 +146,13 @@ export function createPytestEnv(options: PytestEnvOptions): PytestEnv {
     detail?: string
   ): PytestEnvOutcome => ({ ok: false, reason, message, ...(detail ? { detail } : {}) })
 
-  /** Demande sa version à pytest : prouve que l'environnement fonctionne vraiment. */
-  async function probe(): Promise<string | null> {
-    const result = await exec(
-      venvPython,
-      ['-c', 'import pytest; print(pytest.__version__)'],
-      PROBE_TIMEOUT_MS
-    )
-    return result.exitCode === 0 && result.stdout.trim() ? result.stdout.trim() : null
+  /** Importe pytest et debugpy : prouve que l'environnement fonctionne vraiment. */
+  async function probe(): Promise<{ pytestVersion: string; libraryDir: string } | null> {
+    const result = await exec(venvPython, ['-c', PROBE_CODE], PROBE_TIMEOUT_MS)
+    const [pytestVersion, libraryDir] = result.stdout.trim().split(/\r?\n/)
+    return result.exitCode === 0 && pytestVersion && libraryDir
+      ? { pytestVersion, libraryDir }
+      : null
   }
 
   /**
@@ -180,11 +184,14 @@ export function createPytestEnv(options: PytestEnvOptions): PytestEnv {
 
   async function doEnsure(python: PythonOk): Promise<PytestEnvOutcome> {
     const wheels = await listWheels(wheelsDir)
-    if (!wheels.some((name) => /^pytest-\d/i.test(name))) {
+    const missing = ['pytest', 'debugpy'].find(
+      (tool) => !wheels.some((name) => name.toLowerCase().startsWith(`${tool}-`))
+    )
+    if (missing) {
       return fail(
         'wheels-absentes',
-        'Les fichiers d’installation de pytest manquent dans PyLand. Réinstalle PyLand pour réparer.',
-        `Aucun fichier pytest-*.whl dans ${wheelsDir}. En développement : npm run fetch:wheels.`
+        `Les fichiers d’installation de ${missing} manquent dans PyLand. Réinstalle PyLand pour réparer.`,
+        `Aucun fichier ${missing}-*.whl dans ${wheelsDir}. En développement : npm run fetch:wheels.`
       )
     }
 
@@ -197,8 +204,8 @@ export function createPytestEnv(options: PytestEnvOptions): PytestEnv {
       marker.pythonVersion === python.version &&
       marker.wheels.join('|') === wheels.join('|')
     ) {
-      const version = await probe()
-      if (version) return { ok: true, python: venvPython, pytestVersion: version, created: false }
+      const probed = await probe()
+      if (probed) return { ok: true, python: venvPython, ...probed, created: false }
     }
 
     const removalError = await removeOldEnv()
@@ -229,7 +236,8 @@ export function createPytestEnv(options: PytestEnvOptions): PytestEnv {
         wheelsDir,
         '--disable-pip-version-check',
         '--no-warn-script-location',
-        'pytest'
+        'pytest',
+        'debugpy'
       ],
       INSTALL_TIMEOUT_MS
     )
@@ -238,16 +246,16 @@ export function createPytestEnv(options: PytestEnvOptions): PytestEnv {
       return fail(
         'echec',
         installation.timedOut
-          ? 'L’installation de pytest a pris trop de temps. Réessaie.'
-          : 'Impossible d’installer pytest dans l’environnement de PyLand. Réessaie ; si le problème continue, réinstalle PyLand.',
+          ? 'L’installation des outils de PyLand a pris trop de temps. Réessaie.'
+          : 'Impossible d’installer les outils de PyLand dans l’environnement de PyLand. Réessaie ; si le problème continue, réinstalle PyLand.',
         tail(installation.stderr)
       )
     }
 
-    const version = await probe()
-    if (!version) {
+    const probed = await probe()
+    if (!probed) {
       await discard()
-      return fail('echec', 'pytest est installé mais ne démarre pas. Réessaie.')
+      return fail('echec', 'Les outils de PyLand sont installés mais ne démarrent pas. Réessaie.')
     }
 
     const newMarker: Marker = {
@@ -266,7 +274,7 @@ export function createPytestEnv(options: PytestEnvOptions): PytestEnv {
         String(error)
       )
     }
-    return { ok: true, python: venvPython, pytestVersion: version, created: true }
+    return { ok: true, python: venvPython, ...probed, created: true }
   }
 
   return {

@@ -111,7 +111,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - `npm run lint` : vérification du style de code
 - `npm run build` : typecheck + compilation dans `out/`
 - `npm run build:win` : installateur Windows
-- `npm run fetch:wheels` : télécharge les fichiers d'installation de pytest dans `wheels/` (internet requis ; lancé automatiquement par les commandes `build:*` ; `-- --force` pour retélécharger)
+- `npm run fetch:wheels` : télécharge les fichiers d'installation de pytest et de debugpy dans `wheels/` (internet requis ; lancé automatiquement par les commandes `build:*` ; `-- --force` pour retélécharger)
 
 - `npm test` : tests unitaires (Vitest, fichiers `*.test.ts` à côté du code). À lancer depuis PowerShell : sous Git Bash, `vitest run <fichier>` échoue (« reading 'config' »)
 - Simuler l'absence de Python (dev uniquement) : `PYLAND_SIMULATE_NO_PYTHON=1 npm run dev`
@@ -162,6 +162,14 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Marqueur `pyland-env.json` (Python de base + liste des wheels) : si l'un change, l'environnement est recréé ; sinon réutilisé après un `import pytest`. Des appels simultanés partagent un seul travail ; un échec n'est jamais mémorisé.
 - `wheels/` (non versionné) : `npm run fetch:wheels` (version de pytest fixée dans `scripts/fetch-wheels.mjs`). En dev : `wheels/` à la racine ; installée : `resources/wheels` (`extraResources`).
 - Canal `pytest:ensure` / `window.api.ensurePytestEnv()` (le chemin du Python de l'environnement ne quitte pas le processus principal) ; `PythonIpc.ensurePytestEnv()` pour les autres modules du processus principal. Types et messages d'échec : `src/shared/pytestEnv.ts`.
+
+## Exécution pas à pas (debugpy)
+
+- debugpy est installé avec pytest dans l'environnement de PyLand (version fixée dans `scripts/fetch-wheels.mjs`, variante `py2.py3-none-any` obligatoire) ; `PytestEnvOutcome.libraryDir` = dossier qui le contient. Le programme tourne avec le Python de l'élève, **pas** celui de l'environnement.
+- `src/main/python/stepper/stepper.ts` (indépendant d'Electron) : `startStepping` = `startRun` + `onPause` (`StepPause`, `src/shared/stepper.ts`), `step()`, `resume()`. L'adaptateur de debugpy est un processus à part, piloté en DAP par ses entrées et sorties (`dapClient.ts`) ; le programme s'y connecte (port libre choisi par le système).
+- `pyland_step.py` (importé avec `?raw`) exécute le programme comme `python programme.py`. Ne pas le remplacer par `python -m debugpy` : `stopOnEntry` y est ignoré et chaque erreur affiche une trentaine de lignes internes.
+- Les `rules` de `attach` limitent le suivi au programme et au lanceur. Ne pas compter sur `stepOut` pour ressortir d'un autre fichier : au retour d'un `import`, debugpy perd la pause.
+- Pas encore de canal IPC ni d'interface (étape 10B).
 
 ## Vérification des leçons (Vérifier)
 

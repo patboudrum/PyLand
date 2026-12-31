@@ -468,12 +468,31 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 
 ---
 
-## Version 2 : apprendre à comprendre le code *(aperçu, à détailler plus tard)*
+## Version 2 : apprendre à comprendre le code *(plan validé par Patrick le 31 décembre 2026)*
 
-- ⬜ **Exécution pas à pas** avec debugpy : avancer ligne par ligne, variables et valeurs visibles
-- ⬜ **Interface qui se dévoile** : au départ éditeur, Exécuter et console ; débogueur, terminal et concepteur apparaissent avec les leçons concernées (champ `debloque` des leçons)
-- ⬜ **Projets guidés** : calculatrice, jeu de devinettes, carnet d'adresses, découpés en étapes vérifiées
-- ⬜ **Ludification légère** : carte du parcours, jours consécutifs, quelques badges
+### 🔄 Étape 10 : exécution pas à pas
+
+- ✅ **10A. Le moteur** (rien de visible dans l'interface)
+  - debugpy 1.8.23 livré avec PyLand (`wheels/`, 3,4 Mo, variante indépendante du système) et installé **sans internet** dans le même environnement que pytest ; l'environnement des élèves déjà installés est recréé une fois, automatiquement
+  - `src/main/python/stepper/` : `startStepping` lance le programme avec `startRun` (même console, même `input()`, même arrêt), s'arrête devant chaque ligne et donne les variables ; `step()` entre dans les fonctions de l'élève, jamais dans Python, une bibliothèque ou un autre fichier de l'élève ; `resume()` va jusqu'au bout
+  - Lanceur `pyland_step.py` : les messages d'erreur sont identiques à ceux d'Exécuter (debugpy seul ajoute une trentaine de lignes internes)
+  - Testé avec le vrai debugpy : avance et variables (Python 3.13 et 3.14), fonctions, `input()`, erreurs, `sys.exit`, arrêt pendant une pause, une boucle infinie ou une saisie, Tkinter, chemins avec accents et crochets
+  - Non testé : macOS et Linux, application empaquetée
+- ⬜ **10B. Les commandes** : canaux IPC, bouton « Pas à pas », puis « Ligne suivante », « Continuer », « Arrêter » ; ligne à exécuter surlignée ; code non modifiable pendant ce temps
+- ⬜ **10C. Le panneau Variables** : nom et valeur, dernière valeur changée mise en évidence, variables de la fonction séparées de celles du programme
+- ⬜ **10D. Le confort** : points d'arrêt dans la marge, bouton « Passer la fonction »
+
+### ⬜ Étape 11 : interface qui se dévoile
+
+- Une nouvelle leçon à la fin du chapitre 5 (boucles) débloque le pas à pas (champ `debloque`) ; un élève déjà plus loin l'a tout de suite. D'ici là, le bouton est visible pour tous
+
+### ⬜ Étape 12 : projets guidés
+
+- Seule la calculatrice est à ajouter (nombre secret et carnet d'adresses existent déjà : chapitres 8, 11, 13 et 17) ; découpage d'un projet en étapes vérifiées, à détailler le moment venu
+
+### ⬜ Étape 13 : ludification légère
+
+- Carte du parcours, jours consécutifs, quelques badges
 
 ## Version 3 : concepteur d'interface Tkinter *(aperçu)*
 
@@ -522,5 +541,7 @@ Points à trancher avant l'étape concernée.
 | **Leçons à ajouter plus tard** : dictionnaires, SQLite, fichiers, `import`, exceptions, classes… | après l'installateur | Plan d'ensemble à établir avec Patrick |
 
 ## Dernière mise à jour
+
+31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée.
 
 31 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G faite (dossier durable par leçon et chapitre 14) et validée ; 9H faite (chapitre 15, SQLite) et validée ; 9I faite (chapitre 16, les classes) et validée ; 9J faite (chapitre 17, projet final) et validée : étape 9 terminée.

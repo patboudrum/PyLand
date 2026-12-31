@@ -15,6 +15,8 @@ export interface RunEvents {
 
 export interface RunHandle {
   runId: string
+  /** Chemin du programme lancé (reste dans le processus principal). */
+  scriptPath: string
   /** Arrête le programme et tous les sous-processus qu'il a lancés. */
   kill: () => void
   /** Envoie du texte à l'entrée du programme (ce que lit `input()`). Renvoie false si impossible. */
@@ -28,6 +30,8 @@ interface CommonRunOptions {
    * celui du programme. Il doit exister ; il n'est jamais supprimé.
    */
   workDir?: string
+  /** Arguments de Python placés avant le programme (exécution pas à pas : le lanceur et ses options). */
+  launcherArgs?: string[]
   events: RunEvents
 }
 
@@ -74,7 +78,7 @@ export async function startRun(options: StartRunOptions): Promise<RunHandle> {
   // On lance directement l'exécutable de Python (et non le lanceur `py`) :
   // le processus qu'on contrôle est alors bien celui qui exécute le programme.
   // `-u` : sortie sans tampon, pour afficher les résultats en direct.
-  const child = spawn(python.executable, ['-u', scriptPath], {
+  const child = spawn(python.executable, ['-u', ...(options.launcherArgs ?? []), scriptPath], {
     cwd: options.workDir ?? programDir,
     windowsHide: true,
     // Hors Windows : le programme forme son propre groupe de processus,
@@ -127,6 +131,7 @@ export async function startRun(options: StartRunOptions): Promise<RunHandle> {
 
   return {
     runId,
+    scriptPath,
     write: (text) => {
       if (finished || stopped || !child.stdin.writable) return false
       child.stdin.write(text, 'utf8')
