@@ -729,9 +729,12 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
       'annuler pendant la préparation de l’environnement donne « annulé »',
       async () => {
         let release: () => void = () => undefined
+        let started: () => void = () => undefined
+        const preparing = new Promise<void>((resolve) => (started = resolve))
         const slowEnv = (): Promise<PytestEnvOutcome> =>
           new Promise((resolve) => {
             release = () => resolve(env)
+            started()
           })
         const verifier = createLessonVerifier({
           reader,
@@ -739,7 +742,7 @@ describe.skipIf(!canRunReal)('vérification avec un vrai pytest', () => {
           baseDir: workDir()
         })
         const pending = verifier.verify('01-bases/01-premier-print', 'print("Bonjour")')
-        await new Promise((r) => setTimeout(r, 200))
+        await preparing // pas un délai fixe : la lecture de la leçon dure plus ou moins longtemps
         verifier.cancel()
         release()
         expect(await pending).toEqual({
