@@ -6,7 +6,13 @@ import { join } from 'path'
 import { promisify } from 'util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { LIBRARIES } from '../../shared/designer/catalog'
-import { allElements, type Design, type DesignLibrary } from '../../shared/designer/design'
+import { COLOR_NAMES, transparentAllowed } from '../../shared/designer/colors'
+import {
+  allElements,
+  type Design,
+  type DesignLibrary,
+  type ElementKind
+} from '../../shared/designer/design'
 import { randomDesign } from '../../shared/designer/designer.testkit'
 import { newProgram } from '../../shared/designer/program'
 import { librariesEnv } from './libraries'
@@ -128,5 +134,41 @@ describe.skipIf(pythons.length === 0).each(pythons.map((p) => [p.version, p] as 
       },
       120_000
     )
+
+    it('les couleurs proposées sont connues de Tkinter, et « transparent » de CustomTkinter', async () => {
+      const kinds = Object.entries(LIBRARIES.customtkinter.elements).filter(([, spec]) =>
+        spec.settings.some((setting) => setting.id === 'background')
+      )
+      const script = `import json, sys, tkinter, customtkinter
+noms, classes = json.loads(sys.argv[1])
+fenetre = tkinter.Tk()
+fenetre.withdraw()
+for nom in noms:
+    fenetre.winfo_rgb(nom)
+acceptent = []
+for classe in classes:
+    try:
+        getattr(customtkinter, classe)(fenetre, fg_color="transparent")
+        acceptent.append(classe)
+    except ValueError:
+        pass
+print(json.dumps(acceptent))
+`
+      await writeFile(join(dir, 'colors.py'), script, 'utf8')
+      const { stdout } = await promisify(execFile)(
+        python.executable,
+        [
+          '-X',
+          'utf8',
+          join(dir, 'colors.py'),
+          JSON.stringify([[...COLOR_NAMES], kinds.map(([, spec]) => spec.pythonClass)])
+        ],
+        { env: { ...process.env, ...librariesEnv(librariesDir) } }
+      )
+      const allowed = kinds
+        .filter(([kind]) => transparentAllowed('customtkinter', kind as ElementKind, 'background'))
+        .map(([, spec]) => spec.pythonClass)
+      expect(JSON.parse(stdout.trim().split('\n').pop()!)).toEqual(allowed)
+    }, 60_000)
   }
 )

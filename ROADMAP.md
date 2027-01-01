@@ -614,11 +614,15 @@ Essai préalable (1er janvier 2027) : CustomTkinter 6.0.0 (licence MIT, environ 
   - Contrôles en français : noms, cases occupées deux fois, réglages, groupes de choix
   - Testé : 1 000 dessins au hasard écrits puis relus à l'identique ; 50 vraies fenêtres comparées à leur dessin avec Python 3.13 et 3.14 (sous Windows)
   - À la charge de 16C : une fonction donnée à un bouton doit exister au-dessus de la zone (le moteur ne le vérifie pas)
-- 🔄 **16B. Le dessin** (plan validé)
+- ✅ **16B. Le dessin** (plan validé)
   - ✅ **16B1. La grille** : « Nouvelle fenêtre » (Tkinter ou CustomTkinter), affichage Code / Dessin, palette, glisser-déposer, déplacement, suppression, lignes et colonnes, clavier
     - Le code reste la seule source : chaque geste réécrit la zone, le dessin est relu depuis le code ; les points d'arrêt et Ctrl+Z (dans le code) sont gardés
     - Testé en pilotant l'application, à la souris et au clavier, avec les deux bibliothèques
-  - ⬜ **16B2. Les propriétés** : panneau de droite (nom, texte, couleurs, police, place, réglages propres à chaque élément et à la fenêtre)
+  - ✅ **16B2. Les propriétés** : panneau de droite (nom, texte, couleurs, police, place, réglages propres à chaque élément et à la fenêtre)
+    - Le nom Python du réglage est montré à côté du nom français ; une valeur refusée est expliquée pendant la frappe (« En Python, cette couleur s'écrit « red » »)
+    - Renommer un élément encore utilisé dans le code : PyLand prévient et donne les lignes, comme pour une suppression
+    - Lignes et colonnes de la fenêtre : on peut les faire s'étirer
+    - La fonction d'un bouton (`command`) est gardée si elle est dans le code, mais se choisira avec 16C
 - ⬜ **16C. Le lien avec le code** : code affiché à côté, lignes de l'élément choisi allumées, création de la fonction qui réagit au clic
 - ⬜ **16D. L'usage réel** : enregistrer, rouvrir, annuler, cadres imbriqués
 
@@ -733,7 +737,7 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée. Plan de 16B validé ; 16B1 faite (la grille) et validée.
+1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée. Plan de 16B validé ; 16B1 faite (la grille) et validée. 16B2 faite (les propriétés) et validée.
 
 1er janvier 2027 : feuille de route révisée. PySide6 abandonné, version 4 consacrée au mode Expert, version 5 ajoutée. Prochaine étape inchangée : 16 (le concepteur).
 

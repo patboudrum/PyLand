@@ -10,7 +10,9 @@ import {
   type DesignLibrary,
   type ElementKind,
   type GridPlace,
-  type Settings
+  type SettingId,
+  type Settings,
+  type SettingValue
 } from './design'
 import { nameProblem } from './names'
 
@@ -208,6 +210,31 @@ export function addElement(
   return { design: withGrid(design, { ...grid, children: [...grid.children, element] }), name }
 }
 
+/** Applique `change` à un élément, où qu'il soit. */
+function changeElement(
+  design: Design,
+  name: string,
+  change: (element: DesignElement) => DesignElement
+): Design {
+  return withGrid(
+    design,
+    changeGridOf(design.window.grid, name, (grid) => ({
+      ...grid,
+      children: grid.children.map((element) => (element.name === name ? change(element) : element))
+    }))
+  )
+}
+
+/** Change la place d'un élément dans sa grille. null : une case est prise, ou hors de la grille. */
+export function setPlace(design: Design, name: string, change: Partial<GridPlace>): Design | null {
+  const around = gridAround(design.window.grid, name)
+  const element = around?.children.find((e) => e.name === name)
+  if (!around || !element) return null
+  const place = { ...element.place, ...change }
+  if (!isFree(around, place, name)) return null
+  return changeElement(design, name, (e) => ({ ...e, place }))
+}
+
 /** Déplace un élément dans sa grille. null : une case est prise, ou en dehors de la grille. */
 export function moveElement(
   design: Design,
@@ -215,18 +242,62 @@ export function moveElement(
   row: number,
   column: number
 ): Design | null {
-  const around = gridAround(design.window.grid, name)
-  const element = around?.children.find((e) => e.name === name)
-  if (!around || !element) return null
-  const place = { ...element.place, row, column }
-  if (!isFree(around, place, name)) return null
+  return setPlace(design, name, { row, column })
+}
+
+/** Change le nom Python d'un élément. `checkDesign` refuse ensuite un nom déjà pris. */
+export function renameElement(design: Design, name: string, newName: string): Design {
+  return changeElement(design, name, (element) => ({ ...element, name: newName }))
+}
+
+/** Change un réglage ; `undefined` le retire (l'élément reprend son apparence habituelle). */
+export function setSetting(
+  design: Design,
+  name: string,
+  id: SettingId,
+  value: SettingValue | undefined
+): Design {
+  const element = findElement(design.window.grid, name)
+  if (!element || element.settings[id] === value) return design
+  const changed = changeElement(design, name, (e) => {
+    const settings = { ...e.settings, [id]: value }
+    if (value === undefined) delete settings[id]
+    // Dans son nouveau groupe, un choix n'est coché que s'il est le premier (voir plus bas).
+    if (e.kind === 'radio' && id === 'variable') settings.checked = false
+    return { ...e, settings }
+  })
+  if (element.kind !== 'radio') return changed
+  const { grid } = changed.window
+  if (id !== 'checked' || value !== true) return withGrid(design, checkOnePerGroup(grid))
+  // Cocher un choix décoche les autres du même groupe.
   return withGrid(
     design,
-    changeGridOf(design.window.grid, name, (grid) => ({
-      ...grid,
-      children: grid.children.map((e) => (e.name === name ? { ...e, place } : e))
-    }))
+    mapElements(grid, (e) =>
+      e.kind === 'radio' && e.name !== name && e.settings.variable === element.settings.variable
+        ? { ...e, settings: { ...e.settings, checked: false } }
+        : e
+    )
   )
+}
+
+/** Change le titre ou la taille de la fenêtre. */
+export const setWindow = (
+  design: Design,
+  change: Partial<Pick<Design['window'], 'title' | 'size'>>
+): Design => ({ ...design, window: { ...design.window, ...change } })
+
+/** Étire une ligne ou une colonne de la fenêtre quand elle s'agrandit ; un poids de 0 arrête. */
+export function setStretch(
+  design: Design,
+  axis: Axis,
+  index: number,
+  weight: number
+): Design | null {
+  if (index >= MAX_TRACKS) return null
+  const { grid } = design.window
+  const weights = { ...grid[weightsKey[axis]], [index]: weight }
+  if (weight === 0) delete weights[index]
+  return withGrid(design, { ...grid, [weightsKey[axis]]: weights })
 }
 
 /** Retire un élément, avec son contenu si c'est un cadre. */
@@ -249,24 +320,31 @@ function checkOnePerGroup(grid: DesignGrid): DesignGrid {
     toCheck.add(name)
   }
   if (toCheck.size === 0) return grid
-  const visit = (g: DesignGrid): DesignGrid => ({
-    ...g,
-    children: g.children.map((element) => ({
-      ...element,
-      settings: toCheck.has(element.name)
-        ? { ...element.settings, checked: true }
-        : element.settings,
-      grid: element.grid && visit(element.grid)
-    }))
-  })
-  return visit(grid)
+  return mapElements(grid, (element) =>
+    toCheck.has(element.name)
+      ? { ...element, settings: { ...element.settings, checked: true } }
+      : element
+  )
 }
 
-/** Noms Python qui disparaissent du programme si on retire l'élément (et son contenu). */
-export function namesRemovedWith(design: Design, name: string): string[] {
-  const names = (d: Design): string[] => [...takenNames(d, [])]
-  const kept = new Set(names(removeElement(design, name)))
-  return names(design).filter((n) => !kept.has(n))
+/** Applique `change` à tous les éléments, contenu des cadres compris. */
+function mapElements(
+  grid: DesignGrid,
+  change: (element: DesignElement) => DesignElement
+): DesignGrid {
+  return {
+    ...grid,
+    children: grid.children.map((element) => {
+      const changed = change(element)
+      return changed.grid ? { ...changed, grid: mapElements(changed.grid, change) } : changed
+    })
+  }
+}
+
+/** Noms Python du premier dessin qui n'existent plus dans le second. */
+export function lostNames(before: Design, after: Design): string[] {
+  const kept = takenNames(after, [])
+  return [...takenNames(before, [])].filter((name) => !kept.has(name))
 }
 
 const weightsKey = { row: 'rows', column: 'columns' } as const

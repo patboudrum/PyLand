@@ -1,5 +1,6 @@
 import './assets/main.css'
 import './assets/designer.css'
+import './assets/properties.css'
 import './monaco-setup'
 
 import { StrictMode } from 'react'

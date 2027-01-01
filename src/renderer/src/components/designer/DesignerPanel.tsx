@@ -5,6 +5,7 @@ import { findElement, gridSize, isFree, MAX_TRACKS } from '../../../../shared/de
 import type { Designer } from '../../hooks/useDesigner'
 import { useGridDrag, type GridCell } from '../../hooks/useGridDrag'
 import DesignCanvas from './DesignCanvas'
+import PropertiesPanel from './PropertiesPanel'
 
 const ARROWS: Record<string, [rows: number, columns: number]> = {
   ArrowUp: [-1, 0],
@@ -13,7 +14,7 @@ const ARROWS: Record<string, [rows: number, columns: number]> = {
   ArrowRight: [0, 1]
 }
 
-/** Le dessin : palette à gauche, fenêtre au centre, aide et actions en bas. */
+/** Le dessin : palette à gauche, fenêtre au centre, propriétés à droite, aide et actions en bas. */
 function DesignerPanel({
   designer,
   onShowLine
@@ -231,6 +232,7 @@ function DesignerBoard({
           )}
         </div>
       </div>
+      <PropertiesPanel designer={designer} design={design} />
       {dragging && (
         <div ref={ghostRef} className="designer-ghost" aria-hidden="true">
           {dragging.label}

@@ -1,4 +1,9 @@
-import type { DesignElement, FontValue, SettingValue } from '../../../../shared/designer/design'
+import type {
+  DesignElement,
+  DesignLibrary,
+  FontValue,
+  SettingValue
+} from '../../../../shared/designer/design'
 
 /** Couleur pour l'affichage. Les couleurs propres à Tkinter (`gray50`) sont ignorées par le navigateur. */
 function cssColor(value: SettingValue | undefined, dark: boolean): string | undefined {
@@ -6,12 +11,13 @@ function cssColor(value: SettingValue | undefined, dark: boolean): string | unde
   return typeof color === 'string' ? color.replaceAll(' ', '') : undefined
 }
 
-function cssFont(value: SettingValue | undefined): React.CSSProperties {
+/** La taille d'une police est en points pour Tkinter, en pixels pour CustomTkinter. */
+function cssFont(value: SettingValue | undefined, library: DesignLibrary): React.CSSProperties {
   if (typeof value !== 'object' || Array.isArray(value)) return {}
   const font: FontValue = value
   return {
     fontFamily: `"${font.family.replace(/["\\]/g, '')}", sans-serif`,
-    fontSize: font.size,
+    fontSize: library === 'tkinter' ? `${font.size}pt` : font.size,
     fontWeight: font.bold ? 'bold' : 'normal'
   }
 }
@@ -19,9 +25,11 @@ function cssFont(value: SettingValue | undefined): React.CSSProperties {
 /** Ressemblance d'un élément (sans son contenu pour un cadre). Le vrai rendu vient d'Exécuter. */
 function ElementPreview({
   element,
+  library,
   dark
 }: {
   element: DesignElement
+  library: DesignLibrary
   dark: boolean
 }): React.JSX.Element {
   const { kind, settings } = element
@@ -30,8 +38,15 @@ function ElementPreview({
     color: cssColor(settings.textColor, dark),
     backgroundColor: cssColor(settings.background, dark),
     borderRadius: typeof radius === 'number' ? radius : undefined,
-    ...cssFont(settings.font)
+    ...cssFont(settings.font, library)
   }
+  // Tkinter compte la largeur d'un champ en caractères.
+  const width =
+    typeof settings.width !== 'number'
+      ? undefined
+      : library === 'tkinter'
+        ? `${settings.width}ch`
+        : settings.width
   const text = String(settings.text ?? '')
   const className = `dw dw-${kind}`
   switch (kind) {
@@ -48,7 +63,7 @@ function ElementPreview({
       const [from, to] = [Number(settings.from), Number(settings.to)]
       const start = typeof settings.start === 'number' ? settings.start : (from + to) / 2
       return (
-        <span className={className}>
+        <span className={className} style={{ width }}>
           <span
             className="dw-thumb"
             style={{ left: `${Math.min(100, Math.max(0, (100 * (start - from)) / (to - from)))}%` }}
@@ -64,7 +79,7 @@ function ElementPreview({
       )
     case 'entry':
       return (
-        <span className={className} style={style}>
+        <span className={className} style={{ ...style, width }}>
           {String(settings.placeholder ?? '')}
         </span>
       )

@@ -20,7 +20,7 @@ export interface CodeEditorHandle {
    * Remplace le texte en ne touchant que la partie différente : les points d'arrêt et le curseur
    * restent à leur place, et Ctrl+Z annule ce seul changement. Faux si l'éditeur n'est pas prêt.
    */
-  replaceText: (text: string) => boolean
+  replaceText: (text: string, continuing?: boolean) => boolean
   /** Lignes des points d'arrêt (ils suivent le texte quand l'élève modifie son code). */
   getBreakpoints: () => number[]
   /** À appeler quand tout le texte est remplacé : les points d'arrêt n'ont plus de sens. */
@@ -184,7 +184,7 @@ function CodeEditor({
       markUndoPoint() {
         editorRef.current?.pushUndoStop()
       },
-      replaceText(text) {
+      replaceText(text, continuing = false) {
         const editor = editorRef.current
         const monaco = monacoRef.current
         const model = editor?.getModel()
@@ -194,9 +194,10 @@ function CodeEditor({
         const start = model.getPositionAt(change.start)
         const end = model.getPositionAt(change.end)
         const range = monaco.Range.fromPositions(start, end)
-        editor.pushUndoStop()
+        // Sans arrêt entre deux frappes qui se suivent, un seul Ctrl+Z annule les deux. L'arrêt est
+        // posé avant : au moment de la frappe, on ne sait pas encore si une autre suivra.
+        if (!continuing) editor.pushUndoStop()
         const done = editor.executeEdits('pyland', [{ range, text: change.text }])
-        editor.pushUndoStop()
         return done
       },
       getBreakpoints,

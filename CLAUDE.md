@@ -196,7 +196,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Interface : `LessonStages` ; `useHelp(lessonId, stage, ...)` et les canaux d'indice et de solution prennent l'étape (null pour une leçon ordinaire).
 - Essayer un autre dossier de leçons (dev uniquement) : `PYLAND_LESSONS_DIR=<dossier>`.
 
-## Concepteur d'interface (16A, 16B1)
+## Concepteur d'interface (16A, 16B)
 
 - `src/shared/designer/` (TypeScript pur). `design.ts` : description d'une fenêtre ; `program.ts` : `newProgram(design)`, `readDesign(code)`, `updateProgram(code, design)`, les seules fonctions à utiliser depuis l'interface. Rien n'est enregistré à part : le `.py` suffit pour rouvrir le dessin.
 - Zone entre `ZONE_START` et `ZONE_END` : ne jamais changer ces deux textes (ils sont dans les fichiers des élèves). Tout ce qui est en dehors reste identique au caractère près ; `updateProgram` refuse si la zone n'est pas comprise, si le dessin a un problème (`checkDesign`) ou s'il change de bibliothèque.
@@ -205,6 +205,9 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Tests : `randomDesign` (`designer.testkit.ts`) pour l'aller-retour ; `src/main/python/designerWindows.test.ts` ouvre les vraies fenêtres et exige que tous les éléments du catalogue soient essayés.
 - Gestes : `editDesign.ts` (pur ; ajouter, déplacer, supprimer, insérer ou retirer une ligne ; `null` = geste refusé). Interface : hook `useDesigner` (relit le dessin depuis le code à chaque rendu, ne garde que la vue, la sélection et les messages), `useGridDrag` (glisser-déposer), composants dans `components/designer/`, styles dans `assets/designer.css`. **Ne jamais garder une copie du dessin dans un état** : le code est la seule source.
 - Le dessin modifie le texte par `CodeEditor.replaceText()` (plus petite différence, `src/shared/textChange.ts`), pas par `setCode` : sinon les points d'arrêt sont perdus. Monaco reste monté, caché, pendant le dessin.
+- Propriétés (16B2) : `PropertiesPanel` (élément, ligne ou colonne, ou fenêtre selon la sélection) parcourt les réglages de `catalog.ts` ; champs dans `PropertyFields`, lecture de ce que l'élève tape dans `fieldValues.ts`, couleurs dans `colors.ts` (purs). Chaque champ donne un `DesignChange` à `designer.change` (écrit) ou `designer.problem` (pourquoi ce serait refusé). Texte, titre et choix d'un menu suivent la frappe (`continuing` : un seul Ctrl+Z pour tout) ; les autres champs attendent Entrée ou la sortie du champ. Le panneau enregistre le champ ouvert avant un clic ailleurs, F5 ou Ctrl+S.
+- Un geste qui fait disparaître un nom encore utilisé par le code (`lostNames`) passe par `LostNamesDialog`. Le réglage `command` n'est pas montré avant 16C.
+- En pilotant l'application : ne pas lancer les tests en même temps, leurs fenêtres Tkinter prennent le focus.
 - Visible en mode Créer seulement ; le pas à pas ramène au code. À vérifier en pilotant l'application (pas de test DOM).
 
 ## Outils débloqués par les leçons

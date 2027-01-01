@@ -59,10 +59,13 @@ const option = (
 
 const TEXT = option('text', 'Texte', 'text', 'text', true)
 const FONT = option('font', 'Police', 'font', 'font')
-const WIDTH = option('width', 'Largeur', 'number', 'width')
+const TK_WIDTH = option('width', 'Largeur (en caractères)', 'number', 'width')
+const CTK_WIDTH = option('width', 'Largeur (en pixels)', 'number', 'width')
 const COMMAND = option('command', 'Fonction', 'function', 'command')
 const VARIABLE = option('variable', 'Variable', 'variable', 'variable', true)
-const VALUE = option('value', 'Valeur', 'text', 'value', true)
+/** Les choix d'un même groupe partagent leur variable. */
+const GROUP: SettingSpec = { ...VARIABLE, label: 'Groupe (variable)' }
+const VALUE = option('value', 'Valeur donnée au code', 'text', 'value', true)
 const CHECKED: SettingSpec = {
   id: 'checked',
   label: 'Coché au départ',
@@ -97,7 +100,7 @@ export const LIBRARIES: Record<DesignLibrary, LibrarySpec> = {
       entry: {
         label: 'Champ de saisie',
         pythonClass: 'Entry',
-        settings: [WIDTH, FONT, ...TK_COLORS]
+        settings: [TK_WIDTH, FONT, ...TK_COLORS]
       },
       check: {
         label: 'Case à cocher',
@@ -107,7 +110,7 @@ export const LIBRARIES: Record<DesignLibrary, LibrarySpec> = {
       radio: {
         label: 'Choix unique',
         pythonClass: 'Radiobutton',
-        settings: [TEXT, VARIABLE, VALUE, CHECKED, FONT, ...TK_COLORS, COMMAND]
+        settings: [TEXT, GROUP, VALUE, CHECKED, FONT, ...TK_COLORS, COMMAND]
       },
       frame: {
         label: 'Cadre',
@@ -136,7 +139,7 @@ export const LIBRARIES: Record<DesignLibrary, LibrarySpec> = {
         pythonClass: 'CTkEntry',
         settings: [
           option('placeholder', 'Texte d’exemple', 'text', 'placeholder_text'),
-          WIDTH,
+          CTK_WIDTH,
           FONT,
           CTK_TEXT_COLOR,
           CTK_BACKGROUND
@@ -150,7 +153,7 @@ export const LIBRARIES: Record<DesignLibrary, LibrarySpec> = {
       radio: {
         label: 'Choix unique',
         pythonClass: 'CTkRadioButton',
-        settings: [TEXT, VARIABLE, VALUE, CHECKED, FONT, CTK_TEXT_COLOR, CTK_BACKGROUND, COMMAND]
+        settings: [TEXT, GROUP, VALUE, CHECKED, FONT, CTK_TEXT_COLOR, CTK_BACKGROUND, COMMAND]
       },
       frame: {
         label: 'Cadre',
@@ -168,7 +171,7 @@ export const LIBRARIES: Record<DesignLibrary, LibrarySpec> = {
         settings: [
           option('from', 'Minimum', 'number', 'from_', true),
           option('to', 'Maximum', 'number', 'to', true),
-          WIDTH,
+          CTK_WIDTH,
           COMMAND,
           {
             id: 'start',

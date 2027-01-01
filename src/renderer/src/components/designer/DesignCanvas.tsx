@@ -53,6 +53,17 @@ function DesignCanvas({
   const { grid, title, size } = design.window
   const { rows, columns } = shownTracks(grid)
 
+  const stretch = (axis: Axis, index: number): number =>
+    (axis === 'row' ? grid.rows : grid.columns)[index] ?? 0
+  /** Les lignes et les colonnes qui s'étirent se partagent la place libre. */
+  const tracks = (axis: Axis, count: number, min: number): string =>
+    range(count)
+      .map((i) => {
+        const weight = stretch(axis, i)
+        return `minmax(${min}px, ${weight > 0 ? `${weight}fr` : 'auto'})`
+      })
+      .join(' ')
+
   const trackButton = (axis: Axis, index: number): React.JSX.Element => {
     const selected =
       selection?.kind === 'track' && selection.axis === axis && selection.index === index
@@ -73,6 +84,7 @@ function DesignCanvas({
         onClick={() => onSelect(selected ? null : { kind: 'track', axis, index })}
       >
         {index}
+        {stretch(axis, index) > 0 && <span aria-hidden="true">{axis === 'row' ? ' ↕' : ' ↔'}</span>}
       </button>
     )
   }
@@ -114,7 +126,7 @@ function DesignCanvas({
             onSelect({ kind: 'element', name })
         }}
       >
-        <ElementPreview element={element} dark={isDark(design)} />
+        <ElementPreview element={element} library={design.library} dark={isDark(design)} />
         {element.grid && (
           <div className="design-frame-grid">
             {element.grid.children.map((child) => drawElement(child, 0))}
@@ -143,8 +155,8 @@ function DesignCanvas({
       <div
         className={placing ? 'design-grid design-grid-placing' : 'design-grid'}
         style={{
-          gridTemplateColumns: `22px repeat(${columns}, minmax(72px, auto))`,
-          gridTemplateRows: `20px repeat(${rows}, minmax(44px, auto))`,
+          gridTemplateColumns: `22px ${tracks('column', columns, 72)}`,
+          gridTemplateRows: `20px ${tracks('row', rows, 44)}`,
           minHeight: size ? size.height + 20 : undefined
         }}
         onPointerLeave={() => onHoverCell(null)}

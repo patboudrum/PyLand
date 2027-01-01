@@ -5,7 +5,7 @@ import type { ReadDesignResult } from '../../../../shared/designer/program'
 import { design, element, grid } from '../../../../shared/designer/designer.testkit'
 import type { Designer } from '../../hooks/useDesigner'
 import DesignerPanel from './DesignerPanel'
-import { NewWindowDialog, RemoveElementDialog } from './DesignerDialogs'
+import { NewWindowDialog, LostNamesDialog } from './DesignerDialogs'
 import ViewSwitch from './ViewSwitch'
 
 const nothing = (): void => undefined
@@ -21,8 +21,10 @@ function render(result: ReadDesignResult, extra: Partial<Designer> = {}): string
     add: nothing,
     move: nothing,
     askRemove: nothing,
-    pendingRemoval: null,
-    answerRemoval: nothing,
+    change: nothing,
+    problem: () => null,
+    pendingChange: null,
+    answerChange: nothing,
     insertTrack: nothing,
     removeTrack: nothing,
     create: async () => undefined,
@@ -106,7 +108,16 @@ describe('boîtes et sélecteur', () => {
   it('prévient avant de supprimer un élément utilisé', () => {
     const box = (lines: number[]): string =>
       renderToStaticMarkup(
-        <RemoveElementDialog removal={{ name: 'champ1', lines }} onAnswer={nothing} />
+        <LostNamesDialog
+          pending={{
+            action: 'supprimer',
+            name: 'champ1',
+            lines,
+            change: (d) => d,
+            select: null
+          }}
+          onAnswer={nothing}
+        />
       )
     expect(box([5])).toContain('à la ligne 5.')
     expect(box([5, 9])).toContain('aux lignes 5, 9.')

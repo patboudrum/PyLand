@@ -12,9 +12,14 @@ import {
   isFree,
   MAX_TRACKS,
   moveElement,
-  namesRemovedWith,
+  lostNames,
   removeElement,
-  removeTrack
+  removeTrack,
+  renameElement,
+  setPlace,
+  setSetting,
+  setStretch,
+  setWindow
 } from './editDesign'
 import { linesUsing, newProgram, outsideNames, readDesign, ZONE_END, ZONE_START } from './program'
 
@@ -94,11 +99,12 @@ describe('supprimer', () => {
     expect(checkDesign(drawn)).toEqual([])
   })
   it('dit quels noms disparaissent du programme', () => {
+    const lost = (d: Design, name: string): string[] => lostNames(d, removeElement(d, name))
     const two = design('tkinter', [radio('a', 0, true), radio('b', 1, false)])
-    expect(namesRemovedWith(two, 'a')).toEqual(['a'])
-    expect(namesRemovedWith(removeElement(two, 'a'), 'b')).toEqual(['b', 'v'])
+    expect(lost(two, 'a')).toEqual(['a'])
+    expect(lost(removeElement(two, 'a'), 'b')).toEqual(['b', 'v'])
     const frame = design('tkinter', [element('frame', 'c', {}, {}, grid([label('d')]))])
-    expect(namesRemovedWith(frame, 'c')).toEqual(['c', 'd'])
+    expect(lost(frame, 'c')).toEqual(['c', 'd'])
   })
 })
 
@@ -175,5 +181,74 @@ describe('le code de l’élève autour de la zone', () => {
   })
   it('donne les noms créés en dehors de la zone', () => {
     expect(outsideNames(code.join('\n'))).toEqual(['dire'])
+  })
+})
+
+describe('propriétés', () => {
+  const radio = (name: string, row: number, variable: string, checked: boolean): DesignElement =>
+    element('radio', name, { row }, { text: '', variable, value: name, checked })
+  const checked = (d: Design): string[] =>
+    d.window.grid.children.filter((e) => e.settings.checked).map((e) => e.name)
+
+  it('change un réglage, ou le retire', () => {
+    const drawn = design('tkinter', [label('a'), label('b', { row: 1 })])
+    const red = setSetting(drawn, 'a', 'textColor', 'red')
+    expect(red.window.grid.children.map((e) => e.settings)).toEqual([
+      { text: '', textColor: 'red' },
+      { text: '' }
+    ])
+    expect(setSetting(red, 'a', 'textColor', undefined)).toEqual(drawn)
+    expect(
+      'textColor' in setSetting(red, 'a', 'textColor', undefined).window.grid.children[0].settings
+    ).toBe(false)
+  })
+
+  it('agit aussi dans un cadre', () => {
+    const drawn = design('tkinter', [element('frame', 'c', {}, {}, grid([label('x')]))])
+    const next = renameElement(setSetting(drawn, 'x', 'text', 'Bonjour'), 'x', 'y')
+    expect(findElement(next.window.grid, 'y')?.settings.text).toBe('Bonjour')
+    expect(lostNames(drawn, next)).toEqual(['x'])
+  })
+
+  it('garde un seul choix coché par groupe', () => {
+    const drawn = design('tkinter', [
+      radio('a', 0, 'v', true),
+      radio('b', 1, 'v', false),
+      radio('c', 2, 'w', true)
+    ])
+    expect(checked(setSetting(drawn, 'b', 'checked', true))).toEqual(['b', 'c'])
+    // « a » rejoint l'autre groupe, puis en crée un nouveau.
+    expect(checked(setSetting(drawn, 'a', 'variable', 'w'))).toEqual(['b', 'c'])
+    expect(checked(setSetting(drawn, 'a', 'variable', 'z'))).toEqual(['a', 'b', 'c'])
+    // « c », seul dans son groupe : l'ancien nom disparaît.
+    const joined = setSetting(drawn, 'c', 'variable', 'v')
+    expect(checked(joined)).toEqual(['a'])
+    expect(lostNames(drawn, joined)).toEqual(['w'])
+    expect(checkDesign(joined)).toEqual([])
+  })
+
+  it('agrandit un élément seulement si les cases sont libres', () => {
+    const drawn = design('tkinter', [label('a'), label('b', { column: 2 })])
+    expect(places(setPlace(drawn, 'a', { columnSpan: 2 }))[0]).toEqual([0, 0, 1, 2])
+    expect(setPlace(drawn, 'a', { columnSpan: 3 })).toBeNull()
+    expect(setPlace(drawn, 'a', { rowSpan: MAX_TRACKS + 1 })).toBeNull()
+    expect(setPlace(drawn, 'a', { sticky: 'ew', padX: 4 })?.window.grid.children[0].place).toEqual({
+      ...drawn.window.grid.children[0].place,
+      sticky: 'ew',
+      padX: 4
+    })
+  })
+
+  it('étire une ligne ou une colonne, sans dépasser la grille', () => {
+    const drawn = design('tkinter')
+    const stretched = setStretch(drawn, 'column', 1, 2)!
+    expect(stretched.window.grid.columns).toEqual({ 1: 2 })
+    expect(setStretch(stretched, 'column', 1, 0)).toEqual(drawn)
+    expect(setStretch(drawn, 'row', MAX_TRACKS, 1)).toBeNull()
+  })
+
+  it('change la fenêtre', () => {
+    const next = setWindow(design('tkinter'), { size: { width: 300, height: 200 } })
+    expect(next.window).toMatchObject({ title: 'Essai', size: { width: 300, height: 200 } })
   })
 })

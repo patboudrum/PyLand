@@ -1,5 +1,5 @@
 import type { DesignLibrary } from '../../../../shared/designer/design'
-import type { PendingRemoval } from '../../hooks/useDesigner'
+import type { PendingChange } from '../../hooks/useDesigner'
 import Modal from '../Modal'
 
 /** « Nouvelle fenêtre » : choix de la bibliothèque, qui ne change plus ensuite. */
@@ -40,21 +40,24 @@ export function NewWindowDialog({
   )
 }
 
-/** Confirmation quand le code de l'élève utilise encore l'élément à supprimer. */
-export function RemoveElementDialog({
-  removal,
+/** Confirmation quand le code de l'élève utilise encore un nom qui va disparaître. */
+export function LostNamesDialog({
+  pending,
   onAnswer
 }: {
-  removal: PendingRemoval
-  onAnswer: (remove: boolean) => void
+  pending: PendingChange
+  onAnswer: (confirmed: boolean) => void
 }): React.JSX.Element {
-  const { name, lines } = removal
+  const { action, name, lines } = pending
+  const removing = action === 'supprimer'
+  const verb = removing ? 'Supprimer' : 'Renommer'
   const where = lines.length === 1 ? `à la ligne ${lines[0]}` : `aux lignes ${lines.join(', ')}`
   return (
-    <Modal title={`Supprimer « ${name} » ?`} onEscape={() => onAnswer(false)}>
+    <Modal title={`${verb} « ${name} » ?`} onEscape={() => onAnswer(false)}>
       <p className="modal-text">
-        Ton code l’utilise encore, {where}. PyLand ne modifie pas ton code : après la suppression,
-        corrige-le, sinon ton programme affichera une erreur.
+        Ton code l’utilise encore, {where}. PyLand ne modifie pas ton code : après{' '}
+        {removing ? 'la suppression' : 'le changement de nom'}, corrige-le, sinon ton programme
+        affichera une erreur.
       </p>
       <div className="modal-buttons">
         <button
@@ -67,10 +70,10 @@ export function RemoveElementDialog({
         </button>
         <button
           type="button"
-          className="modal-button modal-button-danger"
+          className={`modal-button ${removing ? 'modal-button-danger' : 'modal-button-primary'}`}
           onClick={() => onAnswer(true)}
         >
-          Supprimer
+          {verb}
         </button>
       </div>
     </Modal>

@@ -5,9 +5,9 @@ import {
   emptyDesign,
   findElement,
   insertTrack,
+  lostNames,
   MAX_TRACKS,
   moveElement,
-  namesRemovedWith,
   removeElement,
   removeTrack,
   type Axis
@@ -26,10 +26,24 @@ export type DesignerView = 'code' | 'dessin'
 export type Selection =
   { kind: 'element'; name: string } | { kind: 'track'; axis: Axis; index: number } | null
 
-/** Suppression à confirmer : le code de l'élève utilise encore l'élément. */
-export interface PendingRemoval {
+/** Un changement du dessin, calculé à partir du dessin actuel. null : impossible à cette place. */
+export type DesignChange = (design: Design) => Design | null
+
+export interface ChangeOptions {
+  /** Suite de la même frappe : un seul Ctrl+Z annulera le tout. */
+  continuing?: boolean
+  /** Sélection une fois le changement fait (un élément renommé, par exemple). */
+  select?: Selection
+}
+
+/** Changement à confirmer : il fait disparaître des noms que le code de l'élève utilise encore. */
+export interface PendingChange {
+  action: 'supprimer' | 'renommer'
+  /** Élément supprimé, ou noms qui disparaissent. */
   name: string
   lines: number[]
+  change: DesignChange
+  select: Selection | undefined
 }
 
 export interface Designer {
@@ -44,8 +58,12 @@ export interface Designer {
   add: (kind: ElementKind, row: number, column: number) => void
   move: (name: string, row: number, column: number) => void
   askRemove: (name: string) => void
-  pendingRemoval: PendingRemoval | null
-  answerRemoval: (remove: boolean) => void
+  /** Change une propriété. Demande d'abord confirmation si le code utilise un nom qui disparaît. */
+  change: (change: DesignChange, options?: ChangeOptions) => void
+  /** Pourquoi ce changement serait refusé, ou null. */
+  problem: (change: DesignChange) => string | null
+  pendingChange: PendingChange | null
+  answerChange: (confirmed: boolean) => void
   insertTrack: (axis: Axis, index: number) => void
   removeTrack: (axis: Axis, index: number) => void
   /** Ouvre un nouveau programme avec une fenêtre vide, et montre le dessin. */
@@ -57,10 +75,11 @@ interface DesignerOptions {
   documentId: number
   startFromText: (content: string) => Promise<number | null>
   /** Remplace le texte de l'éditeur, en gardant les points d'arrêt et l'historique (Ctrl+Z). */
-  replaceCode: (code: string) => void
+  replaceCode: (code: string, continuing: boolean) => void
 }
 
 const TAKEN = 'Cette case est déjà occupée.'
+const NO_ROOM = 'Il n’y a pas la place : une case est déjà occupée, ou la grille est trop petite.'
 
 /**
  * Le concepteur d'interface. Le code reste la seule source : le dessin est relu depuis le programme,
@@ -84,7 +103,7 @@ export function useDesigner({
     stored.documentId === documentId && result.status !== 'absente' ? stored.view : 'code'
   const [chosen, setChosen] = useState<Selection>(null)
   const [message, setMessage] = useState<string | null>(null)
-  const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null)
+  const [pendingChange, setPendingChange] = useState<PendingChange | null>(null)
 
   const showView = useCallback(
     (next: DesignerView): void => {
@@ -105,7 +124,7 @@ export function useDesigner({
       : chosen
 
   /** Écrit le nouveau dessin dans le programme. Renvoie false si le geste est refusé. */
-  const apply = (next: Design | null, refusal: string): boolean => {
+  const apply = (next: Design | null, refusal: string, continuing = false): boolean => {
     if (!next) {
       setMessage(refusal)
       return false
@@ -116,12 +135,35 @@ export function useDesigner({
       return false
     }
     setMessage(null)
-    replaceCode(written.code)
+    replaceCode(written.code, continuing)
     return true
   }
 
-  const remove = (name: string): void => {
-    if (design && apply(removeElement(design, name), '')) setChosen(null)
+  const run = (change: DesignChange, { continuing, select: next }: ChangeOptions): void => {
+    if (design && apply(change(design), NO_ROOM, continuing) && next !== undefined) setChosen(next)
+  }
+
+  /** Fait le changement, ou demande confirmation si le code utilise encore un nom qui disparaît. */
+  const runOrAsk = (
+    change: DesignChange,
+    options: ChangeOptions,
+    action: PendingChange['action'],
+    name?: string
+  ): void => {
+    const next = design && change(design)
+    const lost = next ? lostNames(design, next) : []
+    const lines = lost.length > 0 ? linesUsing(code, lost) : []
+    // Un changement refusé dit pourquoi tout de suite, sans demander de confirmation.
+    if (lines.length === 0 || !next || updateProgram(code, next).status === 'refuse')
+      run(change, options)
+    else
+      setPendingChange({
+        action,
+        name: name ?? lost.join(', '),
+        lines,
+        change,
+        select: options.select
+      })
   }
 
   return {
@@ -140,15 +182,20 @@ export function useDesigner({
       if (design) apply(moveElement(design, name, row, column), TAKEN)
     },
     askRemove: (name) => {
-      if (!design) return
-      const lines = linesUsing(code, namesRemovedWith(design, name))
-      if (lines.length > 0) setPendingRemoval({ name, lines })
-      else remove(name)
+      runOrAsk((d) => removeElement(d, name), { select: null }, 'supprimer', name)
     },
-    pendingRemoval,
-    answerRemoval: (confirmed) => {
-      setPendingRemoval(null)
-      if (confirmed && pendingRemoval) remove(pendingRemoval.name)
+    change: (change, options = {}) => runOrAsk(change, options, 'renommer'),
+    problem: (change) => {
+      if (!design) return null
+      const next = change(design)
+      if (!next) return NO_ROOM
+      const written = updateProgram(code, next)
+      return written.status === 'refuse' ? written.problems[0].message : null
+    },
+    pendingChange,
+    answerChange: (confirmed) => {
+      setPendingChange(null)
+      if (confirmed && pendingChange) run(pendingChange.change, { select: pendingChange.select })
     },
     insertTrack: (axis, index) => {
       const full = `La grille a ${MAX_TRACKS} ${axis === 'row' ? 'lignes' : 'colonnes'} au maximum.`

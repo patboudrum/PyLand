@@ -6,7 +6,7 @@ import RunControls from './components/RunControls'
 import StepBar from './components/StepBar'
 import VariablesPanel from './components/VariablesPanel'
 import DesignerPanel from './components/designer/DesignerPanel'
-import { NewWindowDialog, RemoveElementDialog } from './components/designer/DesignerDialogs'
+import { NewWindowDialog, LostNamesDialog } from './components/designer/DesignerDialogs'
 import ViewSwitch from './components/designer/ViewSwitch'
 import Console from './components/Console'
 import FileDialog from './components/FileDialog'
@@ -141,8 +141,8 @@ function App(): React.JSX.Element {
   // Concepteur d'interface (étape 16B) : en mode Créer, pour un programme qui a une fenêtre dessinée.
   const { setCode: setDocumentCode } = doc
   const replaceCode = useCallback(
-    (next: string): void => {
-      if (!editorRef.current?.replaceText(next)) setDocumentCode(next)
+    (next: string, continuing: boolean): void => {
+      if (!editorRef.current?.replaceText(next, continuing)) setDocumentCode(next)
     },
     [setDocumentCode]
   )
@@ -442,8 +442,8 @@ function App(): React.JSX.Element {
           }}
         />
       )}
-      {designer.pendingRemoval && (
-        <RemoveElementDialog removal={designer.pendingRemoval} onAnswer={designer.answerRemoval} />
+      {designer.pendingChange && (
+        <LostNamesDialog pending={designer.pendingChange} onAnswer={designer.answerChange} />
       )}
       {reset !== null && (
         <ResetDialog
