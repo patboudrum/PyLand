@@ -60,6 +60,7 @@ export interface Designer {
   select: (selection: Selection) => void
   /** Pourquoi le dernier geste a été refusé. */
   message: string | null
+  clearMessage: () => void
   add: (kind: ElementKind, row: number, column: number) => void
   move: (name: string, row: number, column: number) => void
   askRemove: (name: string) => void
@@ -104,15 +105,20 @@ export function useDesigner({
   const result = useMemo(() => readDesign(code), [code])
   const design = result.status === 'ok' ? result.design : null
 
-  // Tout ce qui suit appartient à un document : un autre document s'ouvre toujours sur son code.
+  // Tout ce qui suit appartient à un document. Un programme qui contient déjà une fenêtre dessinée
+  // s'ouvre sur les deux affichages ; les autres, sur leur code.
   const [stored, setStored] = useState<{ documentId: number; view: DesignerView }>({
     documentId,
     view: 'code'
   })
-  const view =
-    stored.documentId === documentId && result.status !== 'absente' ? stored.view : 'code'
+  const view = result.status === 'absente' ? 'code' : stored.view
   const [chosen, setChosen] = useState<Selection>(null)
   const [message, setMessage] = useState<string | null>(null)
+  if (stored.documentId !== documentId) {
+    setStored({ documentId, view: result.status === 'absente' ? 'code' : 'deux' })
+    setChosen(null)
+    setMessage(null)
+  }
   const [pendingChange, setPendingChange] = useState<PendingChange | null>(null)
 
   const showView = useCallback(
@@ -126,6 +132,8 @@ export function useDesigner({
     setChosen(next)
     setMessage(null)
   }, [])
+
+  const clearMessage = useCallback((): void => setMessage(null), [])
 
   // Un élément effacé ou renommé dans le code n'est plus sélectionné.
   const selection =
@@ -184,6 +192,7 @@ export function useDesigner({
     selection,
     select,
     message,
+    clearMessage,
     add: (kind, row, column) => {
       const added = design && addElement(design, kind, row, column, outsideNames(code))
       if (apply(added?.design ?? null, TAKEN) && added)

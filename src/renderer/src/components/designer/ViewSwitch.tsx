@@ -1,3 +1,4 @@
+import type { HistoryAction } from '../../../../shared/historyKeys'
 import type { DesignerView } from '../../hooks/useDesigner'
 
 const LABELS: Record<DesignerView, string> = {
@@ -11,6 +12,8 @@ function ViewSwitch({
   view,
   locked,
   busy,
+  history,
+  onHistory,
   onChange,
   onNewWindow
 }: {
@@ -19,6 +22,9 @@ function ViewSwitch({
   locked: boolean
   /** Une boîte de dialogue ou une lecture de fichier est en cours. */
   busy: boolean
+  /** Ce qu'on peut annuler ou rétablir ; null quand le dessin n'est pas affiché. */
+  history: { canUndo: boolean; canRedo: boolean } | null
+  onHistory: (action: HistoryAction) => void
   onChange: (view: DesignerView) => void
   onNewWindow: () => void
 }): React.JSX.Element {
@@ -50,6 +56,28 @@ function ViewSwitch({
       >
         Nouvelle fenêtre
       </button>
+      {history && (
+        <div className="view-history">
+          <button
+            type="button"
+            className="file-button"
+            disabled={!history.canUndo}
+            title="Annuler la dernière modification (Ctrl+Z)"
+            onClick={() => onHistory('annuler')}
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            className="file-button"
+            disabled={!history.canRedo}
+            title="Rétablir ce qui vient d’être annulé (Ctrl+Y)"
+            onClick={() => onHistory('retablir')}
+          >
+            Rétablir
+          </button>
+        </div>
+      )}
     </div>
   )
 }

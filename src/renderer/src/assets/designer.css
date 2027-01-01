@@ -63,6 +63,11 @@
   border-bottom: 1px solid #333;
 }
 
+.view-history {
+  display: flex;
+  gap: 6px;
+}
+
 .view-bar .mode-button:disabled {
   color: #666;
   cursor: default;

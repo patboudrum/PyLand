@@ -19,6 +19,7 @@ function render(result: ReadDesignResult, extra: Partial<Designer> = {}): string
     selection: null,
     select: nothing,
     message: null,
+    clearMessage: nothing,
     add: nothing,
     move: nothing,
     askRemove: nothing,
@@ -125,10 +126,27 @@ describe('boîtes et sélecteur', () => {
     expect(box([5, 9])).toContain('aux lignes 5, 9.')
     expect(box([5])).toMatch(/data-autofocus="true"[^>]*>Annuler</)
   })
-  it('bloque le dessin pendant le pas à pas', () => {
-    const html = renderToStaticMarkup(
-      <ViewSwitch view="code" locked busy={false} onChange={nothing} onNewWindow={nothing} />
+  const bar = (extra: Partial<React.ComponentProps<typeof ViewSwitch>>): string =>
+    renderToStaticMarkup(
+      <ViewSwitch
+        view="code"
+        locked={false}
+        busy={false}
+        history={null}
+        onHistory={nothing}
+        onChange={nothing}
+        onNewWindow={nothing}
+        {...extra}
+      />
     )
+  it('montre Annuler et Rétablir avec le dessin, selon ce qui est possible', () => {
+    expect(bar({})).not.toContain('Annuler')
+    const html = bar({ view: 'dessin', history: { canUndo: true, canRedo: false } })
+    expect(html).not.toMatch(/disabled=""[^>]*>Annuler</)
+    expect(html).toMatch(/disabled=""[^>]*>Rétablir</)
+  })
+  it('bloque le dessin pendant le pas à pas', () => {
+    const html = bar({ locked: true })
     expect(html).toMatch(/disabled=""[^>]*>Dessin</)
     expect(html).toMatch(/disabled=""[^>]*>Les deux</)
     expect(html).not.toMatch(/disabled=""[^>]*>Code</)

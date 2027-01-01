@@ -632,7 +632,10 @@ Essai préalable (1er janvier 2027) : CustomTkinter 6.0.0 (licence MIT, environ 
     - Avertissement, sans rien bloquer, si la fonction manque, est écrite sous la zone ou n'a pas les bons paramètres
     - Retirer le lien ou l'élément ne supprime jamais la fonction de l'élève
     - Testé avec de vraies fenêtres (chaque élément lance sa fonction) et en pilotant l'application, avec les deux bibliothèques
-- ⬜ **16D. L'usage réel** : enregistrer, rouvrir, annuler, cadres imbriqués
+- 🔄 **16D. L'usage réel** (plan validé)
+  - ✅ **16D1. Annuler, enregistrer, rouvrir** : Ctrl+Z, Ctrl+Y et boutons Annuler / Rétablir dans le dessin (un seul historique, celui du code) ; un fichier qui contient une fenêtre dessinée s'ouvre en « Les deux »
+    - Testé en pilotant l'application : dessiner, annuler, enregistrer, retoucher le fichier dans un autre éditeur, relancer PyLand, rouvrir, continuer, exécuter et cliquer dans la vraie fenêtre
+  - ⬜ **16D2. Les cadres** : cadre dans la palette, éléments glissés d'une grille à l'autre, cadres imbriqués, lignes et colonnes d'un cadre, confirmation avant de supprimer un cadre non vide
 
 Choix validés :
 - Un seul fichier `.py`, avec une zone « interface » protégée que seul le concepteur modifie ; l'élève écrit ses fonctions à côté. Le concepteur relit cette zone pour rouvrir le dessin ; s'il ne la reconnaît pas, il le dit et n'y touche pas
@@ -745,7 +748,7 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée. Plan de 16B validé ; 16B1 faite (la grille) et validée. 16B2 faite (les propriétés) et validée. Plan de 16C validé ; 16C1 faite (dessin et code ensemble) et validée. 16C2 faite (la fonction qui réagit au clic) et validée.
+1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée. Plan de 16B validé ; 16B1 faite (la grille) et validée. 16B2 faite (les propriétés) et validée. Plan de 16C validé ; 16C1 faite (dessin et code ensemble) et validée. 16C2 faite (la fonction qui réagit au clic) et validée. Plan de 16D validé ; 16D1 faite (annuler, rouvrir) et validée.
 
 1er janvier 2027 : feuille de route révisée. PySide6 abandonné, version 4 consacrée au mode Expert, version 5 ajoutée. Prochaine étape inchangée : 16 (le concepteur).
 

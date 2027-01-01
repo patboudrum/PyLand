@@ -1,5 +1,6 @@
 import Editor, { type OnMount } from '@monaco-editor/react'
 import { useCallback, useEffect, useImperativeHandle, useRef } from 'react'
+import type { HistoryAction } from '../../../shared/historyKeys'
 import { textChange } from '../../../shared/textChange'
 import { canHoldBreakpoint, MAX_BREAKPOINTS } from '../../../shared/stepDisplay'
 
@@ -21,6 +22,8 @@ export interface CodeEditorHandle {
    * restent à leur place, et Ctrl+Z annule ce seul changement. Faux si l'éditeur n'est pas prêt.
    */
   replaceText: (text: string, continuing?: boolean) => boolean
+  /** Annule ou rétablit la dernière modification, comme Ctrl+Z et Ctrl+Y dans le code. */
+  history: (action: HistoryAction) => void
   /** Lignes des points d'arrêt (ils suivent le texte quand l'élève modifie son code). */
   getBreakpoints: () => number[]
   /** À appeler quand tout le texte est remplacé : les points d'arrêt n'ont plus de sens. */
@@ -44,6 +47,8 @@ interface CodeEditorProps {
   showBreakpointMargin?: boolean
   /** Appelé quand l'élève pose ou retire un point d'arrêt. */
   onBreakpointsChange?: (lines: number[]) => void
+  /** Ce que l'historique permet maintenant. Une fonction stable : elle est lue au montage. */
+  onHistoryChange?: (canUndo: boolean, canRedo: boolean) => void
   ref?: React.Ref<CodeEditorHandle>
 }
 
@@ -59,6 +64,7 @@ function CodeEditor({
   readOnly = false,
   showBreakpointMargin = true,
   onBreakpointsChange,
+  onHistoryChange,
   ref
 }: CodeEditorProps): React.JSX.Element {
   const editorRef = useRef<MonacoEditor | null>(null)
@@ -238,6 +244,10 @@ function CodeEditor({
         const done = editor.executeEdits('pyland', [{ range, text: change.text }])
         return done
       },
+      history(action) {
+        const model = editorRef.current?.getModel()
+        void (action === 'annuler' ? model?.undo() : model?.redo())
+      },
       getBreakpoints,
       clearBreakpoints: () => showBreakpoints([])
     }),
@@ -257,6 +267,12 @@ function CodeEditor({
         highlight(line, lineKind)
         showDesignLines(designLines)
         setUpBreakpoints(editor, monaco)
+        const tellHistory = (): void => {
+          const model = editor.getModel()
+          onHistoryChange?.(model?.canUndo() ?? false, model?.canRedo() ?? false)
+        }
+        editor.onDidChangeModelContent(tellHistory)
+        editor.onDidChangeModel(tellHistory)
       }}
       options={{
         fontSize: 16,

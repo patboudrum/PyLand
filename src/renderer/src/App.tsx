@@ -21,6 +21,8 @@ import { showsLessonPanel, type AppMode } from '../../shared/mode'
 import { canRestart, lessonToResume, resolveMode } from '../../shared/resume'
 import { PythonBadge, PythonInstallGuide } from './components/PythonStatus'
 import { usePythonDetection } from './hooks/usePythonDetection'
+import { useHistoryKeys } from './hooks/useHistoryKeys'
+import type { HistoryAction } from '../../shared/historyKeys'
 import { useDesigner, type DesignerView } from './hooks/useDesigner'
 import { linesOfPart } from '../../shared/designer/program'
 import { useDocument } from './hooks/useDocument'
@@ -165,7 +167,24 @@ function App(): React.JSX.Element {
   // Pendant le pas à pas, c'est le code qu'on suit.
   const showDesign = canDesign && hasDesign && designer.view !== 'code' && !codeLocked
   const showBoth = showDesign && designer.view === 'deux'
-  const { selection } = designer
+  const { selection, clearMessage } = designer
+  // Annuler, rétablir : un seul historique, celui du code, que l'on dessine ou que l'on écrive.
+  const [history, setHistory] = useState({ canUndo: false, canRedo: false })
+  const onHistoryChange = useCallback(
+    (canUndo: boolean, canRedo: boolean): void =>
+      setHistory((old) =>
+        old.canUndo === canUndo && old.canRedo === canRedo ? old : { canUndo, canRedo }
+      ),
+    []
+  )
+  const changeHistory = useCallback(
+    (action: HistoryAction): void => {
+      clearMessage()
+      editorRef.current?.history(action)
+    },
+    [clearMessage]
+  )
+  useHistoryKeys(showDesign, changeHistory)
   const designLines = useMemo(
     () => (showBoth ? linesOfPart(code, selection) : undefined),
     [showBoth, code, selection]
@@ -411,6 +430,8 @@ function App(): React.JSX.Element {
               onChange={(next) =>
                 next !== 'code' && !hasDesign ? setChoosingLibrary(next) : designer.showView(next)
               }
+              history={showDesign ? history : null}
+              onHistory={changeHistory}
               onNewWindow={() => setChoosingLibrary(showBoth ? 'deux' : 'dessin')}
             />
           )}
@@ -427,6 +448,7 @@ function App(): React.JSX.Element {
                 errorLine={errorLine}
                 stepLine={stepLine}
                 designLines={designLines}
+                onHistoryChange={onHistoryChange}
                 readOnly={codeLocked}
                 showBreakpointMargin={showSteps || stepPhase !== null}
                 onBreakpointsChange={(lines) => {

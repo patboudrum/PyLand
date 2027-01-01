@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import type { ColorValue } from '../../../../shared/designer/design'
 import { colorProblem, PALETTE } from '../../../../shared/designer/colors'
+import { historyAction } from '../../../../shared/historyKeys'
 import { parseNumber, type NumberRule } from '../../../../shared/designer/fieldValues'
 
 /** Ligne du panneau : le nom français, et le nom du réglage dans le code. */
@@ -85,6 +86,15 @@ export function TextField({
       setDraft(null)
     },
     onKeyDown: (event: React.KeyboardEvent) => {
+      if (historyAction(event)) {
+        event.preventDefault()
+        // Ce qui n'est pas encore dans le programme s'efface d'abord. Sinon, l'historique du dessin
+        // (`useHistoryKeys`) annule d'un coup ce que l'élève vient de taper ici.
+        if (draft !== null && draft !== value) event.stopPropagation()
+        setDraft(null)
+        typing.current = false
+        return
+      }
       if (event.key === 'Enter' && !multiline) {
         // Sinon la même touche appuierait sur le bouton de la boîte qui vient peut-être de s'ouvrir.
         event.preventDefault()
