@@ -1,0 +1,121 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import type { Design, DesignElement } from '../../../../shared/designer/design'
+import type { ReadDesignResult } from '../../../../shared/designer/program'
+import { design, element, grid } from '../../../../shared/designer/designer.testkit'
+import type { Designer } from '../../hooks/useDesigner'
+import DesignerPanel from './DesignerPanel'
+import { NewWindowDialog, RemoveElementDialog } from './DesignerDialogs'
+import ViewSwitch from './ViewSwitch'
+
+const nothing = (): void => undefined
+
+function render(result: ReadDesignResult, extra: Partial<Designer> = {}): string {
+  const designer: Designer = {
+    result,
+    view: 'dessin',
+    showView: nothing,
+    selection: null,
+    select: nothing,
+    message: null,
+    add: nothing,
+    move: nothing,
+    askRemove: nothing,
+    pendingRemoval: null,
+    answerRemoval: nothing,
+    insertTrack: nothing,
+    removeTrack: nothing,
+    create: async () => undefined,
+    ...extra
+  }
+  return renderToStaticMarkup(<DesignerPanel designer={designer} onShowLine={nothing} />)
+}
+const draw = (d: Design, extra?: Partial<Designer>): string =>
+  render({ status: 'ok', design: d }, extra)
+const label = (name: string, place = {}): DesignElement =>
+  element('label', name, place, { text: `<${name}>` })
+
+describe('palette', () => {
+  const palette = (html: string): string[] =>
+    [...html.matchAll(/designer-palette-item"[^>]*>([^<]*)</g)].map((match) => match[1])
+  it('montre les éléments de la bibliothèque, sans le cadre', () => {
+    expect(palette(draw(design('tkinter')))).toEqual([
+      'Texte',
+      'Bouton',
+      'Champ de saisie',
+      'Case à cocher',
+      'Choix unique'
+    ])
+    expect(palette(draw(design('customtkinter')))).toContain('Interrupteur')
+  })
+})
+
+describe('fenêtre dessinée', () => {
+  it('montre le titre, les cases et les éléments à leur place', () => {
+    const html = draw(
+      design('tkinter', [label('a', { row: 1, column: 2, columnSpan: 2, sticky: 'ew' })])
+    )
+    expect(html).toContain('Essai')
+    expect(html).toContain('&lt;a&gt;') // le texte de l'élève n'est jamais du HTML
+    expect(html).toMatch(/grid-row:3 \/ span 1;grid-column:4 \/ span 2;justify-self:stretch/)
+    // 4 lignes au moins, et une colonne libre après la dernière occupée.
+    expect(html.match(/data-row=/g)).toHaveLength(4 * 5)
+  })
+
+  it('montre le contenu d’un cadre, sans cases où déposer', () => {
+    const html = draw(design('tkinter', [element('frame', 'c', {}, {}, grid([label('b')]))]))
+    expect(html).toContain('aria-label="Texte b, ligne 0, colonne 0"')
+    expect(html.match(/data-row=/g)).toHaveLength(4 * 3)
+  })
+
+  it('propose les actions de la sélection', () => {
+    const d = design('tkinter', [label('a')])
+    expect(draw(d, { selection: { kind: 'element', name: 'a' } })).toContain('Supprimer a')
+    const first = draw(d, { selection: { kind: 'track', axis: 'row', index: 0 } })
+    expect(first).toMatch(/Insérer une ligne avant.*la ligne.*0/)
+    expect(first).not.toContain('disabled')
+    // Une ligne après la dernière n'existe pas : rien à retirer.
+    expect(draw(d, { selection: { kind: 'track', axis: 'column', index: 2 } })).toMatch(
+      /disabled=""[^>]*>Retirer/
+    )
+  })
+
+  it('affiche pourquoi un geste est refusé', () => {
+    expect(draw(design('tkinter'), { message: 'Case prise.' })).toMatch(/role="alert">Case prise/)
+  })
+})
+
+describe('dessin impossible', () => {
+  it('donne la raison et la ligne', () => {
+    const html = render({ status: 'illisible', line: 7, message: 'Pas compris.' })
+    expect(html).toContain('Ligne 7 : Pas compris.')
+    expect(html).toContain('Voir la ligne 7')
+    expect(html).not.toContain('designer-palette')
+  })
+  it('n’affiche pas une grille démesurée', () => {
+    expect(draw(design('tkinter', [label('a', { row: 5000 })]))).toContain('dépasse 30 lignes')
+  })
+})
+
+describe('boîtes et sélecteur', () => {
+  it('propose les deux bibliothèques', () => {
+    const html = renderToStaticMarkup(<NewWindowDialog onCancel={nothing} onChoose={nothing} />)
+    expect(html).toContain('<strong>Tkinter</strong>')
+    expect(html).toContain('<strong>CustomTkinter</strong>')
+  })
+  it('prévient avant de supprimer un élément utilisé', () => {
+    const box = (lines: number[]): string =>
+      renderToStaticMarkup(
+        <RemoveElementDialog removal={{ name: 'champ1', lines }} onAnswer={nothing} />
+      )
+    expect(box([5])).toContain('à la ligne 5.')
+    expect(box([5, 9])).toContain('aux lignes 5, 9.')
+    expect(box([5])).toMatch(/data-autofocus="true"[^>]*>Annuler</)
+  })
+  it('bloque le dessin pendant le pas à pas', () => {
+    const html = renderToStaticMarkup(
+      <ViewSwitch view="code" locked busy={false} onChange={nothing} onNewWindow={nothing} />
+    )
+    expect(html).toMatch(/disabled=""[^>]*>Dessin</)
+  })
+})

@@ -1,5 +1,6 @@
 import Editor, { type OnMount } from '@monaco-editor/react'
 import { useCallback, useEffect, useImperativeHandle, useRef } from 'react'
+import { textChange } from '../../../shared/textChange'
 import { canHoldBreakpoint, MAX_BREAKPOINTS } from '../../../shared/stepDisplay'
 
 type MonacoEditor = Parameters<OnMount>[0]
@@ -15,6 +16,11 @@ export interface CodeEditorHandle {
    * dernière frappe et Ctrl+Z ferait perdre un mot de plus.
    */
   markUndoPoint: () => void
+  /**
+   * Remplace le texte en ne touchant que la partie différente : les points d'arrêt et le curseur
+   * restent à leur place, et Ctrl+Z annule ce seul changement. Faux si l'éditeur n'est pas prêt.
+   */
+  replaceText: (text: string) => boolean
   /** Lignes des points d'arrêt (ils suivent le texte quand l'élève modifie son code). */
   getBreakpoints: () => number[]
   /** À appeler quand tout le texte est remplacé : les points d'arrêt n'ont plus de sens. */
@@ -177,6 +183,21 @@ function CodeEditor({
       },
       markUndoPoint() {
         editorRef.current?.pushUndoStop()
+      },
+      replaceText(text) {
+        const editor = editorRef.current
+        const monaco = monacoRef.current
+        const model = editor?.getModel()
+        if (!editor || !monaco || !model) return false
+        const change = textChange(model.getValue(), text)
+        if (!change) return true
+        const start = model.getPositionAt(change.start)
+        const end = model.getPositionAt(change.end)
+        const range = monaco.Range.fromPositions(start, end)
+        editor.pushUndoStop()
+        const done = editor.executeEdits('pyland', [{ range, text: change.text }])
+        editor.pushUndoStop()
+        return done
       },
       getBreakpoints,
       clearBreakpoints: () => showBreakpoints([])

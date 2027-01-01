@@ -5,6 +5,9 @@ import ModeSwitch from './components/ModeSwitch'
 import RunControls from './components/RunControls'
 import StepBar from './components/StepBar'
 import VariablesPanel from './components/VariablesPanel'
+import DesignerPanel from './components/designer/DesignerPanel'
+import { NewWindowDialog, RemoveElementDialog } from './components/designer/DesignerDialogs'
+import ViewSwitch from './components/designer/ViewSwitch'
 import Console from './components/Console'
 import FileDialog from './components/FileDialog'
 import UnsavedDialog from './components/UnsavedDialog'
@@ -18,6 +21,7 @@ import { showsLessonPanel, type AppMode } from '../../shared/mode'
 import { canRestart, lessonToResume, resolveMode } from '../../shared/resume'
 import { PythonBadge, PythonInstallGuide } from './components/PythonStatus'
 import { usePythonDetection } from './hooks/usePythonDetection'
+import { useDesigner } from './hooks/useDesigner'
 import { useDocument } from './hooks/useDocument'
 import { useLessonDraft, type DraftTarget } from './hooks/useLessonDraft'
 import { useLessonFolder } from './hooks/useLessonFolder'
@@ -133,6 +137,35 @@ function App(): React.JSX.Element {
       if (stepPhase === 'pause') step()
     } else if (showSteps) start(true)
   }, [runState.running, stepPhase, showSteps, start, step])
+
+  // Concepteur d'interface (étape 16B) : en mode Créer, pour un programme qui a une fenêtre dessinée.
+  const { setCode: setDocumentCode } = doc
+  const replaceCode = useCallback(
+    (next: string): void => {
+      if (!editorRef.current?.replaceText(next)) setDocumentCode(next)
+    },
+    [setDocumentCode]
+  )
+  const designer = useDesigner({
+    code,
+    documentId,
+    startFromText: doc.startFromText,
+    replaceCode
+  })
+  const [choosingLibrary, setChoosingLibrary] = useState(false)
+  const canDesign = mode === 'creer'
+  const hasDesign = designer.result.status !== 'absente'
+  // Pendant le pas à pas, c'est le code qu'on suit.
+  const showDesign = canDesign && hasDesign && designer.view === 'dessin' && !codeLocked
+  const showLine = (line: number): void => {
+    if (!showDesign) {
+      editorRef.current?.goToLine(line)
+      return
+    }
+    designer.showView('code')
+    // L'éditeur était caché : il faut le laisser reprendre sa taille avant d'y chercher la ligne.
+    setTimeout(() => editorRef.current?.goToLine(line), 100)
+  }
 
   // « Revoir la leçon » (dans l'explication d'une erreur) : passe en mode Apprendre et montre la leçon.
   // Si l'élève annule la question « Enregistrer ? », il reste où il était.
@@ -356,8 +389,21 @@ function App(): React.JSX.Element {
           {stepPhase && (
             <StepBar phase={stepPhase} onStep={step} onStepOver={stepOver} onResume={resume} />
           )}
+          {canDesign && (
+            <ViewSwitch
+              view={showDesign ? 'dessin' : 'code'}
+              locked={codeLocked}
+              busy={doc.busy}
+              // Un programme sans fenêtre dessinée n'a rien à montrer : on propose d'en créer une.
+              onChange={(next) =>
+                next === 'dessin' && !hasDesign ? setChoosingLibrary(true) : designer.showView(next)
+              }
+              onNewWindow={() => setChoosingLibrary(true)}
+            />
+          )}
           <div className="app-work">
-            <div className="app-editor">
+            {showDesign && <DesignerPanel designer={designer} onShowLine={showLine} />}
+            <div className={showDesign ? 'app-editor app-editor-hidden' : 'app-editor'}>
               <CodeEditor
                 ref={editorRef}
                 value={doc.code}
@@ -378,7 +424,7 @@ function App(): React.JSX.Element {
             state={runState}
             onClear={clear}
             onInput={sendInput}
-            onGoToLine={(line) => editorRef.current?.goToLine(line)}
+            onGoToLine={showLine}
             onOpenLesson={(id) => void reviewLesson(id)}
             visibleLessonId={showsLessonPanel(mode) ? currentLessonId : null}
           />
@@ -386,6 +432,18 @@ function App(): React.JSX.Element {
       </div>
       {doc.unsavedName !== null && (
         <UnsavedDialog name={doc.unsavedName} onAnswer={doc.answerUnsaved} />
+      )}
+      {choosingLibrary && (
+        <NewWindowDialog
+          onCancel={() => setChoosingLibrary(false)}
+          onChoose={(library) => {
+            setChoosingLibrary(false)
+            void designer.create(library)
+          }}
+        />
+      )}
+      {designer.pendingRemoval && (
+        <RemoveElementDialog removal={designer.pendingRemoval} onAnswer={designer.answerRemoval} />
       )}
       {reset !== null && (
         <ResetDialog

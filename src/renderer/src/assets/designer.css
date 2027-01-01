@@ -1,0 +1,457 @@
+/* Concepteur d'interface : palette à gauche, fenêtre dessinée au centre, aide et actions en bas. */
+.app-editor-hidden {
+  display: none;
+}
+
+.view-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px;
+  background: #252526;
+  border-bottom: 1px solid #333;
+}
+
+.view-bar .mode-button:disabled {
+  color: #666;
+  cursor: default;
+}
+
+.designer {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  outline: none;
+  user-select: none;
+}
+
+.designer-dragging,
+.designer-dragging * {
+  cursor: grabbing !important;
+}
+
+.designer-palette {
+  flex: 0 0 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  overflow: auto;
+  background: #252526;
+  border-right: 1px solid #333;
+}
+
+.designer-palette h2 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #999;
+}
+
+.designer-palette-item {
+  padding: 7px 10px;
+  font-size: 13px;
+  text-align: left;
+  color: #ddd;
+  background: #333;
+  border: 1px solid #444;
+  border-radius: 4px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.designer-palette-item:hover {
+  background: #3e3e3e;
+}
+
+.designer-palette-item[aria-pressed='true'] {
+  color: #fff;
+  background: #0e639c;
+  border-color: #4fa3ff;
+}
+
+.designer-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.designer-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px;
+  background: #1e1e1e;
+}
+
+.designer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 5px 12px;
+  box-sizing: border-box;
+  font-size: 13px;
+  background: #252526;
+  border-top: 1px solid #333;
+}
+
+.designer-help,
+.designer-message {
+  flex: 1 1 200px;
+  color: #aaa;
+}
+
+.designer-message {
+  color: #f4a7a7;
+}
+
+.designer-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: #fff;
+  background: #0e639c;
+  border-radius: 4px;
+  pointer-events: none;
+  transform: translate(-200px, -200px);
+}
+
+.designer-unreadable {
+  flex: 1;
+  padding: 32px;
+  overflow: auto;
+  line-height: 1.5;
+}
+
+.designer-unreadable h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+/* La fenêtre dessinée. */
+.design-window {
+  width: max-content;
+  color: #000;
+  background: #f0f0f0;
+  border: 1px solid #555;
+  border-radius: 6px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 13px;
+}
+
+.design-customtkinter {
+  color: #1a1a1a;
+  background: #ebebeb;
+}
+
+.design-customtkinter.design-dark {
+  color: #dce4ee;
+  background: #242424;
+}
+
+.design-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 20px;
+  padding: 5px 10px;
+  color: #222;
+  background: #fff;
+}
+
+.design-dark .design-title {
+  color: #ddd;
+  background: #111;
+}
+
+.design-grid {
+  display: grid;
+}
+
+.design-track {
+  padding: 0;
+  font-size: 11px;
+  color: #777;
+  background: rgba(128, 128, 128, 0.15);
+  border: none;
+  cursor: pointer;
+}
+
+.design-dark .design-track {
+  color: #aaa;
+}
+
+.design-track:hover {
+  background: rgba(79, 163, 255, 0.35);
+}
+
+.design-track-selected {
+  color: #fff !important;
+  background: #0e639c !important;
+}
+
+.design-cell {
+  padding: 0;
+  background: transparent;
+  border: 1px dashed rgba(128, 128, 128, 0.35);
+  cursor: default;
+}
+
+.design-grid-placing .design-cell {
+  cursor: copy;
+}
+
+.design-cell-free {
+  background: rgba(46, 160, 67, 0.35);
+}
+
+.design-cell-taken {
+  background: rgba(218, 54, 51, 0.4);
+}
+
+.design-element {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  outline: 1px solid transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.design-element:hover {
+  outline-color: rgba(79, 163, 255, 0.7);
+}
+
+.design-element-selected,
+.design-element:focus-visible {
+  outline: 2px solid #1f8fff;
+  outline-offset: 2px;
+}
+
+/* En attendant une case, un élément ne gêne pas la visée. */
+.design-grid-placing .design-element {
+  pointer-events: none;
+}
+
+.design-track:focus-visible,
+.design-cell:focus-visible,
+.library-choice:focus-visible,
+.designer-palette-item:focus-visible {
+  outline: 2px solid #4fa3ff;
+  outline-offset: -2px;
+}
+
+.design-frame {
+  min-width: 60px;
+  min-height: 36px;
+  display: grid;
+}
+
+.design-frame > .dw-frame,
+.design-frame > .design-frame-grid {
+  grid-area: 1 / 1;
+}
+
+.design-frame-grid {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-content: start;
+}
+
+/* Les éléments : une ressemblance, pas le vrai rendu. */
+.dw {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.dw-label {
+  min-width: 10px;
+  min-height: 20px;
+}
+
+.dw-button {
+  min-height: 26px;
+  padding: 2px 10px;
+  background: #e6e6e6;
+  border: 1px solid #aaa;
+}
+
+.dw-entry {
+  justify-content: flex-start;
+  width: 140px;
+  min-height: 24px;
+  padding: 2px 6px;
+  background: #fff;
+  border: 1px solid #999;
+}
+
+.dw-check,
+.dw-radio,
+.dw-switch {
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.dw-mark {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #666;
+}
+
+.dw-radio .dw-mark {
+  border-radius: 50%;
+}
+
+.dw-mark-on {
+  background: #1f6aa5;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.dw-frame {
+  align-self: stretch;
+  border: 1px dotted #999;
+}
+
+.design-customtkinter .dw-button,
+.design-customtkinter .dw-menu {
+  min-width: 120px;
+  min-height: 28px;
+  gap: 10px;
+  color: #dce4ee;
+  background: #3b8ed0;
+  border: none;
+  border-radius: 6px;
+}
+
+.design-customtkinter.design-dark .dw-button,
+.design-customtkinter.design-dark .dw-menu {
+  background: #1f6aa5;
+}
+
+.design-customtkinter .dw-entry {
+  min-height: 28px;
+  color: #777;
+  background: #f9f9fa;
+  border: 2px solid #979da2;
+  border-radius: 6px;
+}
+
+.design-customtkinter.design-dark .dw-entry {
+  color: #aaa;
+  background: #343638;
+  border-color: #565b5e;
+}
+
+.design-customtkinter .dw-mark {
+  width: 20px;
+  height: 20px;
+  background: transparent;
+  border: 2px solid #3e454a;
+}
+
+.design-customtkinter.design-dark .dw-mark {
+  border-color: #949a9f;
+}
+
+.design-customtkinter .dw-check .dw-mark {
+  border-radius: 5px;
+}
+
+.design-customtkinter .dw-switch .dw-mark {
+  width: 34px;
+  height: 18px;
+  background: radial-gradient(circle at 9px center, #36719f 7px, #939ba2 7.5px);
+  border: none;
+  border-radius: 9px;
+}
+
+.design-customtkinter .dw-mark-on {
+  background: #3b8ed0;
+  border-color: #3b8ed0;
+  box-shadow: inset 0 0 0 3px #ebebeb;
+}
+
+.design-customtkinter .dw-switch .dw-mark-on {
+  background: radial-gradient(circle at 25px center, #36719f 7px, #3b8ed0 7.5px);
+  box-shadow: none;
+}
+
+.design-customtkinter .dw-frame {
+  background: #dbdbdb;
+  border: none;
+  border-radius: 6px;
+}
+
+.design-customtkinter.design-dark .dw-frame {
+  background: #2b2b2b;
+}
+
+.dw-slider {
+  position: relative;
+  width: 180px;
+  height: 8px;
+  margin: 8px;
+  background: #939ba2;
+  border-radius: 4px;
+}
+
+.dw-thumb {
+  position: absolute;
+  top: -4px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  background: #3b8ed0;
+  border-radius: 50%;
+}
+
+/* Choix de la bibliothèque (Nouvelle fenêtre). */
+.library-choices {
+  display: flex;
+  gap: 10px;
+}
+
+.library-choice {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  color: #ccc;
+  background: #1e1e1e;
+  border: 1px solid #3c3c3c;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.library-choice:hover {
+  border-color: #4fa3ff;
+}
+
+.library-choice strong {
+  font-size: 15px;
+  color: #fff;
+}

@@ -4,7 +4,7 @@
 import { LIBRARIES } from './catalog'
 import { checkDesign, type DesignProblem } from './checkDesign'
 import { WINDOW_NAME, type Design } from './design'
-import { definedNames } from './names'
+import { definedNames, linesWithNames } from './names'
 import { ZoneError } from './pythonSyntax'
 import { readZone } from './readZone'
 import { writeZone } from './writeZone'
@@ -86,6 +86,25 @@ export function readDesign(code: string): ReadDesignResult {
 export type WriteDesignResult =
   { status: 'ok'; code: string } | { status: 'refuse'; problems: DesignProblem[] }
 
+/** Noms créés par le code de l'élève, en dehors de la zone (sans le module `tk` ou `ctk`). */
+export function outsideNames(code: string): string[] {
+  const zone = findZone(code)
+  const outside = zone.status === 'ok' ? `${zone.before}\n${zone.after}` : code
+  const prefixes = Object.values(LIBRARIES).map((library): string => library.prefix)
+  return definedNames(outside).filter((name) => !prefixes.includes(name))
+}
+
+/** Lignes (à partir de 1) où le code de l'élève, en dehors de la zone, utilise l'un de ces noms. */
+export function linesUsing(code: string, names: readonly string[]): number[] {
+  const zone = findZone(code)
+  if (zone.status !== 'ok') return linesWithNames(code, names)
+  const shift = zone.firstLine - 1 + zone.content.split(/\r\n|\r|\n/).length - 1
+  return [
+    ...linesWithNames(zone.before, names),
+    ...linesWithNames(zone.after, names).map((line) => line + shift)
+  ]
+}
+
 /** Un nouveau programme qui ouvre la fenêtre dessinée. */
 export function newProgram(design: Design): WriteDesignResult {
   const problems = checkDesign(design)
@@ -119,9 +138,7 @@ export function updateProgram(code: string, design: Design): WriteDesignResult {
     return refuse('Ce programme n’a pas de zone d’interface.')
   if (current.design.library !== design.library)
     return refuse('La bibliothèque d’une fenêtre ne change pas après sa création.')
-  const imported = LIBRARIES[design.library].prefix
-  const usedNames = definedNames(`${zone.before}\n${zone.after}`).filter((n) => n !== imported)
-  const problems = checkDesign(design, usedNames)
+  const problems = checkDesign(design, outsideNames(code))
   if (problems.length > 0) return { status: 'refuse', problems }
   const content = writeZone(design)
     .map((line) => line + zone.newline)

@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest'
+import { LIBRARIES } from './catalog'
+import { checkDesign } from './checkDesign'
+import type { Design, DesignElement, DesignLibrary, ElementKind } from './design'
+import { design, element, grid, randomDesign } from './designer.testkit'
+import {
+  addElement,
+  emptyDesign,
+  findElement,
+  gridSize,
+  insertTrack,
+  isFree,
+  MAX_TRACKS,
+  moveElement,
+  namesRemovedWith,
+  removeElement,
+  removeTrack
+} from './editDesign'
+import { linesUsing, newProgram, outsideNames, readDesign, ZONE_END, ZONE_START } from './program'
+
+const label = (name: string, place = {}): DesignElement =>
+  element('label', name, place, { text: '' })
+const add = (d: Design, kind: ElementKind, row: number, used: string[] = []): Design => {
+  const result = addElement(d, kind, row, 0, used)
+  if (!result) throw new Error('case prise')
+  return result.design
+}
+const names = (d: Design): string[] => d.window.grid.children.map((e) => e.name)
+const places = (d: Design | null): number[][] =>
+  (d?.window.grid.children ?? []).map(({ place: p }) => [p.row, p.column, p.rowSpan, p.columnSpan])
+
+describe('ajouter', () => {
+  it.each<DesignLibrary>(['tkinter', 'customtkinter'])(
+    'chaque élément de la palette donne un programme valide (%s)',
+    (library) => {
+      let drawn = emptyDesign(library)
+      Object.keys(LIBRARIES[library].elements).forEach((kind, i) => {
+        drawn = add(drawn, kind as ElementKind, 2 * i)
+        drawn = add(drawn, kind as ElementKind, 2 * i + 1)
+      })
+      const program = newProgram(drawn)
+      if (program.status !== 'ok') throw new Error(JSON.stringify(program.problems))
+      expect(readDesign(program.code)).toEqual({ status: 'ok', design: drawn })
+    }
+  )
+
+  it('choisit un nom libre, aussi dans le code de l’élève', () => {
+    const drawn = add(add(emptyDesign('tkinter'), 'button', 0), 'button', 1, ['bouton2'])
+    expect(names(drawn)).toEqual(['bouton1', 'bouton3'])
+  })
+
+  it('met les choix uniques dans le même groupe, un seul coché', () => {
+    const drawn = add(add(emptyDesign('tkinter'), 'radio', 0), 'radio', 1)
+    expect(drawn.window.grid.children.map((e) => e.settings)).toEqual([
+      { text: 'Option 1', variable: 'choix', value: 'Option 1', checked: true },
+      { text: 'Option 2', variable: 'choix', value: 'Option 2', checked: false }
+    ])
+  })
+
+  it('refuse une case prise ou trop loin', () => {
+    const drawn = design('tkinter', [label('a', { columnSpan: 2 })])
+    expect(addElement(drawn, 'button', 0, 1)).toBeNull()
+    expect(addElement(drawn, 'button', MAX_TRACKS, 0)).toBeNull()
+  })
+})
+
+describe('déplacer', () => {
+  const drawn = design('tkinter', [label('a', { columnSpan: 2 }), label('b', { row: 1 })])
+  it('vers une case libre, même si elle touche son ancienne place', () => {
+    expect(places(moveElement(drawn, 'a', 0, 1))[0]).toEqual([0, 1, 1, 2])
+  })
+  it('refuse une case prise ou hors de la grille', () => {
+    expect(moveElement(drawn, 'a', 1, 0)).toBeNull()
+    expect(moveElement(drawn, 'b', -1, 0)).toBeNull()
+    expect(moveElement(drawn, 'absent', 5, 5)).toBeNull()
+  })
+  it('reste dans son cadre', () => {
+    const inside = design('tkinter', [
+      label('x', { row: 3 }),
+      element('frame', 'c', {}, {}, grid([label('y')]))
+    ])
+    const moved = moveElement(inside, 'y', 3, 0)!
+    expect(findElement(moved.window.grid, 'y')!.place.row).toBe(3)
+    expect(places(moved)).toEqual(places(inside))
+  })
+})
+
+describe('supprimer', () => {
+  const radio = (name: string, row: number, checked: boolean): DesignElement =>
+    element('radio', name, { row }, { text: '', variable: 'v', value: name, checked })
+  it('coche un autre choix si celui qui part était coché', () => {
+    const drawn = removeElement(design('tkinter', [radio('a', 0, true), radio('b', 1, false)]), 'a')
+    expect(drawn.window.grid.children[0].settings.checked).toBe(true)
+    expect(checkDesign(drawn)).toEqual([])
+  })
+  it('dit quels noms disparaissent du programme', () => {
+    const two = design('tkinter', [radio('a', 0, true), radio('b', 1, false)])
+    expect(namesRemovedWith(two, 'a')).toEqual(['a'])
+    expect(namesRemovedWith(removeElement(two, 'a'), 'b')).toEqual(['b', 'v'])
+    const frame = design('tkinter', [element('frame', 'c', {}, {}, grid([label('d')]))])
+    expect(namesRemovedWith(frame, 'c')).toEqual(['c', 'd'])
+  })
+})
+
+describe('lignes et colonnes', () => {
+  const drawn: Design = {
+    ...design('tkinter'),
+    window: {
+      title: '',
+      size: null,
+      grid: grid([label('a', { columnSpan: 3 }), label('b', { row: 1, column: 1 })], {
+        columns: { 1: 2 }
+      })
+    }
+  }
+  it('insère une colonne : les suivantes avancent, un élément étalé s’agrandit', () => {
+    const next = insertTrack(drawn, 'column', 1)!
+    expect(places(next)).toEqual([
+      [0, 0, 1, 4],
+      [1, 2, 1, 1]
+    ])
+    expect(next.window.grid.columns).toEqual({ 2: 2 })
+    expect(removeTrack(next, 'column', 1)).toEqual(drawn)
+  })
+  it('refuse de retirer une ligne occupée', () => {
+    expect(removeTrack(drawn, 'row', 1)).toBeNull()
+    expect(removeTrack(drawn, 'column', 1)).toBeNull()
+    expect(removeTrack(drawn, 'column', 2)).not.toBeNull()
+  })
+  it('compte les lignes et les colonnes, poids compris', () => {
+    expect(gridSize(grid())).toEqual({ rows: 0, columns: 0 })
+    expect(gridSize(drawn.window.grid)).toEqual({ rows: 2, columns: 3 })
+    expect(gridSize(grid([], { rows: { 4: 1 } }))).toEqual({ rows: 5, columns: 0 })
+  })
+  it('garde un dessin valide, quel que soit le geste', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const start = randomDesign('customtkinter', seed)
+      for (const axis of ['row', 'column'] as const)
+        for (let i = 0; i < 4; i++)
+          for (const next of [insertTrack(start, axis, i), removeTrack(start, axis, i)])
+            if (next) expect(checkDesign(next), `graine ${seed}`).toEqual([])
+      for (const { name } of start.window.grid.children)
+        expect(checkDesign(removeElement(start, name)), `graine ${seed}`).toEqual([])
+    }
+  })
+  it('isFree tient compte des lignes étalées', () => {
+    const place = { row: 1, column: 0, rowSpan: 1, columnSpan: 1 }
+    expect(isFree(grid([label('a', { rowSpan: 2 })]), place)).toBe(false)
+    expect(isFree(grid([label('a', { rowSpan: 2 })]), place, 'a')).toBe(true)
+  })
+})
+
+describe('le code de l’élève autour de la zone', () => {
+  const code = [
+    'import tkinter as tk', // 1
+    '# champ', // 2
+    'def dire():', // 3
+    '    texte = "champ"', // 4
+    '    print(f"Bonjour {champ.get()}")', // 5
+    '    autre.champ = champ2', // 6
+    '    message.config(text="""', // 7
+    'champ', // 8
+    '""" + champ.get())', // 9
+    ZONE_START, // 10
+    'fenetre = tk.Tk()', // 11
+    'champ = tk.Entry(fenetre)', // 12
+    ZONE_END, // 13
+    'champ.focus()', // 14
+    'fenetre.mainloop()' // 15
+  ]
+  it.each(['\n', '\r\n'])('donne les lignes qui utilisent un nom (%j)', (newline) => {
+    expect(linesUsing(code.join(newline), ['champ'])).toEqual([5, 9, 14])
+    expect(linesUsing(code.join(newline), ['message', 'champ2'])).toEqual([6, 7])
+    expect(linesUsing(code.join(newline), ['bouton'])).toEqual([])
+  })
+  it('donne les noms créés en dehors de la zone', () => {
+    expect(outsideNames(code.join('\n'))).toEqual(['dire'])
+  })
+})

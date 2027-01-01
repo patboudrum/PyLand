@@ -87,3 +87,23 @@ export function definedNames(code: string): string[] {
   }
   return [...names]
 }
+
+/** Commentaires et textes ; un texte `f"..."` peut contenir des noms, on le garde. */
+const COMMENT_OR_STRING =
+  /#[^\r\n]*|([a-z]{0,2})("{3}[\s\S]*?"{3}|'{3}[\s\S]*?'{3}|"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*')/gi
+
+/**
+ * Lignes (à partir de 1) qui utilisent l'un de ces noms. Les commentaires, les textes ordinaires et
+ * les attributs (`autre.nom`) ne comptent pas. Sert à prévenir l'élève : en cas de doute, une ligne
+ * de trop vaut mieux qu'une ligne oubliée.
+ */
+export function linesWithNames(code: string, names: readonly string[]): number[] {
+  const wanted = new Set(names.map((name) => name.normalize('NFKC')))
+  const bare = code.replace(COMMENT_OR_STRING, (text: string, prefix: string | undefined) =>
+    prefix && /f/i.test(prefix) ? text : text.replace(/[^\r\n]/g, ' ')
+  )
+  return bare.split(/\r\n|\r|\n/).flatMap((line, i) => {
+    const words = line.matchAll(new RegExp(`(?<![\\p{L}\\p{Nd}_.])${NAME}`, 'gu'))
+    return [...words].some(([word]) => wanted.has(word.normalize('NFKC'))) ? [i + 1] : []
+  })
+}
