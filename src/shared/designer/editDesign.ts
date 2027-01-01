@@ -127,7 +127,8 @@ function freeName(base: string, taken: ReadonlySet<string>): { name: string; num
   return { name: `${base}${number}`, number }
 }
 
-function takenNames(design: Design, usedNames: readonly string[]): Set<string> {
+/** Tous les noms déjà pris : ceux du dessin, et ceux du code de l'élève (`usedNames`). */
+export function takenNames(design: Design, usedNames: readonly string[]): Set<string> {
   const names = new Set([...usedNames, WINDOW_NAME, LIBRARIES[design.library].prefix])
   for (const { name, settings } of allElements(design.window.grid)) {
     names.add(name)

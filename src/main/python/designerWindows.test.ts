@@ -11,10 +11,12 @@ import {
   allElements,
   type Design,
   type DesignLibrary,
-  type ElementKind
+  type ElementKind,
+  type Settings
 } from '../../shared/designer/design'
-import { randomDesign } from '../../shared/designer/designer.testkit'
-import { newProgram } from '../../shared/designer/program'
+import { design, element, randomDesign } from '../../shared/designer/designer.testkit'
+import { newProgram, updateProgram } from '../../shared/designer/program'
+import { addFunction, commandProblem } from '../../shared/designer/studentFunctions'
 import { librariesEnv } from './libraries'
 import { pythonsWithTkinter } from './pythons.testkit'
 
@@ -133,6 +135,64 @@ describe.skipIf(pythons.length === 0).each(pythons.map((p) => [p.version, p] as 
         real.forEach((window, i) => expect(window, programs[i]).toEqual(expected(designs[i])))
       },
       120_000
+    )
+
+    it.each<DesignLibrary>(['tkinter', 'customtkinter'])(
+      '%s : chaque élément lance la fonction créée pour lui',
+      async (library) => {
+        const settings: Partial<Record<ElementKind, Settings>> = {
+          button: { text: 'B' },
+          check: { text: 'C', checked: false, ...(library === 'tkinter' && { variable: 'v' }) },
+          radio: { text: 'R', variable: 'choix', value: 'r', checked: true },
+          switch: { text: 'I', checked: false },
+          slider: { from: 0, to: 10 },
+          menu: { values: ['un', 'deux'] }
+        }
+        const kinds = (Object.keys(LIBRARIES[library].elements) as ElementKind[]).filter((kind) =>
+          LIBRARIES[library].elements[kind]!.settings.some((s) => s.id === 'command')
+        )
+        const all = kinds.map((kind, row) => element(kind, `e_${kind}`, { row }, settings[kind]))
+        const first = newProgram(design(library, all))
+        if (first.status !== 'ok') throw new Error(JSON.stringify(first.problems))
+        let { code } = first
+        for (const e of all) {
+          code = addFunction(code, `agir_${e.name}`, e)!.code
+          expect(commandProblem(code, e.kind, `agir_${e.name}`)).toBeNull()
+          e.settings = { ...e.settings, command: `agir_${e.name}` }
+        }
+        const linked = updateProgram(code, design(library, all))
+        if (linked.status !== 'ok') throw new Error(JSON.stringify(linked.problems))
+
+        // À la place de `mainloop()` : on se sert de chaque élément, comme l'élève.
+        const use = `fenetre.update()
+from types import SimpleNamespace
+for nom, e in list(globals().items()):
+    if nom.startswith("e_"):
+        if nom == "e_slider":
+            e._clicked(SimpleNamespace(x=0, y=5))
+        elif nom == "e_menu":
+            e._dropdown_callback("deux")
+        elif hasattr(e, "invoke"):
+            e.invoke()
+        else:
+            e.toggle()
+fenetre.destroy()
+`
+        const file = join(dir, `commands-${library}.py`)
+        await writeFile(file, linked.code.replace('fenetre.mainloop()\n', use), 'utf8')
+        const { stdout } = await promisify(execFile)(python.executable, ['-X', 'utf8', file], {
+          env: { ...process.env, ...librariesEnv(librariesDir) }
+        })
+        const expectedLine: Partial<Record<ElementKind, string>> = {
+          slider: 'Nouvelle valeur de e_slider : 0',
+          menu: 'Nouvelle valeur de e_menu : deux'
+        }
+        const lines = stdout.trim().split(/\r?\n/)
+        expect(lines.map((line) => line.replace(/\.0$/, ''))).toEqual(
+          kinds.map((kind) => expectedLine[kind] ?? `Clic sur e_${kind}`)
+        )
+      },
+      60_000
     )
 
     it('les couleurs proposées sont connues de Tkinter, et « transparent » de CustomTkinter', async () => {

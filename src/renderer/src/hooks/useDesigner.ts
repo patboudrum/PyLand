@@ -10,6 +10,7 @@ import {
   moveElement,
   removeElement,
   removeTrack,
+  setSetting,
   type Axis
 } from '../../../shared/designer/editDesign'
 import {
@@ -20,6 +21,7 @@ import {
   updateProgram,
   type ReadDesignResult
 } from '../../../shared/designer/program'
+import { addFunction, newFunctionProblem } from '../../../shared/designer/studentFunctions'
 
 /** `deux` : le dessin et le code en même temps. */
 export type DesignerView = 'code' | 'dessin' | 'deux'
@@ -48,6 +50,8 @@ export interface PendingChange {
 }
 
 export interface Designer {
+  /** Le programme entier, pour connaître les fonctions de l'élève. */
+  code: string
   /** Ce que contient la zone « Interface » du programme, relu à chaque changement du code. */
   result: ReadDesignResult
   view: DesignerView
@@ -63,6 +67,8 @@ export interface Designer {
   change: (change: DesignChange, options?: ChangeOptions) => void
   /** Pourquoi ce changement serait refusé, ou null. */
   problem: (change: DesignChange) => string | null
+  /** Écrit une nouvelle fonction, la relie à l'élément, puis la montre dans le code. */
+  createFunction: (elementName: string, functionName: string) => void
   pendingChange: PendingChange | null
   answerChange: (confirmed: boolean) => void
   insertTrack: (axis: Axis, index: number) => void
@@ -77,6 +83,8 @@ interface DesignerOptions {
   startFromText: (content: string) => Promise<number | null>
   /** Remplace le texte de l'éditeur, en gardant les points d'arrêt et l'historique (Ctrl+Z). */
   replaceCode: (code: string, continuing: boolean) => void
+  /** Amène le curseur à la fin d'une ligne du code. */
+  editLine: (line: number) => void
 }
 
 const TAKEN = 'Cette case est déjà occupée.'
@@ -90,7 +98,8 @@ export function useDesigner({
   code,
   documentId,
   startFromText,
-  replaceCode
+  replaceCode,
+  editLine
 }: DesignerOptions): Designer {
   const result = useMemo(() => readDesign(code), [code])
   const design = result.status === 'ok' ? result.design : null
@@ -168,6 +177,7 @@ export function useDesigner({
   }
 
   return {
+    code,
     result,
     view,
     showView,
@@ -192,6 +202,31 @@ export function useDesigner({
       if (!next) return NO_ROOM
       const written = updateProgram(code, next)
       return written.status === 'refuse' ? written.problems[0].message : null
+    },
+    createFunction: (elementName, functionName) => {
+      const element = design && findElement(design.window.grid, elementName)
+      if (!element) return
+      const added = addFunction(code, functionName, element)
+      const refusal = newFunctionProblem(code, design, functionName)
+      if (!added || refusal) {
+        setMessage(refusal)
+        return
+      }
+      const linked = updateProgram(
+        added.code,
+        setSetting(design, elementName, 'command', functionName)
+      )
+      if (linked.status === 'refuse') {
+        setMessage(linked.problems[0].message)
+        return
+      }
+      setMessage(null)
+      // En deux fois pour garder les points d'arrêt placés entre la fonction et l'élément ; c'est la
+      // même action pour l'élève : un seul Ctrl+Z annule les deux.
+      replaceCode(added.code, false)
+      replaceCode(linked.code, true)
+      if (view === 'dessin') setStored({ documentId, view: 'deux' })
+      editLine(added.line)
     },
     pendingChange,
     answerChange: (confirmed) => {

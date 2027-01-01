@@ -2,13 +2,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { design, element } from '../../../../shared/designer/designer.testkit'
 import type { Design } from '../../../../shared/designer/design'
+import { ZONE_END, ZONE_START } from '../../../../shared/designer/program'
 import type { Designer, Selection } from '../../hooks/useDesigner'
 import PropertiesPanel from './PropertiesPanel'
 
 /** Le panneau ne lit que la sélection ; le reste sert aux gestes. */
-const panel = (d: Design, selection: Selection = null): string =>
+const panel = (d: Design, selection: Selection = null, code = ''): string =>
   renderToStaticMarkup(
-    <PropertiesPanel designer={{ selection } as unknown as Designer} design={d} />
+    <PropertiesPanel designer={{ selection, code } as unknown as Designer} design={d} />
   )
 const labels = (html: string): string[] =>
   [...html.matchAll(/class="prop-label">([^<]*?) *</g)].map((match) => match[1])
@@ -46,8 +47,27 @@ describe('panneau des propriétés', () => {
     ])
     expect(html).toContain('<code>fg</code>')
     expect(html).toContain('value="red"')
-    // La fonction d'un bouton viendra avec l'étape 16C.
-    expect(html).not.toContain('command')
+  })
+
+  it('propose les fonctions écrites au-dessus de la zone, et prévient si la fonction manque', () => {
+    const d = (command?: string): Design =>
+      design('tkinter', [element('button', 'ok', {}, { text: '', ...(command && { command }) })])
+    const code = `def agir():\n    pass\n${ZONE_START}\n${ZONE_END}\ndef trop_bas():\n    pass\n`
+    const choices = (html: string): string[] =>
+      [
+        ...html
+          .split('<code>command</code>')[1]
+          .split('</select>')[0]
+          .matchAll(/<option[^>]*>([^<]*)/g)
+      ].map((m) => m[1])
+    const none = panel(d(), one('ok'), code)
+    expect(choices(none)).toEqual(['Aucune', 'agir'])
+    expect(none).toContain('Créer une fonction')
+    expect(none).not.toContain('prop-warning')
+    expect(panel(d('agir'), one('ok'), code)).not.toContain('prop-warning')
+    const missing = panel(d('absente'), one('ok'), code)
+    expect(choices(missing)).toEqual(['Aucune', 'agir', 'absente'])
+    expect(missing).toMatch(/prop-warning"[^>]*>« absente » n’existe pas/)
   })
 
   it('montre deux couleurs quand le programme en donne une par mode', () => {

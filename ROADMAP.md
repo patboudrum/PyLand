@@ -623,11 +623,15 @@ Essai préalable (1er janvier 2027) : CustomTkinter 6.0.0 (licence MIT, environ 
     - Renommer un élément encore utilisé dans le code : PyLand prévient et donne les lignes, comme pour une suppression
     - Lignes et colonnes de la fenêtre : on peut les faire s'étirer
     - La fonction d'un bouton (`command`) est gardée si elle est dans le code, mais se choisira avec 16C
-- 🔄 **16C. Le lien avec le code** (plan validé)
+- ✅ **16C. Le lien avec le code** (plan validé)
   - ✅ **16C1. Voir le code en dessinant** : affichage « Les deux », lignes de l'élément, de la ligne, de la colonne ou de la fenêtre choisis allumées en bleu
     - Code à droite du dessin si la fenêtre de PyLand fait au moins 1400 pixels de large, sinon dessous ; il reste modifiable, et le dessin suit
     - Testé en pilotant l'application, aux deux tailles
-  - ⬜ **16C2. La fonction qui réagit au clic** : champ « Fonction » dans les propriétés, création de la fonction (avec un `print`) au-dessus de la zone, avertissement si elle manque
+  - ✅ **16C2. La fonction qui réagit au clic** : champ « Fonction » dans les propriétés (aucune, une fonction déjà écrite, ou une nouvelle, avec un `print`, au-dessus de la zone)
+    - Un curseur ou un menu déroulant envoie sa valeur : la fonction créée a un paramètre
+    - Avertissement, sans rien bloquer, si la fonction manque, est écrite sous la zone ou n'a pas les bons paramètres
+    - Retirer le lien ou l'élément ne supprime jamais la fonction de l'élève
+    - Testé avec de vraies fenêtres (chaque élément lance sa fonction) et en pilotant l'application, avec les deux bibliothèques
 - ⬜ **16D. L'usage réel** : enregistrer, rouvrir, annuler, cadres imbriqués
 
 Choix validés :
@@ -741,7 +745,7 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée. Plan de 16B validé ; 16B1 faite (la grille) et validée. 16B2 faite (les propriétés) et validée. Plan de 16C validé ; 16C1 faite (dessin et code ensemble) et validée.
+1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée. Plan de 16B validé ; 16B1 faite (la grille) et validée. 16B2 faite (les propriétés) et validée. Plan de 16C validé ; 16C1 faite (dessin et code ensemble) et validée. 16C2 faite (la fonction qui réagit au clic) et validée.
 
 1er janvier 2027 : feuille de route révisée. PySide6 abandonné, version 4 consacrée au mode Expert, version 5 ajoutée. Prochaine étape inchangée : 16 (le concepteur).
 

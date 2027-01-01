@@ -65,6 +65,14 @@ function findZone(code: string): ZoneSearch {
   }
 }
 
+/** Le code de l'élève au-dessus et en dessous de la zone. null : pas de zone lisible. */
+export function aroundZone(code: string): { above: string; below: string; newline: string } | null {
+  const zone = findZone(code)
+  if (zone.status !== 'ok') return null
+  const { before, after, newline } = zone
+  return { above: before.slice(0, before.lastIndexOf(ZONE_START)), below: after, newline }
+}
+
 export type ReadDesignResult =
   | { status: 'ok'; design: Design }
   /** Le programme n'a pas de zone : il n'a pas été fait avec le concepteur. */

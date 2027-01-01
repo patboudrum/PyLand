@@ -8,8 +8,8 @@ type MonacoApi = Parameters<OnMount>[1]
 type DecorationsCollection = ReturnType<MonacoEditor['createDecorationsCollection']>
 
 export interface CodeEditorHandle {
-  /** Place le curseur au début d'une ligne et y amène la vue. */
-  goToLine: (line: number) => void
+  /** Place le curseur au début (ou à la fin) d'une ligne et y amène la vue. */
+  goToLine: (line: number, atEnd?: boolean) => void
   /**
    * Sépare ce qui précède de ce qui suit dans l'historique (Ctrl+Z). À appeler juste avant de
    * remplacer le texte de l'extérieur (Recommencer) : sinon Monaco fusionne ce remplacement avec la
@@ -211,10 +211,11 @@ function CodeEditor({
   useImperativeHandle(
     ref,
     () => ({
-      goToLine(line) {
+      goToLine(line, atEnd = false) {
         const editor = editorRef.current
         if (!editor) return
-        editor.setPosition({ lineNumber: line, column: 1 })
+        const column = atEnd ? (editor.getModel()?.getLineMaxColumn(line) ?? 1) : 1
+        editor.setPosition({ lineNumber: line, column })
         editor.revealLineInCenterIfOutsideViewport(line)
         editor.focus()
       },

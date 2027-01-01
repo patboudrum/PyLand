@@ -147,11 +147,16 @@ function App(): React.JSX.Element {
     },
     [setDocumentCode]
   )
+  // L'éditeur vient peut-être d'apparaître : on le laisse prendre sa taille avant d'y aller.
+  const editLine = useCallback((line: number): void => {
+    setTimeout(() => editorRef.current?.goToLine(line, true), 100)
+  }, [])
   const designer = useDesigner({
     code,
     documentId,
     startFromText: doc.startFromText,
-    replaceCode
+    replaceCode,
+    editLine
   })
   // Choix de la bibliothèque d'une nouvelle fenêtre : l'affichage à montrer ensuite, ou null.
   const [choosingLibrary, setChoosingLibrary] = useState<DesignerView | null>(null)

@@ -82,6 +82,32 @@ textarea.prop-input {
   color: #f4a7a7;
 }
 
+/* Un conseil sur le code de l'élève : rien n'est refusé. */
+.prop-warning {
+  margin: -4px 0 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #e2b93d;
+}
+
+.prop-create {
+  margin-bottom: 10px;
+}
+
+.prop-new-function {
+  margin-bottom: 12px;
+  padding: 8px;
+  background: #1e1e1e;
+  border: 1px solid #3c3c3c;
+  border-radius: 4px;
+}
+
+.prop-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
 .prop-help {
   margin: 14px 0 0;
   font-size: 12px;
@@ -101,11 +127,12 @@ textarea.prop-input {
 }
 
 .prop-step:hover:enabled,
-.prop-small:hover {
+.prop-small:hover:enabled {
   background: #3e3e3e;
 }
 
-.prop-step:disabled {
+.prop-step:disabled,
+.prop-small:disabled {
   color: #666;
   cursor: default;
 }

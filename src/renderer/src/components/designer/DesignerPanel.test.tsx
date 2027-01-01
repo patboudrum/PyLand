@@ -12,6 +12,7 @@ const nothing = (): void => undefined
 
 function render(result: ReadDesignResult, extra: Partial<Designer> = {}): string {
   const designer: Designer = {
+    code: '',
     result,
     view: 'dessin',
     showView: nothing,
@@ -23,6 +24,7 @@ function render(result: ReadDesignResult, extra: Partial<Designer> = {}): string
     askRemove: nothing,
     change: nothing,
     problem: () => null,
+    createFunction: nothing,
     pendingChange: null,
     answerChange: nothing,
     insertTrack: nothing,

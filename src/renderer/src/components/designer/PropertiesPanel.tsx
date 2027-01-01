@@ -28,6 +28,7 @@ import {
   withAlignment
 } from '../../../../shared/designer/fieldValues'
 import type { Designer } from '../../hooks/useDesigner'
+import CommandField from './CommandField'
 import { CheckField, ChoiceField, ColorField, NumberField, TextField } from './PropertyFields'
 
 /** Polices proposées : présentes sous Windows, et remplacées par une proche ailleurs. */
@@ -230,7 +231,17 @@ function SettingField({
         />
       )
     case 'function':
-      return null // étape 16C : choisir ou créer la fonction qui réagit au clic
+      return (
+        <CommandField
+          // Une création commencée pour un élément ne passe pas à un autre.
+          key={name}
+          designer={designer}
+          design={design}
+          element={element}
+          label={label}
+          onChange={(next) => designer.change(set(next))}
+        />
+      )
   }
 }
 
