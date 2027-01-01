@@ -545,6 +545,13 @@ Limites : pas de points, de niveaux, de classement, de son ni de fenêtre qui in
   - Testé : règles, enregistrement, vraies leçons du dépôt (tests automatiques) ; reprise d'une ancienne base, cinq échecs puis réussite, réinitialisation en pilotant l'application
 - Réinitialiser la progression efface aussi les jours et les badges
 
+### ✅ Publication de la version 2.0.0
+
+- ✅ Numéro de version 2.0.0, installateur construit (`dist/pyland-2.0.0-setup.exe`)
+- ✅ Application empaquetée (`dist/win-unpacked`) pilotée : reprise d'une progression de la 1.1.0, vérification, badges, pas à pas, réinitialisation
+- ✅ Installateur lancé et essayé par Patrick (1er janvier 2027) : tout fonctionne
+- ✅ Mise en ligne sur GitHub (étiquette `v2.0.0`, page de version avec l’installateur)
+
 ## Version 3 : concepteur d'interface Tkinter *(aperçu)*
 
 - ⬜ Glisser-déposer de widgets, génération du code dans un seul sens (visuel vers code)
@@ -593,6 +600,6 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée ; 11B faite (déblocage) et validée : étape 11 terminée. Plan de l'étape 12 validé ; 12A faite (projets en étapes) et validée ; 12B faite (la calculatrice) et validée ; 12C faite (projets existants en étapes) et validée : étape 12 terminée. Plan de l'étape 13 validé ; 13A faite (carte du parcours) et validée ; 13B faite (jours d'apprentissage) et validée ; 13C faite (badges) et validée : étape 13 terminée.
+31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée ; 11B faite (déblocage) et validée : étape 11 terminée. Plan de l'étape 12 validé ; 12A faite (projets en étapes) et validée ; 12B faite (la calculatrice) et validée ; 12C faite (projets existants en étapes) et validée : étape 12 terminée. Plan de l'étape 13 validé ; 13A faite (carte du parcours) et validée ; 13B faite (jours d'apprentissage) et validée ; 13C faite (badges) et validée : étape 13 terminée. 1er janvier 2027 : **version 2.0.0 publiée**.
 
 31 décembre 2026 : étapes 1 à 8 terminées (8D close), bouton « Réinitialiser la progression » validé. Installateur Windows testé sur un ordinateur sans Python : **version 1 complète**. Plan des leçons à venir (étape 9) validé ; 9A faite et validée ; 9B faite et validée ; 9C faite et validée ; 9D faite et validée ; 9E faite et validée ; 9F faite et validée ; 9G faite (dossier durable par leçon et chapitre 14) et validée ; 9H faite (chapitre 15, SQLite) et validée ; 9I faite (chapitre 16, les classes) et validée ; 9J faite (chapitre 17, projet final) et validée : étape 9 terminée.
