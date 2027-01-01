@@ -8,6 +8,8 @@
    dessin disparaît un instant, pendant une frappe incomplète. */
 .app-work-both {
   position: relative;
+  /* C'est sa largeur qui compte, pas celle de PyLand : le panneau de leçon en prend une partie. */
+  container-type: inline-size;
 }
 
 .app-work-both .app-editor {
@@ -27,8 +29,34 @@
   box-sizing: border-box;
 }
 
+/* Peu de place (à côté d'une leçon) : le code prend toute la largeur, sous le dessin. */
+@container (max-width: 900px) {
+  .app-work-both .app-editor {
+    left: 0;
+    right: 0;
+  }
+
+  .app-work-both .designer {
+    align-self: flex-start;
+    height: 55%;
+  }
+
+  .app-work-both .designer-main {
+    height: 100%;
+  }
+
+  .designer-palette {
+    flex-basis: 130px;
+    box-sizing: border-box;
+  }
+
+  .app-work .designer-properties {
+    flex-basis: 210px;
+  }
+}
+
 /* Assez de place : le code se met à droite. */
-@media (min-width: 1400px) {
+@container (min-width: 1400px) {
   .app-work-both .app-editor {
     position: static;
     flex: 0 0 38%;

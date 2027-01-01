@@ -35,7 +35,7 @@ import { useProgress } from './hooks/useProgress'
 import { useToolUnlock } from './hooks/useToolUnlock'
 import { useVerification } from './hooks/useVerification'
 import { errorLineToShow } from '../../shared/runError'
-import { isToolUnlocked, isToolVisible } from '../../shared/tools'
+import { isToolUnlocked, isToolVisible, type ToolId } from '../../shared/tools'
 import { STEP_SHORTCUT, stepLineToShow } from '../../shared/stepDisplay'
 import { VERIFY_SHORTCUT } from '../../shared/verifyDisplay'
 
@@ -83,10 +83,9 @@ function App(): React.JSX.Element {
   // Pas à pas : visible en mode Créer, ou une fois débloqué par sa leçon (étape 11). Si les leçons
   // ne peuvent pas être lues, il reste visible.
   const chapters = lessons.catalog?.chapters ?? (lessons.error !== null ? [] : null)
-  const stepUnlocked =
-    progress.loaded && chapters !== null
-      ? isToolUnlocked('pas-a-pas', chapters, progress.lessons)
-      : null
+  const unlocked = (tool: ToolId): boolean | null =>
+    progress.loaded && chapters !== null ? isToolUnlocked(tool, chapters, progress.lessons) : null
+  const stepUnlocked = unlocked('pas-a-pas')
   const showSteps = isToolVisible(mode, stepUnlocked)
   const { announced: stepAnnounced, dismiss: dismissStepAnnouncement } = useToolUnlock(stepUnlocked)
   const currentLessonId = lessons.current?.id ?? null
@@ -141,7 +140,10 @@ function App(): React.JSX.Element {
     } else if (showSteps) start(true)
   }, [runState.running, stepPhase, showSteps, start, step])
 
-  // Concepteur d'interface (étape 16B) : en mode Créer, pour un programme qui a une fenêtre dessinée.
+  // Concepteur d'interface (étape 16B) : visible en mode Créer, ou une fois débloqué par sa leçon.
+  const designUnlocked = unlocked('concepteur')
+  const { announced: designAnnounced, dismiss: dismissDesignAnnouncement } =
+    useToolUnlock(designUnlocked)
   const { setCode: setDocumentCode } = doc
   const replaceCode = useCallback(
     (next: string, continuing: boolean): void => {
@@ -162,8 +164,11 @@ function App(): React.JSX.Element {
   })
   // Choix de la bibliothèque d'une nouvelle fenêtre : l'affichage à montrer ensuite, ou null.
   const [choosingLibrary, setChoosingLibrary] = useState<DesignerView | null>(null)
-  const canDesign = mode === 'creer'
   const hasDesign = designer.result.status !== 'absente'
+  // En mode Apprendre, seulement pour un programme qui contient une fenêtre dessinée : créer une
+  // fenêtre ouvre un nouveau programme, et ferait quitter la leçon.
+  const canCreateDesign = mode === 'creer'
+  const canDesign = isToolVisible(mode, designUnlocked) && (canCreateDesign || hasDesign)
   // Pendant le pas à pas, c'est le code qu'on suit.
   const showDesign = canDesign && hasDesign && designer.view !== 'code' && !codeLocked
   const showBoth = showDesign && designer.view === 'deux'
@@ -388,6 +393,17 @@ function App(): React.JSX.Element {
           </button>
         </div>
       )}
+      {designAnnounced && showsLessonPanel(mode) && (
+        <div className="tool-unlocked" role="status">
+          <span>
+            Nouvel outil : le <strong>concepteur</strong>. Il dessine une fenêtre et écrit son code
+            à ta place. En mode Créer, commence par <strong>Nouvelle fenêtre</strong>.
+          </span>
+          <button type="button" onClick={dismissDesignAnnouncement} aria-label="Fermer le message">
+            ×
+          </button>
+        </div>
+      )}
       {doc.error && (
         <div className="file-error" role="alert">
           <span>{doc.error}</span>
@@ -432,7 +448,9 @@ function App(): React.JSX.Element {
               }
               history={showDesign ? history : null}
               onHistory={changeHistory}
-              onNewWindow={() => setChoosingLibrary(showBoth ? 'deux' : 'dessin')}
+              onNewWindow={
+                canCreateDesign ? () => setChoosingLibrary(showBoth ? 'deux' : 'dessin') : undefined
+              }
             />
           )}
           <div className={showBoth ? 'app-work app-work-both' : 'app-work'}>

@@ -8,7 +8,7 @@ import type { AppMode } from './mode'
 import type { LessonProgress } from './progress'
 
 /** Noms acceptés dans le champ `debloque` de `meta.yaml`. */
-export const TOOLS = ['pas-a-pas'] as const
+export const TOOLS = ['pas-a-pas', 'concepteur'] as const
 export type ToolId = (typeof TOOLS)[number]
 
 export function isToolId(value: unknown): value is ToolId {

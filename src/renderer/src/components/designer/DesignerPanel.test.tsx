@@ -168,6 +168,10 @@ describe('boîtes et sélecteur', () => {
     expect(html).not.toMatch(/disabled=""[^>]*>Annuler</)
     expect(html).toMatch(/disabled=""[^>]*>Rétablir</)
   })
+  it('ne propose une nouvelle fenêtre que si c’est possible (mode Créer)', () => {
+    expect(bar({})).toContain('Nouvelle fenêtre')
+    expect(bar({ onNewWindow: undefined })).not.toContain('Nouvelle fenêtre')
+  })
   it('bloque le dessin pendant le pas à pas', () => {
     const html = bar({ locked: true })
     expect(html).toMatch(/disabled=""[^>]*>Dessin</)

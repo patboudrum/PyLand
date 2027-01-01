@@ -7,7 +7,7 @@ const LABELS: Record<DesignerView, string> = {
   deux: 'Les deux'
 }
 
-/** Barre au-dessus de l'éditeur, en mode Créer : Code, Dessin ou les deux, et Nouvelle fenêtre. */
+/** Barre au-dessus de l'éditeur : Code, Dessin ou les deux, et (mode Créer) Nouvelle fenêtre. */
 function ViewSwitch({
   view,
   locked,
@@ -26,7 +26,8 @@ function ViewSwitch({
   history: { canUndo: boolean; canRedo: boolean } | null
   onHistory: (action: HistoryAction) => void
   onChange: (view: DesignerView) => void
-  onNewWindow: () => void
+  /** Absent en mode Apprendre : un nouveau programme ferait quitter la leçon. */
+  onNewWindow?: () => void
 }): React.JSX.Element {
   return (
     <div className="view-bar">
@@ -47,15 +48,17 @@ function ViewSwitch({
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        className="file-button"
-        disabled={busy}
-        title="Nouveau programme avec une fenêtre à dessiner"
-        onClick={onNewWindow}
-      >
-        Nouvelle fenêtre
-      </button>
+      {onNewWindow && (
+        <button
+          type="button"
+          className="file-button"
+          disabled={busy}
+          title="Nouveau programme avec une fenêtre à dessiner"
+          onClick={onNewWindow}
+        >
+          Nouvelle fenêtre
+        </button>
+      )}
       {history && (
         <div className="view-history">
           <button

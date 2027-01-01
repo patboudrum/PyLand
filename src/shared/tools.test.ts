@@ -55,6 +55,7 @@ describe('isToolVisible', () => {
 
 it('isToolId ne connaît que les outils existants', () => {
   expect(isToolId('pas-a-pas')).toBe(true)
+  expect(isToolId('concepteur')).toBe(true)
   expect(isToolId('debogueur')).toBe(false)
   expect(isToolId(3)).toBe(false)
 })

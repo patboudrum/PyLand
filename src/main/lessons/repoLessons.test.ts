@@ -18,7 +18,10 @@ describe('dossier lecons/ du dépôt', () => {
       .flatMap((chapter) => chapter.lessons)
       .filter((lesson) => lesson.unlocks.length > 0)
       .map((lesson) => [lesson.id, lesson.unlocks])
-    expect(unlocking).toEqual([['05-boucles/04-pas-a-pas', ['pas-a-pas']]])
+    expect(unlocking).toEqual([
+      ['05-boucles/04-pas-a-pas', ['pas-a-pas']],
+      ['20-concepteur/01-dessiner-fenetre', ['concepteur']]
+    ])
   })
 
   // Le lecteur relit tout le dossier à chaque leçon : la durée grandit avec leur nombre.

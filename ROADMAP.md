@@ -645,15 +645,21 @@ Choix validés :
 - Placement dans une grille (`grid`), pas de placement libre au pixel
 - Pas de commentaire dans la zone : il est refusé avec un message, jamais effacé en silence
 - La bibliothèque se choisit à la création du dessin, sans conversion ensuite
-- Mode Créer seulement, jusqu'au déblocage par la leçon de 17A ; « Nouvelle fenêtre » crée toujours un nouveau programme
+- En mode Créer, puis aussi en mode Apprendre une fois débloqué par la leçon de 17A ; « Nouvelle fenêtre » crée toujours un nouveau programme
 - Case occupée : dépôt refusé. Élément encore utilisé dans le code : PyLand prévient et donne les lignes, sans modifier le code de l'élève
 - Une seule fenêtre par programme. Le dessin est une approximation ; Exécuter montre le vrai rendu
 
 À prévoir dès 16A : pouvoir ajouter plus tard d'autres éléments et d'autres fenêtres sans refaire le moteur (concepteur complet, étape 26).
 
-### ⬜ Étape 17 : projets et publication
+### 🔄 Étape 17 : projets et publication
 
-- ⬜ **17A. Chapitre 20** : une leçon qui débloque le concepteur, puis un projet guidé, le carnet d'adresses en fenêtre (CustomTkinter + SQLite)
+- 🔄 **17A. Chapitre 20, « Dessiner ses fenêtres »** (plan validé)
+  - ✅ **17A1. Le concepteur en mode Apprendre, et sa leçon** : outil débloqué par « Dessiner une fenêtre » (un champ, un bouton, un texte et sa fonction)
+    - En mode Apprendre, la barre Code / Dessin / Les deux n'apparaît que si le programme contient une fenêtre dessinée ; « Nouvelle fenêtre » reste en mode Créer
+    - La disposition suit la place disponible à côté de la leçon : code à droite, en dessous, ou en dessous sur toute la largeur
+    - La leçon se réussit aussi sans le dessin : PyLand juge la fenêtre
+    - Testé en faisant la leçon dans l'application, à trois tailles de fenêtre
+  - ⬜ **17A2. Projet guidé, « Le carnet en fenêtre »** (CustomTkinter + SQLite), 4 étapes : dessiner la fenêtre, ajouter et afficher, chercher, supprimer. La liste des contacts est un simple texte, un contact par ligne (choix de Patrick)
 - ⬜ **17B. Publication de la version 3.0.0**
 
 ## Version 4 : le mode Expert *(objectif validé par Patrick le 1er janvier 2027, détail à valider étape par étape)*
@@ -750,7 +756,7 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée. Plan de 16B validé ; 16B1 faite (la grille) et validée. 16B2 faite (les propriétés) et validée. Plan de 16C validé ; 16C1 faite (dessin et code ensemble) et validée. 16C2 faite (la fonction qui réagit au clic) et validée. Plan de 16D validé ; 16D1 faite (annuler, rouvrir) et validée. 16D2 faite (les cadres) et validée : étape 16 terminée.
+1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée. Plan de 16B validé ; 16B1 faite (la grille) et validée. 16B2 faite (les propriétés) et validée. Plan de 16C validé ; 16C1 faite (dessin et code ensemble) et validée. 16C2 faite (la fonction qui réagit au clic) et validée. Plan de 16D validé ; 16D1 faite (annuler, rouvrir) et validée. 16D2 faite (les cadres) et validée : étape 16 terminée. Plan de 17A validé ; 17A1 faite (le concepteur en mode Apprendre et sa leçon) et validée.
 
 1er janvier 2027 : feuille de route révisée. PySide6 abandonné, version 4 consacrée au mode Expert, version 5 ajoutée. Prochaine étape inchangée : 16 (le concepteur).
 
