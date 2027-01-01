@@ -45,7 +45,7 @@ npm run fetch:wheels
 npm run dev
 ```
 
-`fetch:wheels` télécharge pytest et debugpy, nécessaires à la correction des exercices et au pas à pas.
+`fetch:wheels` télécharge pytest et debugpy, nécessaires à la correction des exercices et au pas à pas, ainsi que CustomTkinter, livré avec PyLand.
 
 | Commande            | Rôle                                                       |
 | ------------------- | ---------------------------------------------------------- |
@@ -60,3 +60,4 @@ Les leçons sont de simples fichiers dans [`lecons/`](lecons/), séparés du cod
 
 - **Code** : [LGPL 3.0](LICENSE)
 - **Leçons** : [Creative Commons BY-SA 4.0](lecons/LICENSE)
+- **Bibliothèques Python livrées avec l'application** : CustomTkinter (MIT), darkdetect (BSD 3 clauses) et packaging (Apache 2.0 ou BSD 2 clauses) ; leurs licences sont dans le dossier `bibliotheques` de l'application

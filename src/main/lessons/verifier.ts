@@ -28,6 +28,8 @@ export interface VerifyOptions {
   studentCode: string
   /** Fichiers fournis avec la leçon : chaque exécution du programme en reçoit une copie neuve. */
   files?: readonly LessonFile[]
+  /** Bibliothèques livrées avec PyLand, que le programme de l'élève peut importer. */
+  librariesDir?: string
   /** Dossier où créer le dossier temporaire de la vérification. */
   baseDir: string
   /** Limite de temps de toute la vérification. */
@@ -144,6 +146,8 @@ export function startVerification(options: VerifyOptions): VerifyHandle {
             PYLAND_STUDENT_FILE: studentFile,
             PYLAND_RESULTS_FILE: resultsFile,
             PYLAND_FILES_DIR: filesDir,
+            // Pour le programme de l'élève seulement : pytest garde ses propres bibliothèques.
+            PYLAND_LIBRARIES_DIR: options.librariesDir ?? '',
             PYLAND_RUN_TIMEOUT: String(runTimeout)
           }
         }

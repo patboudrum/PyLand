@@ -1,44 +1,17 @@
-import { execFile } from 'child_process'
 import { existsSync } from 'fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { promisify } from 'util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { RawVerification } from '../../shared/verify'
-import { detectPython } from '../python/detector'
 import { createPytestEnv } from '../python/pytestEnv'
-import type { PythonOk } from '../python/runner'
+import { pythonsWithTkinter } from '../python/pythons.testkit'
 import { parseResults, startVerification } from './verifier'
 
 // L'outil `fenetre` des leçons Tkinter, avec un vrai Tkinter et un vrai pytest, sur chaque version
 // de Python installée (3.13 a Tk 8.6, 3.14 a Tk 9.0). Ignoré sans Tkinter, sans écran ou sans `wheels/`.
 const wheelsDir = join(process.cwd(), 'wheels')
-const noScreen = process.platform === 'linux' && !process.env['DISPLAY']
-const detection = await detectPython(process.platform)
-const run = promisify(execFile)
-
-/** Les versions à essayer : sous Windows, toutes celles du lanceur `py` ; ailleurs, celle détectée. */
-async function installedPythons(): Promise<PythonOk[]> {
-  if (detection.status !== 'ok') return []
-  if (process.platform !== 'win32') return detection.tkinter ? [detection] : []
-  const found: PythonOk[] = []
-  for (const version of ['3.13', '3.14']) {
-    try {
-      const { stdout } = await run('py', [
-        `-${version}`,
-        '-c',
-        'import sys, platform, tkinter; print(sys.executable); print(platform.python_version())'
-      ])
-      const [executable, full] = stdout.trim().split(/\r?\n/)
-      found.push({ ...detection, executable, version: full })
-    } catch {
-      // version absente, ou sans Tkinter
-    }
-  }
-  return found
-}
-const pythons = existsSync(wheelsDir) && !noScreen ? await installedPythons() : []
+const pythons = existsSync(wheelsDir) ? await pythonsWithTkinter() : []
 const T = 90_000
 
 const PROGRAM = `import tkinter as tk

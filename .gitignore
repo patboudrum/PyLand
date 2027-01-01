@@ -6,4 +6,6 @@ out
 *.log*
 # Fichiers d'installation de pytest, téléchargés par `npm run fetch:wheels`
 wheels
+# Bibliothèques livrées avec PyLand (CustomTkinter), préparées par la même commande
+bibliotheques
 .vitest/

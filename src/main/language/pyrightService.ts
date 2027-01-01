@@ -46,6 +46,8 @@ export interface LanguageServiceOptions {
    * sont cherchés à part, dans le dossier du document.
    */
   rootDir: string
+  /** Bibliothèques livrées avec PyLand, que le programme de l'élève peut importer. */
+  librariesDir?: string
   /** Python de l'élève (pour connaître ses modules). null : seuls les modules standard sont connus. */
   getPythonPath: () => Promise<string | null>
   /** Délai maximal d'une requête, en ms. Au-delà : liste vide, l'éditeur reste fluide. */
@@ -97,7 +99,7 @@ const MAX_CONSECUTIVE_TIMEOUTS = 3
 function settingsFor(
   section: string | undefined,
   pythonPath: string | null,
-  documentDir: string
+  extraPaths: string[]
 ): unknown {
   if (section !== 'python') return {}
   return {
@@ -109,8 +111,7 @@ function settingsFor(
       // Pas de suggestions qui ajouteraient des `import` tout seuls.
       autoImportCompletions: false,
       useLibraryCodeForTypes: true,
-      // Les fichiers à côté du programme de l'élève : `import mon_module` doit fonctionner.
-      extraPaths: [documentDir]
+      extraPaths
     }
   }
 }
@@ -223,8 +224,11 @@ export function createLanguageService(options: LanguageServiceOptions): Language
     )
     const target: Session = { child, documentDir, connection, openDocument: null }
 
+    // Les fichiers à côté du programme de l'élève (`import mon_module` doit fonctionner), puis les
+    // bibliothèques de PyLand : le même ordre que Python.
+    const extraPaths = [documentDir, ...(options.librariesDir ? [options.librariesDir] : [])]
     connection.onRequest('workspace/configuration', (params: { items: { section?: string }[] }) =>
-      params.items.map((item) => settingsFor(item.section, pythonPath, documentDir))
+      params.items.map((item) => settingsFor(item.section, pythonPath, extraPaths))
     )
     connection.onRequest('client/registerCapability', () => null)
     connection.onRequest('client/unregisterCapability', () => null)

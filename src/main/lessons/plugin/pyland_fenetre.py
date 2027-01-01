@@ -30,6 +30,8 @@ SORTES = [
     ("CTkCheckBox", "case"),
     ("CTkSwitch", "case"),
     ("CTkRadioButton", "option"),
+    ("CTkOptionMenu", "liste"),
+    ("CTkComboBox", "liste"),
     ("CTkFrame", "cadre"),
     ("CTkScrollableFrame", "cadre"),
     ("Checkbutton", "case"),

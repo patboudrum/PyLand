@@ -29,17 +29,20 @@ export interface PythonIpc {
   ensurePython: () => Promise<PythonOk | null>
   /** Prépare l'environnement de pytest (le crée au premier besoin). */
   ensurePytestEnv: () => Promise<PytestEnvOutcome>
+  /** Dossier des bibliothèques livrées avec PyLand (CustomTkinter). */
+  librariesDir: string
 }
 
-/** Fichiers d'installation de pytest : `wheels/` à la racine en développement, dans les ressources une fois installée. */
-function wheelsRoot(): string {
-  return app.isPackaged ? join(process.resourcesPath, 'wheels') : join(app.getAppPath(), 'wheels')
+/** Dossier livré avec PyLand : à la racine en développement, dans les ressources une fois installée. */
+function shippedDir(name: 'wheels' | 'bibliotheques'): string {
+  return join(app.isPackaged ? process.resourcesPath : app.getAppPath(), name)
 }
 
 export function registerPythonIpc(
   files: FileService,
   folders: Pick<LessonFolders, 'prepare'>
 ): PythonIpc {
+  const librariesDir = shippedDir('bibliotheques')
   let lastOk: PythonOk | null = null
   let current: RunHandle | null = null
   let busy = false
@@ -69,7 +72,7 @@ export function registerPythonIpc(
   // L'environnement de pytest vit dans le dossier de données de PyLand, jamais chez l'élève.
   const pytestEnv = createPytestEnv({
     venvDir: join(app.getPath('userData'), 'pytest-env'),
-    wheelsDir: wheelsRoot()
+    wheelsDir: shippedDir('wheels')
   })
 
   async function ensurePytestEnv(): Promise<PytestEnvOutcome> {
@@ -204,6 +207,7 @@ export function registerPythonIpc(
       }
       const options = {
         python: lastOk,
+        librariesDir,
         ...(workDir !== null && { workDir }),
         ...(target.kind === 'file' ? { filePath: target.path } : { code, baseDir: runsDir })
       }
@@ -277,5 +281,5 @@ export function registerPythonIpc(
   // Ne jamais laisser un programme d'élève tourner après la fermeture de PyLand.
   app.on('before-quit', () => current?.kill())
 
-  return { ensurePython, ensurePytestEnv }
+  return { ensurePython, ensurePytestEnv, librariesDir }
 }

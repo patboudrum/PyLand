@@ -48,6 +48,7 @@ export function registerLessonsIpc(
   const verifier = createLessonVerifier({
     reader,
     ensurePytestEnv: python.ensurePytestEnv,
+    librariesDir: python.librariesDir,
     baseDir: join(app.getPath('temp'), 'pyland-verify'),
     onValidated: (lessonId) => progress.markValidated(lessonId),
     onStagePassed: (lessonId, stage) => progress.recordStagePassed(lessonId, stage),

@@ -5,6 +5,7 @@ import { dirname, join } from 'path'
 import type { PythonDetection } from '../../shared/python'
 import { createNewlineNormalizer } from '../../shared/newlines'
 import type { OutputStream, RunExitEvent } from '../../shared/run'
+import { librariesEnv } from './libraries'
 
 export type PythonOk = Extract<PythonDetection, { status: 'ok' }>
 
@@ -32,6 +33,8 @@ interface CommonRunOptions {
   workDir?: string
   /** Arguments de Python placés avant le programme (exécution pas à pas : le lanceur et ses options). */
   launcherArgs?: string[]
+  /** Bibliothèques livrées avec PyLand, que le programme peut importer. */
+  librariesDir?: string
   events: RunEvents
 }
 
@@ -87,6 +90,7 @@ export async function startRun(options: StartRunOptions): Promise<RunHandle> {
     stdio: ['pipe', 'pipe', 'pipe'],
     env: {
       ...process.env,
+      ...librariesEnv(options.librariesDir),
       PYTHONIOENCODING: 'utf-8',
       PYTHONUNBUFFERED: '1',
       // Évite de remplir le dossier de l'élève de dossiers `__pycache__`.

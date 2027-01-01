@@ -112,7 +112,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - `npm run lint` : vérification du style de code
 - `npm run build` : typecheck + compilation dans `out/`
 - `npm run build:win` : installateur Windows
-- `npm run fetch:wheels` : télécharge les fichiers d'installation de pytest et de debugpy dans `wheels/` (internet requis ; lancé automatiquement par les commandes `build:*` ; `-- --force` pour retélécharger)
+- `npm run fetch:wheels` : télécharge les fichiers d'installation de pytest et de debugpy dans `wheels/`, et prépare CustomTkinter dans `bibliotheques/` (internet requis ; lancé automatiquement par les commandes `build:*` ; `-- --force` pour retélécharger)
 
 - `npm test` : tests unitaires (Vitest, fichiers `*.test.ts` à côté du code). À lancer depuis PowerShell : sous Git Bash, `vitest run <fichier>` échoue (« reading 'config' »)
 - Simuler l'absence de Python (dev uniquement) : `PYLAND_SIMULATE_NO_PYTHON=1 npm run dev`
@@ -166,6 +166,12 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Marqueur `pyland-env.json` (Python de base + liste des wheels) : si l'un change, l'environnement est recréé ; sinon réutilisé après un `import pytest`. Des appels simultanés partagent un seul travail ; un échec n'est jamais mémorisé.
 - `wheels/` (non versionné) : `npm run fetch:wheels` (version de pytest fixée dans `scripts/fetch-wheels.mjs`). En dev : `wheels/` à la racine ; installée : `resources/wheels` (`extraResources`).
 - Canal `pytest:ensure` / `window.api.ensurePytestEnv()` (le chemin du Python de l'environnement ne quitte pas le processus principal) ; `PythonIpc.ensurePytestEnv()` pour les autres modules du processus principal. Types et messages d'échec : `src/shared/pytestEnv.ts`.
+
+## Bibliothèques livrées (CustomTkinter)
+
+- `bibliotheques/` (non versionné, versions fixées dans `scripts/fetch-wheels.mjs`, copié dans `resources/bibliotheques`) : CustomTkinter, darkdetect et packaging, déjà décompressés. Rien n'est installé chez l'élève. Garder les dossiers `.dist-info` : ils contiennent les licences.
+- `src/main/python/libraries.ts` (`librariesEnv`) donne ce dossier au programme par `PYTHONPATH`, avant celui de l'élève : **la version de PyLand l'emporte sur la sienne**. Utilisé par `startRun` (Exécuter et pas à pas, option `librariesDir`). Vérifier : variable `PYLAND_LIBRARIES_DIR`, lue par `pyland_plugin.py` pour le seul programme de l'élève (pytest n'y a pas accès). Autocomplétion : `extraPaths`, après le dossier du document. Le chemin vient de `PythonIpc.librariesDir`.
+- Dossier absent : seul `import customtkinter` échoue. Tests : `libraries.test.ts` (toutes les versions installées, `pythonsWithTkinter` dans `pythons.testkit.ts`).
 
 ## Exécution pas à pas (debugpy)
 

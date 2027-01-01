@@ -186,6 +186,6 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 - Badges : huit, annoncés en une ligne après une vérification et acquis pour de bon ; demander de l’aide n’en fait jamais perdre
 - Progression : base SQLite locale
 - Version 3 (plan validé le 1er janvier 2027, détail dans `ROADMAP.md`) : d’abord les leçons Tkinter, puis CustomTkinter, puis le concepteur d’interface ; une version 2.1.0 livre ces leçons avant le concepteur
-- CustomTkinter (aspect moderne) : livrée avec PyLand et utilisable sans internet, sans modifier le Python de l’élève
+- CustomTkinter (aspect moderne) : livrée avec PyLand et utilisable sans internet, sans modifier le Python de l’élève ; cette version passe avant celle que l’élève aurait installée (un réglage pour choisir est envisagé plus tard)
 - Concepteur : un seul fichier `.py`, avec une zone « interface » protégée que seul le concepteur modifie et relit ; placement des éléments dans une grille
 - Autocomplétion Pyright : intégrée à la version 1, en sous-étape 3D de la feuille de route

@@ -20,6 +20,7 @@ export function registerLanguageIpc(files: FileService, python: PythonIpc): Lang
     env: { ELECTRON_RUN_AS_NODE: '1' },
     serverScript: toUnpackedPath(require.resolve('pyright/langserver.index.js')),
     rootDir: files.defaultDir,
+    librariesDir: python.librariesDir,
     getPythonPath: async () => (await python.ensurePython())?.executable ?? null
   })
 

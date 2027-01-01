@@ -281,6 +281,9 @@ def _execute(entrees, delai, ajout=None, avant=None, fichiers=None, pilote=None)
     folder = _new_folder(fichiers)
     env = dict(os.environ)
     env.update(PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1", PYTHONDONTWRITEBYTECODE="1")
+    # Les bibliothèques livrées avec PyLand, comme avec Exécuter (voir src/main/python/libraries.ts).
+    chemins = [env.get("PYLAND_LIBRARIES_DIR"), env.get("PYTHONPATH")]
+    env["PYTHONPATH"] = os.pathsep.join(chemin for chemin in chemins if chemin)
     options = {}
     if os.name == "nt":
         options["creationflags"] = CREATE_NO_WINDOW

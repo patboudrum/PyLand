@@ -573,9 +573,13 @@ Essai préalable (1er janvier 2027) : CustomTkinter 6.0.0 (licence MIT, environ 
   - Ajouté à la demande de Patrick : message « Tu y es presque » quand un texte imposé diffère d'une ou deux lettres ; leçon `07-fonctions/04` « Avec ou sans parenthèses ? » (fonction donnée ou lancée), avec 3 cas d'erreurs
   - Corrigé au passage : Vérifier annonçait une erreur qui n'existait pas après `fenetre.title = "..."`
 
-### ⬜ Étape 15 : CustomTkinter
+### 🔄 Étape 15 : CustomTkinter
 
-- ⬜ **15A. Livrer la bibliothèque avec PyLand** : disponible sans internet pour Exécuter, le pas à pas, Vérifier et l'autocomplétion, sans modifier le Python de l'élève
+- ✅ **15A. Livrer la bibliothèque avec PyLand** : disponible sans internet pour Exécuter, le pas à pas, Vérifier et l'autocomplétion, sans modifier le Python de l'élève
+  - Dossier `bibliotheques/` (1,7 Mo, licences comprises) préparé par `npm run fetch:wheels` et donné au programme par `PYTHONPATH` : rien à installer, aucune attente
+  - La version de PyLand passe avant celle que l'élève aurait installée (choix de Patrick)
+  - Vérifier reconnaît aussi les menus déroulants de CustomTkinter
+  - Testé avec Python 3.13 et 3.14, et dans l'application empaquetée sous Windows ; pas sous macOS ni Linux
 - ⬜ **15B. Chapitre 19, « Des interfaces modernes »** (4 leçons) : passer de Tkinter à CustomTkinter, en clair et en sombre ; couleurs et polices ; cadres et fenêtre qui s'étire ; interrupteurs, curseurs et menus. Une leçon précise qu'en dehors de PyLand il faut `pip install customtkinter`
   - Pas de forme `class App(ctk.CTk)` : elle demande l'héritage, que PyLand n'enseigne pas
 - ⬜ **15C. Publication de la version 2.1.0** : les 9 leçons, sans attendre le concepteur
@@ -606,6 +610,7 @@ Choix validés :
 - ⬜ Tuteur IA optionnel qui pose des questions plutôt que de donner la réponse
 - ⬜ Mode enseignant : classes, assignation de leçons, suivi de la progression
 - ⬜ Installation de paquets avec pip
+- ⬜ Onglet « Paramètres », quand il y aura plusieurs réglages à y mettre ; dont le choix entre les bibliothèques de PyLand et celles de l'élève (idée de Patrick ; un seul endroit à changer : `src/main/python/libraries.ts`, et l'ordre de `extraPaths` pour l'autocomplétion)
 - ⬜ Version web pour les premières leçons (Pyodide, sans Tkinter ni PySide6)
 
 ---
@@ -639,7 +644,7 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-1er janvier 2027 : plan de la version 3 validé (étapes 14 à 17, avec CustomTkinter). 14A faite et validée. 14B faite et validée.
+1er janvier 2027 : plan de la version 3 validé (étapes 14 à 17, avec CustomTkinter). 14A faite et validée. 14B faite et validée. Plan de 15A validé ; 15A faite et validée.
 
 31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée ; 11B faite (déblocage) et validée : étape 11 terminée. Plan de l'étape 12 validé ; 12A faite (projets en étapes) et validée ; 12B faite (la calculatrice) et validée ; 12C faite (projets existants en étapes) et validée : étape 12 terminée. Plan de l'étape 13 validé ; 13A faite (carte du parcours) et validée ; 13B faite (jours d'apprentissage) et validée ; 13C faite (badges) et validée : étape 13 terminée. 1er janvier 2027 : **version 2.0.0 publiée**.
 

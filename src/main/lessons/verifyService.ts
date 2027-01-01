@@ -19,6 +19,8 @@ export interface LessonVerifier {
 export interface LessonVerifierOptions {
   reader: Pick<LessonReader, 'getVerification'>
   ensurePytestEnv: () => Promise<PytestEnvOutcome>
+  /** Bibliothèques livrées avec PyLand. */
+  librariesDir?: string
   /** Dossier où créer les dossiers temporaires. */
   baseDir: string
   timeoutMs?: VerifyOptions['timeoutMs']
@@ -90,6 +92,7 @@ export function createLessonVerifier(options: LessonVerifierOptions): LessonVeri
           testsSource: lesson.testsSource,
           studentCode,
           files: lesson.files,
+          librariesDir: options.librariesDir,
           baseDir: options.baseDir,
           timeoutMs: options.timeoutMs,
           runTimeoutSeconds: options.runTimeoutSeconds
