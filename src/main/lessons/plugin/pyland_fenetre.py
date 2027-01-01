@@ -343,7 +343,8 @@ def _deplacer(fenetre, valeur, numero):
         raise Impossible(
             f"Ton curseur va de {debut:g} à {fin:g} : on ne peut pas le mettre sur {valeur:g}."
         )
-    widget.set(valeur)
+    # À la souris, CustomTkinter donne toujours un nombre à virgule : 70.0, jamais 70.
+    widget.set(float(valeur) if _est_ctk(widget) else valeur)
     _prevenir(widget)
 
 

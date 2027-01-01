@@ -236,6 +236,8 @@ const ANSWERS: StudentAnswer[] = [
   ['mode en français', L4, change(L4, ['"dark"', '"sombre"']), 'doit passer en sombre'],
   ['limites oubliées', L4, change(L4, ['from_=0, to=100, ', '']), 'il va de 0 à 1'],
   ['valeur à virgule', L4, change(L4, ['int(valeur)', 'float(valeur)']), 'affiche int(valeur)'],
+  ['int oublié', L4, change(L4, ['{int(valeur)}', '{valeur}']), 'affiche int(valeur)'],
+  ['round au lieu de int', L4, change(L4, ['int(valeur)', 'round(valeur)']), null],
   [
     'fonction du curseur sans paramètre',
     L4,
