@@ -580,8 +580,13 @@ Essai préalable (1er janvier 2027) : CustomTkinter 6.0.0 (licence MIT, environ 
   - La version de PyLand passe avant celle que l'élève aurait installée (choix de Patrick)
   - Vérifier reconnaît aussi les menus déroulants de CustomTkinter
   - Testé avec Python 3.13 et 3.14, et dans l'application empaquetée sous Windows ; pas sous macOS ni Linux
-- ⬜ **15B. Chapitre 19, « Des interfaces modernes »** (4 leçons) : passer de Tkinter à CustomTkinter, en clair et en sombre ; couleurs et polices ; cadres et fenêtre qui s'étire ; interrupteurs, curseurs et menus. Une leçon précise qu'en dehors de PyLand il faut `pip install customtkinter`
+- ✅ **15B. Chapitre 19, « Des interfaces modernes »** (4 leçons) : passer de Tkinter à CustomTkinter, en clair et en sombre ; couleurs et polices ; cadres et fenêtre qui s'étire ; interrupteurs, curseurs et menus. Une leçon précise qu'en dehors de PyLand il faut `pip install customtkinter`
   - Pas de forme `class App(ctk.CTk)` : elle demande l'héritage, que PyLand n'enseigne pas
+  - Exercices : moderniser la lampe du chapitre 18, carte de visite, messagerie en deux cadres, fenêtre de réglages (mode sombre, volume, langue)
+  - Couleurs : noms anglais, codes `#rrggbb` seulement cités ; couple de couleurs (mode clair, mode sombre)
+  - Vérifier sait choisir dans un menu, déplacer un curseur, et lire couleurs, police, mode, cadres et colonnes qui s'étirent
+  - Erreurs : 12 nouveaux cas, vérifiés avec Python 3.13 et 3.14 ; `set_appearance_mode("sombre")` n'affiche aucune erreur : c'est Vérifier qui le signale
+  - Fenêtres regardées en clair, en sombre et à 150 % sous Windows
 - ⬜ **15C. Publication de la version 2.1.0** : les 9 leçons, sans attendre le concepteur
 
 ### ⬜ Étape 16 : le concepteur d'interface
@@ -644,7 +649,7 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-1er janvier 2027 : plan de la version 3 validé (étapes 14 à 17, avec CustomTkinter). 14A faite et validée. 14B faite et validée. Plan de 15A validé ; 15A faite et validée.
+1er janvier 2027 : plan de la version 3 validé (étapes 14 à 17, avec CustomTkinter). 14A faite et validée. 14B faite et validée. Plan de 15A validé ; 15A faite et validée. Plan de 15B validé ; 15B faite et validée.
 
 31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée ; 11B faite (déblocage) et validée : étape 11 terminée. Plan de l'étape 12 validé ; 12A faite (projets en étapes) et validée ; 12B faite (la calculatrice) et validée ; 12C faite (projets existants en étapes) et validée : étape 12 terminée. Plan de l'étape 13 validé ; 13A faite (carte du parcours) et validée ; 13B faite (jours d'apprentissage) et validée ; 13C faite (badges) et validée : étape 13 terminée. 1er janvier 2027 : **version 2.0.0 publiée**.
 

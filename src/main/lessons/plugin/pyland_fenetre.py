@@ -32,6 +32,7 @@ SORTES = [
     ("CTkRadioButton", "option"),
     ("CTkOptionMenu", "liste"),
     ("CTkComboBox", "liste"),
+    ("CTkSlider", "curseur"),
     ("CTkFrame", "cadre"),
     ("CTkScrollableFrame", "cadre"),
     ("Checkbutton", "case"),
@@ -39,12 +40,14 @@ SORTES = [
     ("Button", "bouton"),
     ("Label", "etiquette"),
     ("Entry", "champ"),
+    ("Scale", "curseur"),
     ("Text", "zone"),
     ("Labelframe", "cadre"),
     ("LabelFrame", "cadre"),
     ("Frame", "cadre"),
 ]
 CLIQUABLES = ("bouton", "case", "option")
+MAX_CASES = 20  # lignes et colonnes regardées dans chaque grille
 
 resultat = {
     "fenetre": False,  # une fenêtre a été créée
@@ -52,6 +55,9 @@ resultat = {
     "fermee": False,  # le programme a fermé lui-même sa fenêtre
     "titre": "",
     "taille": "",
+    "classe": "",  # « Tk » ou « CTk »
+    "mode": "",  # mode choisi avec CustomTkinter : light, dark, ou system si rien n'est choisi
+    "poids": {},  # colonnes et lignes de la fenêtre qui s'étirent
     "elements": [],
     "messages": [],
     "probleme": None,  # une action impossible, expliquée à l'élève
@@ -124,13 +130,94 @@ def _texte(widget):
 
 def _valeur(widget, sorte):
     try:
-        if sorte in ("champ", "liste"):
+        if sorte in ("champ", "liste", "curseur"):
             return widget.get()
         if sorte == "zone":
             return widget.get("1.0", "end-1c")
     except Exception:
         pass
     return None
+
+
+def _couleur(widget, *noms):
+    """La première de ces options qui existe, sous la forme « #rrggbb ».
+
+    CustomTkinter accepte aussi un couple (mode clair, mode sombre) : on rend alors une liste.
+    """
+    for nom in noms:
+        couleur = _option(widget, nom)
+        if couleur in (None, ""):
+            continue
+        if isinstance(couleur, (list, tuple)):
+            return [_hexa(widget, c) for c in couleur]
+        return _hexa(widget, couleur)
+    return None
+
+
+def _hexa(widget, couleur):
+    try:
+        return "#" + "".join(f"{valeur >> 8:02x}" for valeur in widget.winfo_rgb(str(couleur)))
+    except Exception:
+        return str(couleur)  # « transparent »
+
+
+def _police(widget):
+    police = _option(widget, "font")
+    if police in (None, ""):
+        return None
+    try:
+        if isinstance(police, (list, tuple)):
+            famille, taille, *styles = police
+            gras = "bold" in " ".join(str(s) for s in styles).split()
+        else:
+            if not hasattr(police, "cget"):  # Tkinter rend un texte
+                import tkinter.font
+
+                police = tkinter.font.Font(root=widget, font=police)
+            famille, taille = police.cget("family"), police.cget("size")
+            gras = police.cget("weight") == "bold"
+        return {"famille": str(famille), "taille": abs(int(taille)), "gras": gras}
+    except Exception:
+        return None
+
+
+def _poids(widget):
+    """Les colonnes et les lignes de ce contenant qui s'étirent (``weight`` différent de 0)."""
+    poids = {}
+    for nom, lire in (("colonnes", "grid_columnconfigure"), ("lignes", "grid_rowconfigure")):
+        try:
+            valeurs = {n: int(getattr(widget, lire)(n)["weight"]) for n in range(MAX_CASES)}
+        except Exception:
+            valeurs = {}
+        poids[nom] = {n: valeur for n, valeur in valeurs.items() if valeur}
+    return poids
+
+
+def _mode():
+    """Le mode choisi avec ``set_appearance_mode`` ; un mot inconnu y est ignoré sans erreur."""
+    if "customtkinter" not in sys.modules:
+        return ""
+    try:
+        suivi = sys.modules["customtkinter"].AppearanceModeTracker
+        if suivi.appearance_mode_set_by == "system":
+            return "system"
+        return "dark" if suivi.get_mode() == 1 else "light"
+    except Exception:
+        return ""
+
+
+def _tout_decrire(fenetre):
+    elements = list(_parcourir(fenetre))
+    numeros = {str(widget): numero for numero, (widget, _) in enumerate(elements)}
+    descriptions = []
+    for widget, place in elements:
+        parent = widget.master
+        while parent is not None and str(parent) not in numeros:
+            parent = parent.master
+        description = _decrire(widget, place)
+        description["parent"] = None if parent is None else numeros[str(parent)]
+        descriptions.append(description)
+    return descriptions
 
 
 def _decrire(widget, place):
@@ -151,7 +238,23 @@ def _decrire(widget, place):
         "place": place,
         "placement": widget.winfo_manager(),
         "grille": grille,
+        "fond": _couleur(widget, "fg_color" if _est_ctk(widget) else "bg"),
+        "couleur": _couleur(widget, "text_color", "fg"),
+        "arrondi": _option(widget, "corner_radius"),
+        "police": _police(widget),
+        "poids": _poids(widget) if sorte == "cadre" else {},
+        "choix": _choix(widget) if sorte == "liste" else [],
+        "bornes": _bornes(widget) if sorte == "curseur" else None,
     }
+
+
+def _choix(widget):
+    return [str(choix) for choix in _option(widget, "values") or ()]
+
+
+def _bornes(widget):
+    nom = "from_" if _est_ctk(widget) else "from"
+    return [_option(widget, nom), _option(widget, "to")]
 
 
 def _bloque(widget):
@@ -195,6 +298,53 @@ def _ecrire(fenetre, texte, numero):
     debut = "1.0" if _sorte(widget) == "zone" else 0
     widget.delete(debut, "end")
     widget.insert(debut, texte)
+
+
+def _numero(fenetre, sorte, numero, nom):
+    """L'élément placé numéro ``numero`` (à partir de 1) de cette sorte ; ``nom`` : pour les messages."""
+    trouves = [(w, p) for w, p in _parcourir(fenetre) if _sorte(w) == sorte]
+    places = [widget for widget, place in trouves if place]
+    if numero > len(places):
+        if numero <= len(trouves):
+            raise Impossible(
+                f"Un {nom} est créé mais pas placé dans la fenêtre : il manque `.grid()` ou `.pack()`."
+            )
+        if not places:
+            raise Impossible(f"Je ne trouve pas de {nom} dans ta fenêtre.")
+        raise Impossible(f"Il faut {numero} éléments de type « {nom} » dans ta fenêtre, j'en trouve {len(places)}.")
+    if _bloque(places[numero - 1]) and str(_option(places[numero - 1], "state")) != "readonly":
+        raise Impossible(f"Un {nom} est désactivé : on ne peut pas l'utiliser.")
+    return places[numero - 1]
+
+
+def _prevenir(widget):
+    """CustomTkinter donne la valeur choisie à la fonction, mais seulement quand la souris s'en sert."""
+    fonction = _option(widget, "command")
+    if _est_ctk(widget) and fonction:
+        fonction(widget.get())
+
+
+def _choisir(fenetre, valeur, numero):
+    widget = _numero(fenetre, "liste", numero, "menu")
+    choix = next((c for c in _choix(widget) if simplifie(c) == simplifie(valeur)), None)
+    if choix is None:
+        raise Impossible(f"Ton menu ne propose pas « {valeur} ».")
+    widget.set(choix)
+    if _est_ctk(widget):
+        _prevenir(widget)
+    else:
+        widget.event_generate("<<ComboboxSelected>>")
+
+
+def _deplacer(fenetre, valeur, numero):
+    widget = _numero(fenetre, "curseur", numero, "curseur")
+    debut, fin = _bornes(widget)
+    if not min(debut, fin) <= valeur <= max(debut, fin):
+        raise Impossible(
+            f"Ton curseur va de {debut:g} à {fin:g} : on ne peut pas le mettre sur {valeur:g}."
+        )
+    widget.set(valeur)
+    _prevenir(widget)
 
 
 def _ligne_eleve(tb, programme, decalage):
@@ -277,7 +427,7 @@ def _preparer_tkinter(tkinter, demande, programme):
             val = val.with_traceback(tb)
             resultat["erreur"] = {
                 **_decrire_erreur(val, programme, decalage),
-                "clic": etat["action"],
+                "geste": etat["action"],
             }
         afficher_erreur(self, exc, val, tb)
 
@@ -315,8 +465,14 @@ def _preparer_tkinter(tkinter, demande, programme):
                 raise Impossible("Ta fenêtre s'est fermée trop tôt.")
             try:
                 if action["action"] == "cliquer":
-                    etat["action"] = action["texte"]
+                    etat["action"] = f"Quand on clique sur « {action['texte']} »"
                     _cliquer(fenetre, action["texte"])
+                elif action["action"] == "choisir":
+                    etat["action"] = f"Quand on choisit « {action['valeur']} »"
+                    _choisir(fenetre, action["valeur"], action["numero"])
+                elif action["action"] == "deplacer":
+                    etat["action"] = "Quand on déplace le curseur"
+                    _deplacer(fenetre, action["valeur"], action["numero"])
                 else:
                     etat["action"] = None
                     _ecrire(fenetre, action["texte"], action["champ"])
@@ -349,7 +505,10 @@ def _preparer_tkinter(tkinter, demande, programme):
             # Par la classe : `fenetre.title = "..."` (au lieu d'un appel) a pu masquer la méthode.
             resultat["titre"] = type(fenetre).title(fenetre)
             resultat["taille"] = type(fenetre).geometry(fenetre).split("+")[0]
-            resultat["elements"] = [_decrire(w, p) for w, p in _parcourir(fenetre)]
+            resultat["classe"] = type(fenetre).__name__
+            resultat["mode"] = _mode()
+            resultat["poids"] = _poids(fenetre)
+            resultat["elements"] = _tout_decrire(fenetre)
         else:
             resultat["fermee"] = True
         for racine in racines:

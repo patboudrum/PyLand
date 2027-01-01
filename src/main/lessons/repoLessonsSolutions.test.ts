@@ -21,10 +21,11 @@ import { buildVerification } from './verifyResults'
 // Ignoré sans Python compatible ou sans les fichiers de `npm run fetch:wheels`.
 const execFileAsync = promisify(execFile)
 const wheelsDir = join(process.cwd(), 'wheels')
+const librariesDir = join(process.cwd(), 'bibliotheques')
 const lessonsDir = join(process.cwd(), 'lecons')
 const detection = await detectPython(process.platform)
 const python: PythonOk | null = detection.status === 'ok' ? detection : null
-const canRunReal = python !== null && existsSync(wheelsDir)
+const canRunReal = python !== null && existsSync(wheelsDir) && existsSync(librariesDir)
 
 const catalog = await createLessonReader(lessonsDir).list()
 const lessons = catalog.chapters.flatMap((chapter) => chapter.lessons)
@@ -73,6 +74,7 @@ describe.skipIf(!canRunReal)('leçons du dépôt avec un vrai pytest', () => {
       testsSource: lesson.testsSource,
       files: lesson.files,
       studentCode,
+      librariesDir,
       baseDir: join(base, 'verifs')
     }).result
 

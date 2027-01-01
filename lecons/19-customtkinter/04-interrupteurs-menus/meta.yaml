@@ -1,0 +1,15 @@
+titre: Interrupteurs, curseurs et menus
+duree_minutes: 20
+criteres:
+  - texte: L'interrupteur « Mode sombre » passe la fenêtre en sombre, puis de nouveau en clair
+    test: test_mode
+  - texte: Un curseur va de 0 à 100
+    test: test_curseur
+  - texte: Quand on déplace le curseur, la fenêtre affiche le volume, sans virgule
+    test: test_volume
+  - texte: Un menu propose trois langues, et le mot affiché suit le choix
+    test: test_langue
+debloque: []
+# Une ligne mal décalée. Rien d'autre : erreurs.yaml choisit mieux la leçon pour les erreurs de fenêtres.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

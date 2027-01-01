@@ -1,4 +1,5 @@
 import { execFile } from 'child_process'
+import { existsSync } from 'fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -53,6 +54,7 @@ async function findPythons(): Promise<PythonOk[]> {
 }
 
 const pythons = await findPythons()
+const librariesDir = join(process.cwd(), 'bibliotheques')
 let baseDir: string
 
 beforeAll(async () => {
@@ -71,6 +73,7 @@ function stderrOf(
     let stderr = ''
     startRun({
       python,
+      librariesDir,
       ...('code' in source ? { code: source.code, baseDir } : { filePath: source.filePath }),
       events: {
         onOutput: (stream, text) => {
@@ -1120,6 +1123,171 @@ const WINDOW_EXAMPLES: WindowExample[] = [
   ]
 ]
 
+// Les mêmes erreurs avec CustomTkinter (chapitre 19), livré dans `bibliotheques/`.
+const CTK_EXAMPLES: WindowExample[] = [
+  [
+    'ancien nom d’élément',
+    'ctk.Label(f)',
+    'AttributeError',
+    "Avec CustomTkinter, « Label » s'écrit « CTkLabel »",
+    '19-customtkinter/01-moderniser'
+  ],
+  [
+    'ancien nom de fenêtre',
+    'ctk.Tk()',
+    'AttributeError',
+    'CustomTkinter ne contient pas « Tk »',
+    '19-customtkinter/01-moderniser'
+  ],
+  [
+    'majuscules mal placées',
+    'ctk.CTKButton(f)',
+    'AttributeError',
+    'CustomTkinter ne contient pas « CTKButton »',
+    '19-customtkinter/01-moderniser'
+  ],
+  [
+    'config au lieu de configure',
+    'ctk.CTkLabel(f).config(text="a")',
+    'AttributeError',
+    'Avec CustomTkinter, on écrit « configure »',
+    '19-customtkinter/01-moderniser'
+  ],
+  [
+    'get sur une étiquette',
+    'ctk.CTkLabel(f).get()',
+    'AttributeError',
+    "Un élément « CTkLabel » n'a pas de « get »",
+    '19-customtkinter/01-moderniser'
+  ],
+  [
+    'fenêtre oubliée',
+    'ctk.CTkLabel("Bonjour")',
+    'AttributeError',
+    'Un élément de la fenêtre est mal créé ou mal placé',
+    undefined
+  ],
+  [
+    'fenêtre oubliée, réglages nommés',
+    'ctk.CTkLabel(text="a")',
+    'TypeError',
+    'Il manque la fenêtre entre les parenthèses',
+    '19-customtkinter/01-moderniser'
+  ],
+  [
+    'text= oublié',
+    'ctk.CTkButton(f, "OK")',
+    'TclError',
+    "La valeur « OK » est à la place d'une taille",
+    '18-tkinter/01-ouvrir-fenetre'
+  ],
+  [
+    'values= oublié',
+    'ctk.CTkOptionMenu(f, ["a", "b"])',
+    'TclError',
+    "La valeur « a b » est à la place d'une taille",
+    undefined
+  ],
+  [
+    'couleur de Tkinter',
+    'ctk.CTkLabel(f, bg="red")',
+    'ValueError',
+    "Avec CustomTkinter, « bg » n'existe pas",
+    '19-customtkinter/02-couleurs-polices'
+  ],
+  [
+    'couleurs de Tkinter dans configure',
+    'ctk.CTkLabel(f).configure(fg="red", bg="blue")',
+    'ValueError',
+    "Avec CustomTkinter, « fg » n'existe pas",
+    '19-customtkinter/02-couleurs-polices'
+  ],
+  [
+    'réglage inconnu',
+    'ctk.CTkLabel(f, texte="a")',
+    'ValueError',
+    "Le réglage « texte » n'existe pas pour cet élément",
+    '19-customtkinter/02-couleurs-polices'
+  ],
+  [
+    'couleur en français',
+    'ctk.CTkLabel(f, text_color="rouge")',
+    'TclError',
+    "La couleur « rouge » n'existe pas",
+    undefined
+  ],
+  [
+    'trois couleurs',
+    'ctk.CTkLabel(f, text_color=("red", "blue", "green"))',
+    'ValueError',
+    'La couleur est mal écrite',
+    '19-customtkinter/02-couleurs-polices'
+  ],
+  [
+    'police sans taille',
+    'ctk.CTkLabel(f, font="Arial")',
+    'ValueError',
+    'La police est mal écrite',
+    '19-customtkinter/02-couleurs-polices'
+  ],
+  [
+    'style en français',
+    'ctk.CTkLabel(f, font=("Arial", 24, "gras"))',
+    'TclError',
+    "Le style « gras » n'existe pas",
+    '19-customtkinter/02-couleurs-polices'
+  ],
+  [
+    'taille de police entre guillemets',
+    'ctk.CTkLabel(f, font=("Arial", "24"))',
+    'TypeError',
+    'On ne multiplie un texte que par un nombre entier',
+    undefined
+  ],
+  [
+    'poids mal nommé',
+    'f.grid_columnconfigure(0, poids=1)',
+    'TclError',
+    "« poids » n'existe pas pour une ligne ou une colonne",
+    '19-customtkinter/03-cadres-etirer'
+  ],
+  [
+    'grid sans row ni column',
+    'ctk.CTkLabel(f).grid(0, 1)',
+    'TypeError',
+    'La ligne et la colonne doivent être nommées',
+    undefined
+  ],
+  [
+    'taille en deux nombres',
+    'f.geometry(300, 200)',
+    'TypeError',
+    "La taille de la fenêtre s'écrit dans un seul texte",
+    undefined
+  ],
+  [
+    'champ utilisé comme un nombre',
+    'float(ctk.CTkEntry(f))',
+    'TypeError',
+    "C'est le contenu qu'il faut utiliser, pas l'élément",
+    undefined
+  ],
+  [
+    'fonction de curseur sans paramètre',
+    'def dire():\n    pass\nctk.CTkSlider(f, command=dire).cget("command")(1.0)',
+    'TypeError',
+    'Trop de valeurs données à la fonction',
+    '07-fonctions/01-fonctions'
+  ],
+  [
+    'thème inconnu',
+    'ctk.set_default_color_theme("rouge")',
+    'FileNotFoundError',
+    'Le fichier « rouge » est introuvable',
+    undefined
+  ]
+]
+
 /** Ce Python peut-il ouvrir une fenêtre ? Non sans Tkinter, ou sans écran (Linux sans DISPLAY). */
 const canOpenWindow = (python: PythonOk): Promise<boolean> =>
   new Promise((resolve) => {
@@ -1132,6 +1300,7 @@ const canOpenWindow = (python: PythonOk): Promise<boolean> =>
   })
 const windowsWork =
   pythons.length > 0 && (await Promise.all(pythons.map(canOpenWindow))).every(Boolean)
+const ctkWorks = windowsWork && existsSync(librariesDir)
 
 describe('lecons/erreurs.yaml', () => {
   it('est valide et ne signale aucun problème', async () => {
@@ -1155,6 +1324,17 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
       'fenêtre : %s',
       async (_nom, lines, type, title, lesson) => {
         const e = await explain(python, { code: `import tkinter as tk\nf = tk.Tk()\n${lines}\n` })
+        expect([e.type, e.title]).toEqual([type, title])
+        if (lesson) expect(e.lesson?.id).toBe(lesson)
+      },
+      20_000
+    )
+
+    it.skipIf(!ctkWorks).each(CTK_EXAMPLES)(
+      'CustomTkinter : %s',
+      async (_nom, lines, type, title, lesson) => {
+        const code = `import customtkinter as ctk\nf = ctk.CTk()\nf.withdraw()\n${lines}\n`
+        const e = await explain(python, { code })
         expect([e.type, e.title]).toEqual([type, title])
         if (lesson) expect(e.lesson?.id).toBe(lesson)
       },
@@ -1435,7 +1615,9 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
           (s) => ancestry(s.type).includes(name) && c.pattern.test(s.message.slice(0, 2000))
         )
         const needsWindow = name === 'TclError' || c.lesson?.startsWith('18-tkinter/')
-        if (!confirmed && (windowsWork || !needsWindow)) unconfirmed.push(`${name} : ${c.source}`)
+        const needsCtk = c.lesson?.startsWith('19-customtkinter/')
+        if (!confirmed && (windowsWork || !needsWindow) && (ctkWorks || !needsCtk))
+          unconfirmed.push(`${name} : ${c.source}`)
       }
     }
     expect(unconfirmed).toEqual([])

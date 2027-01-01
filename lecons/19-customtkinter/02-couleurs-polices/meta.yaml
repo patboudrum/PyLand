@@ -1,0 +1,15 @@
+titre: Couleurs et polices
+duree_minutes: 15
+criteres:
+  - texte: Le nom est écrit en grand (taille 28) et en gras
+    test: test_nom
+  - texte: Le métier est bleu foncé en mode clair, et orange en mode sombre
+    test: test_metier
+  - texte: Le bouton a un fond vert foncé et un texte blanc
+    test: test_bouton
+  - texte: Les coins du bouton sont bien ronds (14)
+    test: test_coins
+debloque: []
+# Une ligne mal décalée. Rien d'autre : erreurs.yaml choisit mieux la leçon pour les erreurs de fenêtres.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

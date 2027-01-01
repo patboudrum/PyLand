@@ -54,7 +54,7 @@ const MAX_EXPLANATION = 2000
 const MAX_HINT = 300
 const MAX_HINTS = 5
 const MAX_PATTERN = 300
-const MAX_CASES = 30
+const MAX_CASES = 40
 
 const ENTRY_FIELDS = new Set(['titre', 'explication', 'pistes', 'lecon', 'cas'])
 const CASE_FIELDS = new Set(['motif', 'titre', 'explication', 'pistes', 'lecon'])

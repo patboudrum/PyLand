@@ -1,0 +1,13 @@
+titre: De Tkinter à CustomTkinter
+duree_minutes: 15
+criteres:
+  - texte: La fenêtre et tous ses éléments viennent de CustomTkinter
+    test: test_customtkinter
+  - texte: Les boutons Allumer et Éteindre changent toujours le texte
+    test: test_lampe
+  - texte: La fenêtre est en mode sombre
+    test: test_sombre
+debloque: []
+# Une ligne mal décalée. Rien d'autre : erreurs.yaml choisit mieux la leçon pour les erreurs de fenêtres.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

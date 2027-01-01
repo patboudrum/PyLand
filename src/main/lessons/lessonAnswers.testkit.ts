@@ -12,9 +12,10 @@ import { startVerification } from './verifier'
 // Banc d'essai commun aux chapitres : bonnes et mauvaises réponses d'élèves, avec un vrai pytest.
 // Ignoré sans Python compatible ou sans les fichiers de `npm run fetch:wheels`.
 const wheelsDir = join(process.cwd(), 'wheels')
+const librariesDir = join(process.cwd(), 'bibliotheques')
 const detection = await detectPython(process.platform)
 const python: PythonOk | null = detection.status === 'ok' ? detection : null
-const canRunReal = python !== null && existsSync(wheelsDir)
+const canRunReal = python !== null && existsSync(wheelsDir) && existsSync(librariesDir)
 const reader = createLessonReader(join(process.cwd(), 'lecons'))
 
 /** [cas, leçon, réponse, null si elle est acceptée, sinon un morceau du message attendu] */
@@ -50,6 +51,7 @@ export function describeAnswers(title: string, answers: StudentAnswer[]): void {
           testsSource: data.testsSource,
           studentCode: answer,
           files: data.files,
+          librariesDir,
           baseDir: join(base, 'verifs')
         }).result
         if (result.status !== 'termine') throw new Error(JSON.stringify(result))

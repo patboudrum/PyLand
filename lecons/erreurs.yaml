@@ -279,11 +279,11 @@ TypeError:
       pistes:
         - "Ajoute des parenthèses pour la lancer : `prix() + 1` et non `prix + 1`."
         - "C'est pareil après un point : `champ.get()` et non `champ.get`."
-    - motif: "(?:can only concatenate str [(]not [\"]|argument must be a string.* not '|unsupported operand type.*')(?<element>Entry|StringVar|IntVar|DoubleVar|BooleanVar)[\"']"
+    - motif: "(?:can only concatenate str [(]not [\"]|argument must be a string.* not '|unsupported operand type.*')(?<element>Entry|StringVar|IntVar|DoubleVar|BooleanVar|CTkEntry|CTkSlider|CTkSwitch|CTkCheckBox|CTkOptionMenu)[\"']"
       titre: C'est le contenu qu'il faut utiliser, pas l'élément
       lecon: 18-tkinter/04-champ-saisie
       explication: |
-        Tu te sers d'un `{element}` comme si c'était un texte ou un nombre. C'est un élément de Tkinter : il **contient** une valeur, mais il n'est pas cette valeur.
+        Tu te sers d'un `{element}` comme si c'était un texte ou un nombre. C'est un élément de la fenêtre : il **contient** une valeur, mais il n'est pas cette valeur.
       pistes:
         - "Demande ce qu'il contient avec `.get()` : `float(champ.get())` et non `float(champ)`."
     - motif: can only concatenate str [(]not "(?<autre>[^"]+)"[)] to str
@@ -326,6 +326,7 @@ TypeError:
         Multiplier un texte par un nombre répète ce texte (`"ab" * 3` donne `"ababab"`). Mais l'autre valeur doit être un nombre **entier** : ici, ce n'est pas le cas (souvent, c'est un texte tapé avec `input()`).
       pistes:
         - "Transforme la réponse en nombre entier avec `int(...)` avant de multiplier."
+        - "Si la ligne crée un élément de CustomTkinter : sa largeur, sa hauteur et la taille de sa police sont des nombres, sans guillemets, comme `width=200` ou `font=(\"Arial\", 24)`."
     - motif: "'(?<sorte>[<>]=?)' not supported between instances of '(?<a>[^']+)' and '(?<b>[^']+)'"
       titre: On ne compare pas un texte et un nombre
       lecon: 03-saisie/02-demander-nombre
@@ -417,6 +418,13 @@ TypeError:
       pistes:
         - "Vérifie son nom : `__init__` s'écrit avec **deux** tirets bas avant et deux après."
         - "Vérifie le décalage : `def __init__(self, ...):` doit être dans la classe, à 4 espaces."
+    - motif: "missing 1 required positional argument: 'master'"
+      titre: Il manque la fenêtre entre les parenthèses
+      lecon: 19-customtkinter/01-moderniser
+      explication: |
+        Tu crées un élément sans dire où il va. La **fenêtre** (ou le cadre) qui le contient doit être écrite en premier.
+      pistes:
+        - "Écris par exemple `ctk.CTkLabel(fenetre, text=\"Bonjour\")`."
     - motif: (?<classe>[^ .]+)[.]__init__[(][)] (?:takes [0-9]+ positional|missing [0-9]+ required)
       titre: « {classe} » n'a pas reçu le bon nombre de valeurs
       lecon: 16-classes/01-creer-classe
@@ -434,14 +442,14 @@ TypeError:
       pistes:
         - "Crée d'abord un objet, puis appelle la méthode sur lui : `rex = Chien(\"Rex\", 3)`, puis `rex.vieillir()`."
         - "Pour créer l'objet, les parenthèses sont obligatoires : `rex = Chien` sans parenthèses donne la classe elle-même."
-    - motif: ^Wm[.]wm_geometry[(][)] takes
+    - motif: ^(?:Wm[.]wm_geometry|CTk[.]geometry)[(][)] takes
       titre: La taille de la fenêtre s'écrit dans un seul texte
       lecon: 18-tkinter/01-ouvrir-fenetre
       explication: |
         `geometry` attend un seul texte, qui réunit la largeur et la hauteur. Tu lui as donné plusieurs valeurs.
       pistes:
         - "Écris la largeur, un `x`, puis la hauteur, entre guillemets : `fenetre.geometry(\"300x200\")`."
-    - motif: ^Grid[.]grid_configure[(][)] takes
+    - motif: ^(?:Grid[.]grid_configure|CTkBaseClass[.]grid)[(][)] takes
       titre: La ligne et la colonne doivent être nommées
       lecon: 18-tkinter/02-placer-grid
       explication: |
@@ -465,6 +473,7 @@ TypeError:
       pistes:
         - "Regarde la ligne `def` de la fonction : chaque nom entre ses parenthèses est une valeur à fournir quand on l'appelle."
         - "Vérifie aussi la ligne qui appelle la fonction : une valeur est peut-être en trop."
+        - "Si la fonction est lancée par un curseur ou un menu de CustomTkinter, elle reçoit la valeur choisie : ajoute un paramètre, comme `def changer_volume(valeur):`."
     - motif: missing (?<nombre>[0-9]+) required positional argument
       titre: Il manque des valeurs à donner à la fonction
       lecon: 07-fonctions/01-fonctions
@@ -581,6 +590,37 @@ ValueError:
     - "Lis le message de Python : il dit quelle valeur pose problème."
     - "Affiche la valeur avec `print(...)` avant la ligne indiquée pour voir ce qu'elle contient vraiment."
   cas:
+    - motif: "^\\['(?<reglage>bg|fg|background|foreground)'.*are not supported arguments"
+      titre: Avec CustomTkinter, « {reglage} » n'existe pas
+      lecon: 19-customtkinter/02-couleurs-polices
+      explication: |
+        `{reglage}` est un réglage de Tkinter. CustomTkinter donne d'autres noms aux couleurs.
+      pistes:
+        - "La couleur du **fond** s'écrit `fg_color=`."
+        - "La couleur du **texte** s'écrit `text_color=`."
+    - motif: "^\\['(?<reglage>[^']+)'.*are not supported arguments"
+      titre: Le réglage « {reglage} » n'existe pas pour cet élément
+      lecon: 19-customtkinter/02-couleurs-polices
+      explication: |
+        Tu as écrit `{reglage}=...`, mais cet élément de CustomTkinter n'a pas de réglage de ce nom.
+      pistes:
+        - "Les noms sont en anglais et en minuscules : `text`, `command`, `fg_color` (fond), `text_color`, `font`, `corner_radius`, `width`..."
+        - "`row`, `column` et `sticky` vont dans `.grid(...)`, pas dans la création de l'élément."
+    - motif: ^Wrong font
+      titre: La police est mal écrite
+      lecon: 19-customtkinter/02-couleurs-polices
+      explication: |
+        `font` attend plusieurs informations entre parenthèses, séparées par des virgules : le nom de la police, puis sa taille.
+      pistes:
+        - "Écris par exemple `font=(\"Arial\", 24)`, ou `font=(\"Arial\", 24, \"bold\")` pour du gras."
+        - "La taille est obligatoire : `font=\"Arial\"` ne suffit pas."
+    - motif: must be string [(]'transparent'
+      titre: La couleur est mal écrite
+      lecon: 19-customtkinter/02-couleurs-polices
+      explication: |
+        Une couleur est soit **un** nom entre guillemets, soit **deux** noms entre parenthèses : celui du mode clair, puis celui du mode sombre.
+      pistes:
+        - "Écris par exemple `text_color=\"red\"`, ou `text_color=(\"darkblue\", \"orange\")`."
     - motif: "invalid literal for int[(][)] with base 10: ''$"
       titre: Le texte à transformer en nombre est vide
       lecon: 03-saisie/02-demander-nombre
@@ -703,6 +743,28 @@ AttributeError:
       pistes:
         - "Vérifie les majuscules : les éléments en commencent par une, comme `tk.Label`, `tk.Button` ou `tk.Entry`, et la fenêtre s'écrit `tk.Tk()`."
         - "Vérifie l'orthographe : tape `tk.` et l'éditeur propose la liste de ce qui existe (Ctrl+Espace)."
+    - motif: "module 'customtkinter' has no attribute '(?<nom>Label|Button|Entry|Frame|Toplevel)'"
+      titre: Avec CustomTkinter, « {nom} » s'écrit « CTk{nom} »
+      lecon: 19-customtkinter/01-moderniser
+      explication: |
+        Les éléments de CustomTkinter ont `CTk` devant leur nom.
+      pistes:
+        - "Remplace `ctk.{nom}(...)` par `ctk.CTk{nom}(...)`."
+    - motif: "module 'customtkinter' has no attribute '(?<nom>[^']+)'"
+      titre: CustomTkinter ne contient pas « {nom} »
+      lecon: 19-customtkinter/01-moderniser
+      explication: |
+        Tu demandes `{nom}` à CustomTkinter, mais il n'a rien de ce nom.
+      pistes:
+        - "La fenêtre s'écrit `ctk.CTk()`. Les éléments commencent par `CTk`, avec deux majuscules et un petit `k` : `ctk.CTkLabel`, `ctk.CTkButton`, `ctk.CTkSlider`..."
+        - "Vérifie l'orthographe : tape `ctk.` et l'éditeur propose la liste de ce qui existe (Ctrl+Espace)."
+    - motif: "'config' is not implemented for CTk"
+      titre: Avec CustomTkinter, on écrit « configure »
+      lecon: 19-customtkinter/01-moderniser
+      explication: |
+        Avec Tkinter, `config` et `configure` font la même chose. CustomTkinter n'accepte que le nom entier.
+      pistes:
+        - "Remplace `.config(...)` par `.configure(...)`, avec les mêmes réglages entre les parenthèses."
     - motif: "module '(?<module>[^']+)' has no attribute '(?<nom>[^']+)'"
       titre: Le module « {module} » ne contient pas « {nom} »
       lecon: 11-modules/01-import-random
@@ -770,6 +832,15 @@ AttributeError:
       pistes:
         - "Pour changer un élément déjà créé, passe par `config` : `texte.config(text=\"Bonjour\")`."
         - "`.get()` lit un champ de saisie (`tk.Entry`) ou une variable de Tkinter (`tk.StringVar`...), pas un `tk.Label` ni un `tk.Button`."
+        - "Vérifie l'orthographe de `{nom}`, et que la variable contient bien l'élément que tu crois."
+    - motif: "'(?<element>CTk[A-Za-z]+)' object has no attribute '(?<nom>[^_'][^']*)'"
+      titre: Un élément « {element} » n'a pas de « {nom} »
+      lecon: 19-customtkinter/01-moderniser
+      explication: |
+        Tu utilises `.{nom}` sur un `{element}` de CustomTkinter, mais ce genre d'élément n'a rien de ce nom.
+      pistes:
+        - "Pour changer un élément déjà créé, passe par `configure` : `texte.configure(text=\"Bonjour\")`."
+        - "`.get()` lit un champ, un interrupteur, un curseur ou un menu, pas un `CTkLabel` ni un `CTkButton`."
         - "Vérifie l'orthographe de `{nom}`, et que la variable contient bien l'élément que tu crois."
     - motif: "type object '(?<classe>[A-Z][^'.]*)' has no attribute '(?<nom>[^']+)'"
       titre: C'est l'objet qu'il faut utiliser, pas la classe
@@ -843,7 +914,7 @@ ModuleNotFoundError:
       pistes:
         - "Vérifie l'orthographe de `{module}`, majuscules comprises."
         - "Pour un fichier à toi, enregistre-le dans le même dossier que ton programme, et écris son nom sans `.py` : `import mon_fichier`."
-        - "Pour l'instant, PyLand ne sait pas installer de modules supplémentaires : seuls ceux fournis avec Python sont disponibles."
+        - "Pour l'instant, PyLand ne sait pas installer de modules supplémentaires : seuls ceux fournis avec Python, et `customtkinter`, sont disponibles."
 
 # ---------------------------------------------------------------------------
 # Fichiers
@@ -898,6 +969,7 @@ FileNotFoundError:
         - "Enregistre ton programme (bouton Enregistrer), puis mets le fichier dans le même dossier que lui."
         - "Dans une leçon sur les fichiers, clique sur **Ouvrir le dossier** pour voir ceux qui existent."
         - "Pour **créer** un nouveau fichier, ouvre-le en écriture : `open(\"nom.txt\", \"w\")`."
+        - "Si la ligne indiquée contient `set_default_color_theme`, c'est le nom du thème qui est inconnu : écris `\"blue\"`, `\"dark-blue\"`, `\"green\"` ou `\"gold\"`."
 
 PermissionError:
   titre: Accès refusé
@@ -937,6 +1009,27 @@ TclError:
       pistes:
         - "Écris par exemple `\"red\"`, `\"green\"`, `\"blue\"`, `\"yellow\"`, `\"white\"` ou `\"black\"`."
         - "On peut aussi donner un code, comme `\"#ff8800\"` : un dièse et 6 caractères."
+    - motif: unknown font style "(?<style>[^"]*)"
+      titre: Le style « {style} » n'existe pas
+      lecon: 19-customtkinter/02-couleurs-polices
+      explication: |
+        Dans `font`, les styles s'écrivent en anglais. `{style}` n'en fait pas partie.
+      pistes:
+        - "Écris `\"bold\"` pour du gras, ou `\"italic\"` pour de l'italique : `font=(\"Arial\", 24, \"bold\")`."
+    - motif: '(?:bad|expected) screen distance(?: but got)? "(?<valeur>[^"]*)"'
+      titre: La valeur « {valeur} » est à la place d'une taille
+      explication: |
+        Tkinter attend ici un nombre (une largeur, une hauteur, un espace), et il a reçu `{valeur}`. Souvent, c'est le nom du réglage qui manque devant la valeur.
+      pistes:
+        - "Écris le nom du réglage : `ctk.CTkLabel(fenetre, text=\"Bonjour\")` et non `ctk.CTkLabel(fenetre, \"Bonjour\")`. De même, `values=[...]` pour un menu."
+        - "`padx`, `pady`, `width` et `height` sont des nombres, sans guillemets."
+    - motif: bad option "-(?<option>[^"]*)".*-weight
+      titre: « {option} » n'existe pas pour une ligne ou une colonne
+      lecon: 19-customtkinter/03-cadres-etirer
+      explication: |
+        Tu as écrit `{option}=...` dans `grid_columnconfigure` ou `grid_rowconfigure`, mais ce réglage n'existe pas.
+      pistes:
+        - "Pour qu'une colonne ou une ligne grandisse, écris `weight=1`, comme `fenetre.grid_columnconfigure(0, weight=1)`."
     - motif: cannot use geometry manager
       titre: « pack » et « grid » sont mélangés
       lecon: 18-tkinter/02-placer-grid

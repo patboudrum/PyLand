@@ -157,6 +157,50 @@ f.mainloop()
     )
 
     it.concurrent(
+      'choisit dans un menu, déplace un curseur, lit couleurs, police, cadres et poids',
+      async () => {
+        const code = `import tkinter as tk
+from tkinter import ttk
+f = tk.Tk()
+f.columnconfigure(1, weight=2)
+cadre = tk.Frame(f)
+cadre.grid(row=0, column=1)
+etat = tk.Label(cadre, text="", bg="darkgreen", fg="#fff", font=("Arial", 20, "bold"))
+etat.grid()
+menu = ttk.Combobox(f, values=["Thé", "Café"], state="readonly")
+menu.grid(row=1)
+menu.bind("<<ComboboxSelected>>", lambda e: etat.config(text=menu.get()))
+tk.Scale(f, from_=0, to=10).grid(row=2)
+f.mainloop()
+`
+        const tests = `from pyland_plugin import choisir, deplacer
+def test_x(fenetre):
+    f = fenetre([choisir("cafe"), deplacer(7)])
+    etat, = f.trouver("etiquette")
+    assert etat.texte == "Café" and f.trouver("liste")[0].choix == ["Thé", "Café"]
+    assert (etat.fond, etat.couleur) == ("#006400", "#ffffff")
+    assert etat.police["taille"] == 20 and etat.police["gras"]
+    assert etat.parent is f.trouver("cadre")[0] and etat.parent.parent is None
+    assert f.trouver("curseur")[0].valeur == 7 and f.trouver("curseur")[0].bornes == [0, 10]
+    assert f.colonnes_etirees == {1: 2} and f.lignes_etirees == {}
+    assert f.classe == "Tk" and f.mode == ""
+def test_menu(fenetre):
+    fenetre([choisir("Lait")])
+def test_curseur(fenetre):
+    fenetre([deplacer(11)])
+def test_absent(fenetre):
+    fenetre([deplacer(1, curseur=2)])
+`
+        expect(await failures(code, tests)).toEqual([
+          'Ton menu ne propose pas « Lait ».',
+          'Ton curseur va de 0 à 10 : on ne peut pas le mettre sur 11.',
+          "Il faut 2 éléments de type « curseur » dans ta fenêtre, j'en trouve 1."
+        ])
+      },
+      T
+    )
+
+    it.concurrent(
       'signale une fenêtre fermée par le programme',
       async () => {
         for (const command of ['f.destroy', 'f.quit', 'exit']) {

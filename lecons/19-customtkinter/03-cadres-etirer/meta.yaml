@@ -1,0 +1,15 @@
+titre: Des cadres et une fenêtre qui s'étire
+duree_minutes: 20
+criteres:
+  - texte: Les trois boutons sont dans un cadre, l'un sous l'autre
+    test: test_menu
+  - texte: Le message est dans un second cadre, à droite du premier
+    test: test_contenu
+  - texte: Les deux cadres prennent toute la hauteur de la fenêtre
+    test: test_hauteur
+  - texte: Quand on élargit la fenêtre, seul le cadre de droite grandit
+    test: test_largeur
+debloque: []
+# Une ligne mal décalée. Rien d'autre : erreurs.yaml choisit mieux la leçon pour les erreurs de fenêtres.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

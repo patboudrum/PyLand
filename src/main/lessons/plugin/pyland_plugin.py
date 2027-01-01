@@ -23,10 +23,11 @@ Fixtures fournies aux fonctions de test :
   CustomTkinter sans montrer sa fenêtre, y fait les ``actions`` comme le ferait l'élève, puis ferme
   la fenêtre. Actions, à importer d'ici : ``cliquer("Dire bonjour")`` (bouton, case ou option, trouvé
   par son texte) et ``ecrire("Léa", champ=1)`` (remplace le contenu du champ de saisie, compté à
-  partir de 1). Renvoie une ``Fenetre`` : ``.titre``, ``.taille`` (``"300x200"``), ``.textes`` (ce
+  partir de 1), ``choisir("Grande", liste=1)`` (menu déroulant) et ``deplacer(70, curseur=1)``. Renvoie une ``Fenetre`` : ``.titre``, ``.taille`` (``"300x200"``), ``.textes`` (ce
   qu'on lit dans la fenêtre), ``.montre(texte)`` (vrai si la fenêtre le montre, sans tenir compte
   des accents ni de la ponctuation), ``.elements`` et ``.trouver(sorte)``, ``.messages`` (boîtes de
-  message), ``.fermee`` et ``.sortie`` (comme ``run()``). Un oubli courant (pas de fenêtre, pas de
+  message), ``.mode`` (CustomTkinter : light, dark, ou system si rien n'est choisi),
+  ``.colonnes_etirees`` et ``.lignes_etirees`` ({numéro: weight}), ``.fermee`` et ``.sortie`` (comme ``run()``). Un oubli courant (pas de fenêtre, pas de
   ``mainloop()``, bouton introuvable ou non placé, erreur pendant le clic) fait échouer le test avec
   un message pour l'élève.
 - ``output`` : raccourci pour ``run()`` (le programme est lancé sans réponse à ``input()``).
@@ -97,14 +98,23 @@ class Element:
     """Un élément de la fenêtre : bouton, étiquette, champ de saisie..."""
 
     def __init__(self, infos):
-        #: bouton, etiquette, champ, zone, case, option, liste, cadre ou autre
+        #: bouton, etiquette, champ, zone, case, option, liste, curseur, cadre ou autre
         self.sorte = infos["sorte"]
         self.classe = infos["classe"]  # « Button », « CTkButton »...
         self.texte = infos["texte"]
-        self.valeur = infos["valeur"]  # contenu d'un champ, d'une zone ou d'une liste
+        self.valeur = infos["valeur"]  # contenu d'un champ, d'une zone, d'une liste ou d'un curseur
         self.place = infos["place"]  # faux : créé, mais jamais placé dans la fenêtre
         self.placement = infos["placement"]  # « grid », « pack », « place » ou « »
         self.grille = infos["grille"]  # row, column, columnspan, sticky...
+        # Couleurs : « #rrggbb », « transparent », ou la liste [en mode clair, en mode sombre].
+        self.fond = infos["fond"]
+        self.couleur = infos["couleur"]  # celle du texte
+        self.arrondi = infos["arrondi"]  # corner_radius (CustomTkinter)
+        self.police = infos["police"]  # {"famille", "taille", "gras"}
+        self.choix = infos["choix"]  # ce que propose une liste
+        self.bornes = infos["bornes"]  # [début, fin] d'un curseur
+        self.parent = None  # le cadre qui contient l'élément ; None : la fenêtre
+        self.colonnes_etirees, self.lignes_etirees = _etirees(infos["poids"])
 
     @property
     def ligne(self):
@@ -118,13 +128,25 @@ class Element:
         return f"<{self.classe} {self.texte or self.valeur!r}>"
 
 
+def _etirees(poids):
+    """Colonnes et lignes qui s'étirent : {numéro: weight}."""
+    return [{int(n): w for n, w in poids.get(nom, {}).items()} for nom in ("colonnes", "lignes")]
+
+
 class Fenetre:
     """Ce que montre la fenêtre de l'élève après les actions demandées."""
 
     def __init__(self, infos, sortie):
         self.titre = infos["titre"]
         self.taille = infos["taille"]
+        self.classe = infos["classe"]  # « Tk » ou « CTk »
+        #: CustomTkinter : light, dark, ou system si le programme n'a rien choisi
+        self.mode = infos["mode"]
+        self.colonnes_etirees, self.lignes_etirees = _etirees(infos["poids"])
         self.elements = [Element(e) for e in infos["elements"]]
+        for element, description in zip(self.elements, infos["elements"]):
+            if description["parent"] is not None:
+                element.parent = self.elements[description["parent"]]
         self.messages = infos["messages"]
         self.fermee = infos["fermee"]
         self.sortie = sortie
@@ -151,6 +173,16 @@ def cliquer(texte):
 def ecrire(texte, champ=1):
     """Action : remplace le contenu d'un champ de saisie (le premier par défaut)."""
     return {"action": "ecrire", "texte": str(texte), "champ": champ}
+
+
+def choisir(valeur, liste=1):
+    """Action : choisit cette valeur dans un menu déroulant (le premier par défaut)."""
+    return {"action": "choisir", "valeur": str(valeur), "numero": liste}
+
+
+def deplacer(valeur, curseur=1):
+    """Action : met un curseur sur cette valeur (le premier par défaut)."""
+    return {"action": "deplacer", "valeur": valeur, "numero": curseur}
 
 
 MAX_GAP = 2  # lettres d'écart : au-delà, c'est un autre texte, pas une faute de frappe
@@ -401,10 +433,10 @@ def _window_problem(infos, outcome):
         return infos["probleme"]
     erreur = infos["erreur"]
     if erreur:
-        quand = f"Quand on clique sur « {erreur['clic']} »" if erreur["clic"] else "Dans ta fenêtre"
+        quand = erreur["geste"] or "Dans ta fenêtre"
         conseil = (
-            "Exécute ton programme et fais le même clic pour lire l'explication."
-            if erreur["clic"]
+            "Exécute ton programme et fais la même chose pour lire l'explication."
+            if erreur["geste"]
             else "Exécute ton programme pour lire l'explication."
         )
         return f"{quand}, ton programme fait une erreur{_where(erreur)}. {conseil}"
