@@ -21,7 +21,8 @@ import {
   type ReadDesignResult
 } from '../../../shared/designer/program'
 
-export type DesignerView = 'code' | 'dessin'
+/** `deux` : le dessin et le code en même temps. */
+export type DesignerView = 'code' | 'dessin' | 'deux'
 
 export type Selection =
   { kind: 'element'; name: string } | { kind: 'track'; axis: Axis; index: number } | null
@@ -66,8 +67,8 @@ export interface Designer {
   answerChange: (confirmed: boolean) => void
   insertTrack: (axis: Axis, index: number) => void
   removeTrack: (axis: Axis, index: number) => void
-  /** Ouvre un nouveau programme avec une fenêtre vide, et montre le dessin. */
-  create: (library: DesignLibrary) => Promise<void>
+  /** Ouvre un nouveau programme avec une fenêtre vide, dans cet affichage. */
+  create: (library: DesignLibrary, view: DesignerView) => Promise<void>
 }
 
 interface DesignerOptions {
@@ -205,14 +206,14 @@ export function useDesigner({
       const used = `Cette ${axis === 'row' ? 'ligne' : 'colonne'} contient encore un élément : déplace-le ou supprime-le d’abord.`
       if (design && apply(removeTrack(design, axis, index), used)) setChosen(null)
     },
-    create: async (library) => {
+    create: async (library, view) => {
       const program = newProgram(emptyDesign(library))
       if (program.status !== 'ok') return
       const id = await startFromText(program.code)
       if (id === null) return // l'élève a annulé « Enregistrer les modifications ? »
       setChosen(null)
       setMessage(null)
-      setStored({ documentId: id, view: 'dessin' })
+      setStored({ documentId: id, view })
     }
   }
 }

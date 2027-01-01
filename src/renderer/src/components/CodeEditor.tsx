@@ -36,6 +36,8 @@ interface CodeEditorProps {
   errorLine?: number | null
   /** Ligne qui va s'exécuter (pas à pas), surlignée en jaune, ou null. */
   stepLine?: number | null
+  /** Lignes de ce qui est choisi dans le dessin, allumées en bleu. */
+  designLines?: readonly number[]
   /** Vrai pendant le pas à pas : le code affiché doit rester celui qui s'exécute. */
   readOnly?: boolean
   /** Montre la marge des points d'arrêt (outil débloqué, étape 11). */
@@ -45,12 +47,15 @@ interface CodeEditorProps {
   ref?: React.Ref<CodeEditorHandle>
 }
 
+const NO_LINES: readonly number[] = []
+
 function CodeEditor({
   value,
   onChange,
   documentId,
   errorLine = null,
   stepLine = null,
+  designLines = NO_LINES,
   readOnly = false,
   showBreakpointMargin = true,
   onBreakpointsChange,
@@ -85,6 +90,34 @@ function CodeEditor({
     ])
     // On amène la ligne à l'écran sans déplacer le curseur ni prendre le focus.
     editor.revealLineInCenterIfOutsideViewport(line)
+  }, [])
+
+  const designRef = useRef<DecorationsCollection | null>(null)
+  const showDesignLines = useCallback((lines: readonly number[]): void => {
+    const editor = editorRef.current
+    const monaco = monacoRef.current
+    if (!editor || !monaco) return
+    designRef.current?.clear()
+    designRef.current = null
+    if (lines.length === 0) return
+    designRef.current = editor.createDecorationsCollection(
+      lines.map((n) => ({
+        range: new monaco.Range(n, 1, n, 1),
+        options: {
+          isWholeLine: true,
+          className: 'design-line',
+          linesDecorationsClassName: 'design-line-gutter',
+          overviewRuler: {
+            color: '#4fa3ff',
+            position: monaco.editor.OverviewRulerLane.Full
+          }
+        }
+      }))
+    )
+    // Quand l'élève écrit dans le code, la vue ne doit pas bouger sous ses doigts.
+    if (editor.hasTextFocus()) return
+    editor.layout() // l'éditeur vient peut-être d'apparaître : il doit connaître sa taille
+    editor.revealLinesInCenterIfOutsideViewport(lines[0], lines[lines.length - 1])
   }, [])
 
   // Points d'arrêt : des repères de Monaco, qui se déplacent avec le texte.
@@ -171,6 +204,10 @@ function CodeEditor({
     highlight(line, lineKind)
   }, [line, lineKind, documentId, highlight])
 
+  useEffect(() => {
+    showDesignLines(designLines)
+  }, [designLines, documentId, showDesignLines])
+
   useImperativeHandle(
     ref,
     () => ({
@@ -217,6 +254,7 @@ function CodeEditor({
         editorRef.current = editor
         monacoRef.current = monaco
         highlight(line, lineKind)
+        showDesignLines(designLines)
         setUpBreakpoints(editor, monaco)
       }}
       options={{

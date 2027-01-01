@@ -128,5 +128,7 @@ describe('boîtes et sélecteur', () => {
       <ViewSwitch view="code" locked busy={false} onChange={nothing} onNewWindow={nothing} />
     )
     expect(html).toMatch(/disabled=""[^>]*>Dessin</)
+    expect(html).toMatch(/disabled=""[^>]*>Les deux</)
+    expect(html).not.toMatch(/disabled=""[^>]*>Code</)
   })
 })

@@ -68,6 +68,8 @@ export interface Call {
 /** `cible = appel(...)`, ou `appel(...)` seul (`target` null). */
 export interface Statement {
   line: number
+  /** Dernière ligne : une création peut s'écrire avec un réglage par ligne. */
+  endLine: number
   target: string | null
   call: Call
 }
@@ -275,7 +277,8 @@ export function parseStatements(source: string, firstLine: number): Statement[] 
       target = path[0]
       path = takePath()
     }
-    statements.push({ line, target, call: takeCall(path) })
+    const call = takeCall(path)
+    statements.push({ line, endLine: tokens[position - 1].line, target, call })
     if (tokens[position]?.type !== 'newline') throw notRecognized(line)
   }
   return statements

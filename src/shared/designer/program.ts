@@ -6,6 +6,7 @@ import { checkDesign, type DesignProblem } from './checkDesign'
 import { WINDOW_NAME, type Design } from './design'
 import { definedNames, linesWithNames } from './names'
 import { ZoneError } from './pythonSyntax'
+import { partLines, type DesignPart } from './partLines'
 import { readZone } from './readZone'
 import { writeZone } from './writeZone'
 
@@ -80,6 +81,18 @@ export function readDesign(code: string): ReadDesignResult {
   } catch (error) {
     if (!(error instanceof ZoneError)) throw error
     return { status: 'illisible', line: error.line, message: error.message }
+  }
+}
+
+/** Lignes du programme (à partir de 1) qui décrivent cette partie du dessin. */
+export function linesOfPart(code: string, part: DesignPart): number[] {
+  const zone = findZone(code)
+  if (zone.status !== 'ok') return []
+  try {
+    return partLines(zone.content, zone.firstLine, part)
+  } catch (error) {
+    if (!(error instanceof ZoneError)) throw error
+    return []
   }
 }
 

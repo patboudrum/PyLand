@@ -21,7 +21,8 @@ import { showsLessonPanel, type AppMode } from '../../shared/mode'
 import { canRestart, lessonToResume, resolveMode } from '../../shared/resume'
 import { PythonBadge, PythonInstallGuide } from './components/PythonStatus'
 import { usePythonDetection } from './hooks/usePythonDetection'
-import { useDesigner } from './hooks/useDesigner'
+import { useDesigner, type DesignerView } from './hooks/useDesigner'
+import { linesOfPart } from '../../shared/designer/program'
 import { useDocument } from './hooks/useDocument'
 import { useLessonDraft, type DraftTarget } from './hooks/useLessonDraft'
 import { useLessonFolder } from './hooks/useLessonFolder'
@@ -152,13 +153,20 @@ function App(): React.JSX.Element {
     startFromText: doc.startFromText,
     replaceCode
   })
-  const [choosingLibrary, setChoosingLibrary] = useState(false)
+  // Choix de la bibliothèque d'une nouvelle fenêtre : l'affichage à montrer ensuite, ou null.
+  const [choosingLibrary, setChoosingLibrary] = useState<DesignerView | null>(null)
   const canDesign = mode === 'creer'
   const hasDesign = designer.result.status !== 'absente'
   // Pendant le pas à pas, c'est le code qu'on suit.
-  const showDesign = canDesign && hasDesign && designer.view === 'dessin' && !codeLocked
+  const showDesign = canDesign && hasDesign && designer.view !== 'code' && !codeLocked
+  const showBoth = showDesign && designer.view === 'deux'
+  const { selection } = designer
+  const designLines = useMemo(
+    () => (showBoth ? linesOfPart(code, selection) : undefined),
+    [showBoth, code, selection]
+  )
   const showLine = (line: number): void => {
-    if (!showDesign) {
+    if (!showDesign || showBoth) {
       editorRef.current?.goToLine(line)
       return
     }
@@ -391,19 +399,21 @@ function App(): React.JSX.Element {
           )}
           {canDesign && (
             <ViewSwitch
-              view={showDesign ? 'dessin' : 'code'}
+              view={showDesign ? designer.view : 'code'}
               locked={codeLocked}
               busy={doc.busy}
               // Un programme sans fenêtre dessinée n'a rien à montrer : on propose d'en créer une.
               onChange={(next) =>
-                next === 'dessin' && !hasDesign ? setChoosingLibrary(true) : designer.showView(next)
+                next !== 'code' && !hasDesign ? setChoosingLibrary(next) : designer.showView(next)
               }
-              onNewWindow={() => setChoosingLibrary(true)}
+              onNewWindow={() => setChoosingLibrary(showBoth ? 'deux' : 'dessin')}
             />
           )}
-          <div className="app-work">
+          <div className={showBoth ? 'app-work app-work-both' : 'app-work'}>
             {showDesign && <DesignerPanel designer={designer} onShowLine={showLine} />}
-            <div className={showDesign ? 'app-editor app-editor-hidden' : 'app-editor'}>
+            <div
+              className={showDesign && !showBoth ? 'app-editor app-editor-hidden' : 'app-editor'}
+            >
               <CodeEditor
                 ref={editorRef}
                 value={doc.code}
@@ -411,6 +421,7 @@ function App(): React.JSX.Element {
                 documentId={doc.documentId}
                 errorLine={errorLine}
                 stepLine={stepLine}
+                designLines={designLines}
                 readOnly={codeLocked}
                 showBreakpointMargin={showSteps || stepPhase !== null}
                 onBreakpointsChange={(lines) => {
@@ -433,12 +444,12 @@ function App(): React.JSX.Element {
       {doc.unsavedName !== null && (
         <UnsavedDialog name={doc.unsavedName} onAnswer={doc.answerUnsaved} />
       )}
-      {choosingLibrary && (
+      {choosingLibrary !== null && (
         <NewWindowDialog
-          onCancel={() => setChoosingLibrary(false)}
+          onCancel={() => setChoosingLibrary(null)}
           onChoose={(library) => {
-            setChoosingLibrary(false)
-            void designer.create(library)
+            setChoosingLibrary(null)
+            void designer.create(library, choosingLibrary)
           }}
         />
       )}

@@ -3,6 +3,57 @@
   display: none;
 }
 
+/* Dessin et code ensemble. Par défaut, le code est sous la fenêtre dessinée, entre la palette
+   (171 px avec ses marges) et les propriétés (250 px). Sa place ne dépend pas du dessin : elle ne bouge pas quand le
+   dessin disparaît un instant, pendant une frappe incomplète. */
+.app-work-both {
+  position: relative;
+}
+
+.app-work-both .app-editor {
+  position: absolute;
+  left: 171px;
+  right: 250px;
+  bottom: 0;
+  height: 45%;
+  border-top: 1px solid #333;
+  box-sizing: border-box;
+}
+
+.app-work-both .designer-main,
+.app-work-both .designer-unreadable {
+  align-self: flex-start;
+  height: 55%;
+  box-sizing: border-box;
+}
+
+/* Assez de place : le code se met à droite. */
+@media (min-width: 1400px) {
+  .app-work-both .app-editor {
+    position: static;
+    flex: 0 0 38%;
+    height: auto;
+    border-top: none;
+    border-left: 1px solid #333;
+  }
+
+  .app-work-both .designer-main,
+  .app-work-both .designer-unreadable {
+    align-self: stretch;
+    height: auto;
+  }
+}
+
+.design-line {
+  background: rgba(79, 163, 255, 0.16);
+}
+
+.design-line-gutter {
+  margin-left: 3px;
+  width: 4px !important;
+  background: #4fa3ff;
+}
+
 .view-bar {
   display: flex;
   align-items: center;

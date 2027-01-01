@@ -1,8 +1,12 @@
 import type { DesignerView } from '../../hooks/useDesigner'
 
-const LABELS: Record<DesignerView, string> = { code: 'Code', dessin: 'Dessin' }
+const LABELS: Record<DesignerView, string> = {
+  code: 'Code',
+  dessin: 'Dessin',
+  deux: 'Les deux'
+}
 
-/** Barre au-dessus de l'éditeur, en mode Créer : Code ou Dessin, et Nouvelle fenêtre. */
+/** Barre au-dessus de l'éditeur, en mode Créer : Code, Dessin ou les deux, et Nouvelle fenêtre. */
 function ViewSwitch({
   view,
   locked,
@@ -27,9 +31,9 @@ function ViewSwitch({
             type="button"
             className={v === view ? 'mode-button mode-button-active' : 'mode-button'}
             aria-pressed={v === view}
-            disabled={locked && v === 'dessin'}
+            disabled={locked && v !== 'code'}
             title={
-              locked && v === 'dessin' ? 'Termine le pas à pas pour revenir au dessin.' : undefined
+              locked && v !== 'code' ? 'Termine le pas à pas pour revenir au dessin.' : undefined
             }
             onClick={() => onChange(v)}
           >
