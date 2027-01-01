@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ElementKind } from '../../../shared/designer/design'
+import type { Container, ElementKind } from '../../../shared/designer/design'
 
 /** Ce qu'on tient : un nouvel élément de la palette, ou un élément déjà dessiné. */
 export type DragSource =
@@ -7,6 +7,8 @@ export type DragSource =
   | { kind: 'move'; name: string; label: string; grabRow: number; grabColumn: number }
 
 export interface GridCell {
+  /** La grille de la case : un cadre, ou null pour la fenêtre. */
+  container: Container
   row: number
   column: number
 }
@@ -14,11 +16,19 @@ export interface GridCell {
 /** En dessous, le geste est un clic, pas un déplacement. */
 const MIN_DISTANCE = 5
 
-/** La case de la fenêtre dessinée sous la souris, même si un élément la recouvre. */
-export function cellAt(x: number, y: number): GridCell | null {
+/**
+ * La case sous la souris, même si un élément la recouvre : celle du cadre le plus à l'intérieur.
+ * `moved` : l'élément qu'on tient ; un cadre ne se dépose pas dans ses propres cases.
+ */
+function cellAt(x: number, y: number, moved: string | null): GridCell | null {
   for (const node of document.elementsFromPoint(x, y)) {
     if (!(node instanceof HTMLElement) || node.dataset['row'] === undefined) continue
-    return { row: Number(node.dataset['row']), column: Number(node.dataset['column']) }
+    if (moved !== null && node.closest(`[data-element="${CSS.escape(moved)}"]`)) continue
+    return {
+      container: node.dataset['container'] || null,
+      row: Number(node.dataset['row']),
+      column: Number(node.dataset['column'])
+    }
   }
   return null
 }
@@ -49,10 +59,12 @@ export function useGridDrag(onDrop: (source: DragSource, cell: GridCell) => void
     const { source, x: startX, y: startY } = held
     let started = false
     const cellUnder = (event: PointerEvent): GridCell | null => {
-      const cell = cellAt(event.clientX, event.clientY)
+      const moved = source.kind === 'move' ? source.name : null
+      const cell = cellAt(event.clientX, event.clientY, moved)
       if (!cell || source.kind === 'new') return cell
       // Un élément étalé garde sous la souris la case par laquelle on l'a pris.
       return {
+        container: cell.container,
         row: Math.max(0, cell.row - source.grabRow),
         column: Math.max(0, cell.column - source.grabColumn)
       }
@@ -70,7 +82,9 @@ export function useGridDrag(onDrop: (source: DragSource, cell: GridCell) => void
       if (ghostRef.current)
         ghostRef.current.style.transform = `translate(${event.clientX + 12}px, ${event.clientY + 12}px)`
       const cell = cellUnder(event)
-      setTarget((old) => (old?.row === cell?.row && old?.column === cell?.column ? old : cell))
+      const same = (old: GridCell | null): boolean =>
+        old?.container === cell?.container && old?.row === cell?.row && old?.column === cell?.column
+      setTarget((old) => (same(old) ? old : cell))
     }
     const onUp = (event: PointerEvent): void => {
       const cell = started ? cellUnder(event) : null

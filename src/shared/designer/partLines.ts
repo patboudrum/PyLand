@@ -1,12 +1,12 @@
 // Dessin → lignes du code : ce qui s'allume dans l'éditeur quand l'élève choisit un élément.
 
-import { WINDOW_NAME } from './design'
+import { WINDOW_NAME, type Container } from './design'
 import { parseStatements, type Statement } from './pythonSyntax'
 
-/** Un élément, une ligne ou une colonne de la fenêtre ; null : la fenêtre elle-même. */
+/** Un élément, une ligne ou une colonne de la fenêtre ou d'un cadre ; null : la fenêtre elle-même. */
 export type DesignPart =
   | { kind: 'element'; name: string }
-  | { kind: 'track'; axis: 'row' | 'column'; index: number }
+  | { kind: 'track'; axis: 'row' | 'column'; index: number; container: Container }
   | null
 
 /** L'objet que l'instruction crée, ou dont elle appelle une méthode. */
@@ -38,7 +38,9 @@ export function partLines(content: string, firstLine: number, part: DesignPart):
     .filter((statement) => {
       const owner = subject(statement)
       if (part?.kind === 'track')
-        return owner === WINDOW_NAME && isStretch(statement, part.axis, part.index)
+        return (
+          owner === (part.container ?? WINDOW_NAME) && isStretch(statement, part.axis, part.index)
+        )
       if (part === null && statement.call.path[1] === 'set_appearance_mode') return true
       return owner === name || (variable !== null && statement.target === variable)
     })

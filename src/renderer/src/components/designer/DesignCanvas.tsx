@@ -1,5 +1,11 @@
 import { LIBRARIES } from '../../../../shared/designer/catalog'
-import type { Design, DesignElement, GridPlace } from '../../../../shared/designer/design'
+import type {
+  Container,
+  Design,
+  DesignElement,
+  DesignGrid,
+  GridPlace
+} from '../../../../shared/designer/design'
 import { isDark, shownTracks, type Axis } from '../../../../shared/designer/editDesign'
 import type { Selection } from '../../hooks/useDesigner'
 import type { GridCell } from '../../hooks/useGridDrag'
@@ -10,6 +16,7 @@ interface DesignCanvasProps {
   selection: Selection
   /** Cases visées par le geste en cours, et si elles sont libres. */
   target: {
+    container: Container
     place: Pick<GridPlace, 'row' | 'column' | 'rowSpan' | 'columnSpan'>
     free: boolean
   } | null
@@ -50,24 +57,31 @@ function DesignCanvas({
   onGrab,
   onElementKey
 }: DesignCanvasProps): React.JSX.Element {
-  const { grid, title, size } = design.window
-  const { rows, columns } = shownTracks(grid)
+  const { title, size } = design.window
 
-  const stretch = (axis: Axis, index: number): number =>
+  const stretch = (grid: DesignGrid, axis: Axis, index: number): number =>
     (axis === 'row' ? grid.rows : grid.columns)[index] ?? 0
   /** Les lignes et les colonnes qui s'étirent se partagent la place libre. */
-  const tracks = (axis: Axis, count: number, min: number): string =>
+  const tracks = (grid: DesignGrid, axis: Axis, count: number, min: number): string =>
     range(count)
       .map((i) => {
-        const weight = stretch(axis, i)
+        const weight = stretch(grid, axis, i)
         return `minmax(${min}px, ${weight > 0 ? `${weight}fr` : 'auto'})`
       })
       .join(' ')
 
-  const trackButton = (axis: Axis, index: number): React.JSX.Element => {
+  const trackButton = (
+    grid: DesignGrid,
+    container: Container,
+    axis: Axis,
+    index: number
+  ): React.JSX.Element => {
     const selected =
-      selection?.kind === 'track' && selection.axis === axis && selection.index === index
-    const label = `${axis === 'row' ? 'Ligne' : 'Colonne'} ${index}`
+      selection?.kind === 'track' &&
+      selection.container === container &&
+      selection.axis === axis &&
+      selection.index === index
+    const label = `${axis === 'row' ? 'Ligne' : 'Colonne'} ${index}${container === null ? '' : ` de ${container}`}`
     return (
       <button
         key={`${axis}${index}`}
@@ -81,16 +95,19 @@ function DesignCanvas({
         aria-label={label}
         aria-pressed={selected}
         title={label}
-        onClick={() => onSelect(selected ? null : { kind: 'track', axis, index })}
+        // Dans un cadre, ce n'est pas le cadre qu'on prend.
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={() => onSelect(selected ? null : { kind: 'track', axis, index, container })}
       >
         {index}
-        {stretch(axis, index) > 0 && <span aria-hidden="true">{axis === 'row' ? ' ↕' : ' ↔'}</span>}
+        {stretch(grid, axis, index) > 0 && (
+          <span aria-hidden="true">{axis === 'row' ? ' ↕' : ' ↔'}</span>
+        )}
       </button>
     )
   }
 
-  /** `offset` : la grille de la fenêtre laisse une ligne et une colonne aux numéros. */
-  const drawElement = (element: DesignElement, offset: number): React.JSX.Element => {
+  const drawElement = (element: DesignElement): React.JSX.Element => {
     const { name, kind, place } = element
     const selected = selection?.kind === 'element' && selection.name === name
     const label = LIBRARIES[design.library].elements[kind]!.label
@@ -102,10 +119,11 @@ function DesignCanvas({
         aria-pressed={selected}
         aria-label={`${label} ${name}, ligne ${place.row}, colonne ${place.column}`}
         title={name}
+        data-element={name}
         className={`design-element${selected ? ' design-element-selected' : ''}${kind === 'frame' ? ' design-frame' : ''}`}
         style={{
-          gridRow: `${place.row + 1 + offset} / span ${place.rowSpan}`,
-          gridColumn: `${place.column + 1 + offset} / span ${place.columnSpan}`,
+          gridRow: `${place.row + 2} / span ${place.rowSpan}`,
+          gridColumn: `${place.column + 2} / span ${place.columnSpan}`,
           ...stickyStyle(place.sticky),
           ...marginStyle(place)
         }}
@@ -113,12 +131,13 @@ function DesignCanvas({
           event.stopPropagation()
           if (placing) return
           onSelect({ kind: 'element', name })
-          // Le contenu d'un cadre ne se glisse pas encore (étape 16D) : les flèches le déplacent.
-          if (offset > 0) onGrab(event, element)
+          onGrab(event, element)
         }}
         onKeyDown={(event) => {
-          event.stopPropagation()
-          onElementKey(event, element)
+          // Seulement pour cet élément, ou pour une case vide du cadre : pas pour son contenu.
+          const from = event.target as HTMLElement
+          const own = from.closest('.design-element') === event.currentTarget
+          if (own && !placing && !from.closest('.design-track')) onElementKey(event, element)
         }}
         onFocus={(event) => {
           // Atteint avec la touche Tab. À la souris, `onPointerDown` a déjà sélectionné.
@@ -127,21 +146,62 @@ function DesignCanvas({
         }}
       >
         <ElementPreview element={element} library={design.library} dark={isDark(design)} />
-        {element.grid && (
-          <div className="design-frame-grid">
-            {element.grid.children.map((child) => drawElement(child, 0))}
-          </div>
-        )}
+        {element.grid && drawGrid(element.grid, name)}
       </div>
     )
   }
 
-  const covered = (row: number, column: number): boolean =>
+  const covered = (container: Container, row: number, column: number): boolean =>
     target !== null &&
+    target.container === container &&
     row >= target.place.row &&
     row < target.place.row + target.place.rowSpan &&
     column >= target.place.column &&
     column < target.place.column + target.place.columnSpan
+
+  /** La grille de la fenêtre ou d'un cadre. Sa première ligne et sa première colonne : les numéros. */
+  const drawGrid = (grid: DesignGrid, container: Container): React.JSX.Element => {
+    const { rows, columns } = shownTracks(grid, container)
+    const inWindow = container === null
+    const where = inWindow ? '' : ` de ${container}`
+    return (
+      <div
+        className={`design-grid${inWindow ? '' : ' design-frame-grid'}${placing ? ' design-grid-placing' : ''}`}
+        style={{
+          gridTemplateColumns: `${inWindow ? 22 : 16}px ${tracks(grid, 'column', columns, inWindow ? 72 : 48)}`,
+          gridTemplateRows: `${inWindow ? 20 : 16}px ${tracks(grid, 'row', rows, inWindow ? 44 : 32)}`,
+          minHeight: inWindow && size ? size.height + 20 : undefined
+        }}
+        onPointerLeave={() => onHoverCell(null)}
+      >
+        {range(columns).map((index) => trackButton(grid, container, 'column', index))}
+        {range(rows).map((index) => trackButton(grid, container, 'row', index))}
+        {range(rows).flatMap((row) =>
+          range(columns).map((column) => (
+            <button
+              key={`${row}-${column}`}
+              type="button"
+              tabIndex={placing ? 0 : -1}
+              className={
+                covered(container, row, column)
+                  ? `design-cell ${target!.free ? 'design-cell-free' : 'design-cell-taken'}`
+                  : 'design-cell'
+              }
+              style={{ gridRow: row + 2, gridColumn: column + 2 }}
+              data-container={container ?? ''}
+              data-row={row}
+              data-column={column}
+              aria-label={`Case ligne ${row}, colonne ${column}${where}`}
+              onPointerEnter={() => onHoverCell({ container, row, column })}
+              onFocus={() => placing && onHoverCell({ container, row, column })}
+              onClick={() => onCell({ container, row, column })}
+            />
+          ))
+        )}
+        {grid.children.map(drawElement)}
+      </div>
+    )
+  }
 
   return (
     <div
@@ -152,40 +212,7 @@ function DesignCanvas({
         <span>{title}</span>
         <span aria-hidden="true">— □ ✕</span>
       </div>
-      <div
-        className={placing ? 'design-grid design-grid-placing' : 'design-grid'}
-        style={{
-          gridTemplateColumns: `22px ${tracks('column', columns, 72)}`,
-          gridTemplateRows: `20px ${tracks('row', rows, 44)}`,
-          minHeight: size ? size.height + 20 : undefined
-        }}
-        onPointerLeave={() => onHoverCell(null)}
-      >
-        {range(columns).map((index) => trackButton('column', index))}
-        {range(rows).map((index) => trackButton('row', index))}
-        {range(rows).flatMap((row) =>
-          range(columns).map((column) => (
-            <button
-              key={`${row}-${column}`}
-              type="button"
-              tabIndex={placing ? 0 : -1}
-              className={
-                covered(row, column)
-                  ? `design-cell ${target!.free ? 'design-cell-free' : 'design-cell-taken'}`
-                  : 'design-cell'
-              }
-              style={{ gridRow: row + 2, gridColumn: column + 2 }}
-              data-row={row}
-              data-column={column}
-              aria-label={`Case ligne ${row}, colonne ${column}`}
-              onPointerEnter={() => onHoverCell({ row, column })}
-              onFocus={() => placing && onHoverCell({ row, column })}
-              onClick={() => onCell({ row, column })}
-            />
-          ))
-        )}
-        {grid.children.map((element) => drawElement(element, 1))}
-      </div>
+      {drawGrid(design.window.grid, null)}
     </div>
   )
 }

@@ -62,10 +62,27 @@ describe('lignes d’une partie du dessin', () => {
       'fenetre.grid_columnconfigure(0, weight=1)',
       'fenetre.grid_columnconfigure(1, weight=2)'
     ])
-    expect(lit(code, { kind: 'track', axis: 'column', index: 1 })).toEqual([
+    expect(lit(code, { kind: 'track', axis: 'column', index: 1, container: null })).toEqual([
       'fenetre.grid_columnconfigure(1, weight=2)'
     ])
-    expect(lit(code, { kind: 'track', axis: 'row', index: 1 })).toEqual([])
+    expect(lit(code, { kind: 'track', axis: 'row', index: 1, container: null })).toEqual([])
+  })
+  it('allume la ligne d’un cadre, pas celle de la fenêtre', () => {
+    const inner = grid([], { rows: { 0: 3 } })
+    const window = {
+      title: '',
+      size: null,
+      grid: grid([element('frame', 'c', {}, {}, inner)], { rows: { 0: 1 } })
+    }
+    const both = write(design('tkinter', [], { window }))
+    const row = (container: string | null): DesignPart => ({
+      kind: 'track',
+      axis: 'row',
+      index: 0,
+      container
+    })
+    expect(lit(both, row('c'))).toEqual(['c.grid_rowconfigure(0, weight=3)'])
+    expect(lit(both, row(null))).toEqual(['fenetre.grid_rowconfigure(0, weight=1)'])
   })
   it('allume toute une création écrite sur plusieurs lignes, même retouchée à la main', () => {
     const edited = [

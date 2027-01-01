@@ -43,13 +43,14 @@ const label = (name: string, place = {}): DesignElement =>
 describe('palette', () => {
   const palette = (html: string): string[] =>
     [...html.matchAll(/designer-palette-item"[^>]*>([^<]*)</g)].map((match) => match[1])
-  it('montre les éléments de la bibliothèque, sans le cadre', () => {
+  it('montre les éléments de la bibliothèque', () => {
     expect(palette(draw(design('tkinter')))).toEqual([
       'Texte',
       'Bouton',
       'Champ de saisie',
       'Case à cocher',
-      'Choix unique'
+      'Choix unique',
+      'Cadre'
     ])
     expect(palette(draw(design('customtkinter')))).toContain('Interrupteur')
   })
@@ -67,22 +68,38 @@ describe('fenêtre dessinée', () => {
     expect(html.match(/data-row=/g)).toHaveLength(4 * 5)
   })
 
-  it('montre le contenu d’un cadre, sans cases où déposer', () => {
+  it('montre le contenu d’un cadre, avec ses cases et ses numéros', () => {
     const html = draw(design('tkinter', [element('frame', 'c', {}, {}, grid([label('b')]))]))
     expect(html).toContain('aria-label="Texte b, ligne 0, colonne 0"')
-    expect(html.match(/data-row=/g)).toHaveLength(4 * 3)
+    expect(html.match(/data-container=""/g)).toHaveLength(4 * 3)
+    expect(html.match(/data-container="c"/g)).toHaveLength(2 * 2)
+    expect(html).toContain('aria-label="Colonne 1 de c"')
   })
 
   it('propose les actions de la sélection', () => {
     const d = design('tkinter', [label('a')])
     expect(draw(d, { selection: { kind: 'element', name: 'a' } })).toContain('Supprimer a')
-    const first = draw(d, { selection: { kind: 'track', axis: 'row', index: 0 } })
+    const first = draw(d, { selection: { kind: 'track', axis: 'row', index: 0, container: null } })
     expect(first).toMatch(/Insérer une ligne avant.*la ligne.*0/)
     expect(first).not.toContain('disabled')
     // Une ligne après la dernière n'existe pas : rien à retirer.
-    expect(draw(d, { selection: { kind: 'track', axis: 'column', index: 2 } })).toMatch(
-      /disabled=""[^>]*>Retirer/
-    )
+    expect(
+      draw(d, { selection: { kind: 'track', axis: 'column', index: 2, container: null } })
+    ).toMatch(/disabled=""[^>]*>Retirer/)
+  })
+
+  it('agit sur la ligne du cadre choisi, pas sur celle de la fenêtre', () => {
+    const d = design('tkinter', [element('frame', 'c', {}, {}, grid([label('b', { row: 2 })]))])
+    const row = (container: string | null): string =>
+      draw(d, { selection: { kind: 'track', axis: 'row', index: 1, container } })
+    expect(row('c')).not.toContain('disabled')
+    expect(row('c')).toContain('Ligne 1 de c</h2>')
+    expect(row(null)).toMatch(/disabled=""[^>]*>Retirer/)
+  })
+
+  it('dit quoi faire d’un cadre vide', () => {
+    const d = design('tkinter', [element('frame', 'c', {})])
+    expect(draw(d, { selection: { kind: 'element', name: 'c' } })).toContain('Ce cadre est vide')
   })
 
   it('affiche pourquoi un geste est refusé', () => {
@@ -99,6 +116,8 @@ describe('dessin impossible', () => {
   })
   it('n’affiche pas une grille démesurée', () => {
     expect(draw(design('tkinter', [label('a', { row: 5000 })]))).toContain('dépasse 30 lignes')
+    const inner = element('frame', 'c', {}, {}, grid([label('a', { row: 5000 })]))
+    expect(draw(design('tkinter', [inner]))).toContain('dépasse 30 lignes')
   })
 })
 
@@ -109,12 +128,13 @@ describe('boîtes et sélecteur', () => {
     expect(html).toContain('<strong>CustomTkinter</strong>')
   })
   it('prévient avant de supprimer un élément utilisé', () => {
-    const box = (lines: number[]): string =>
+    const box = (lines: number[], content: string[] = []): string =>
       renderToStaticMarkup(
         <LostNamesDialog
           pending={{
             action: 'supprimer',
             name: 'champ1',
+            content,
             lines,
             change: (d) => d,
             select: null
@@ -124,6 +144,9 @@ describe('boîtes et sélecteur', () => {
       )
     expect(box([5])).toContain('à la ligne 5.')
     expect(box([5, 9])).toContain('aux lignes 5, 9.')
+    expect(box([], ['a', 'b'])).toContain('part avec lui : a, b.')
+    expect(box([], ['a'])).not.toContain('Ton code')
+    expect(box([7], ['a'])).toContain('utilise encore ces éléments, à la ligne 7.')
     expect(box([5])).toMatch(/data-autofocus="true"[^>]*>Annuler</)
   })
   const bar = (extra: Partial<React.ComponentProps<typeof ViewSwitch>>): string =>

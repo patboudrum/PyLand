@@ -1,9 +1,16 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { Design, DesignLibrary, ElementKind } from '../../../shared/designer/design'
+import {
+  allElements,
+  type Container,
+  type Design,
+  type DesignLibrary,
+  type ElementKind
+} from '../../../shared/designer/design'
 import {
   addElement,
   emptyDesign,
   findElement,
+  gridOf,
   insertTrack,
   lostNames,
   MAX_TRACKS,
@@ -27,7 +34,9 @@ import { addFunction, newFunctionProblem } from '../../../shared/designer/studen
 export type DesignerView = 'code' | 'dessin' | 'deux'
 
 export type Selection =
-  { kind: 'element'; name: string } | { kind: 'track'; axis: Axis; index: number } | null
+  | { kind: 'element'; name: string }
+  | { kind: 'track'; axis: Axis; index: number; container: Container }
+  | null
 
 /** Un changement du dessin, calculé à partir du dessin actuel. null : impossible à cette place. */
 export type DesignChange = (design: Design) => Design | null
@@ -39,11 +48,17 @@ export interface ChangeOptions {
   select?: Selection
 }
 
-/** Changement à confirmer : il fait disparaître des noms que le code de l'élève utilise encore. */
+/**
+ * Changement à confirmer : il fait disparaître des noms que le code de l'élève utilise encore, ou le
+ * contenu d'un cadre.
+ */
 export interface PendingChange {
   action: 'supprimer' | 'renommer'
   /** Élément supprimé, ou noms qui disparaissent. */
   name: string
+  /** Éléments du cadre qui partent avec lui. */
+  content: string[]
+  /** Lignes du code qui utilisent encore un nom qui disparaît. */
   lines: number[]
   change: DesignChange
   select: Selection | undefined
@@ -61,8 +76,9 @@ export interface Designer {
   /** Pourquoi le dernier geste a été refusé. */
   message: string | null
   clearMessage: () => void
-  add: (kind: ElementKind, row: number, column: number) => void
-  move: (name: string, row: number, column: number) => void
+  add: (kind: ElementKind, row: number, column: number, container: Container) => void
+  /** Sans `container`, l'élément reste dans sa grille. */
+  move: (name: string, row: number, column: number, container?: Container) => void
   askRemove: (name: string) => void
   /** Change une propriété. Demande d'abord confirmation si le code utilise un nom qui disparaît. */
   change: (change: DesignChange, options?: ChangeOptions) => void
@@ -72,8 +88,8 @@ export interface Designer {
   createFunction: (elementName: string, functionName: string) => void
   pendingChange: PendingChange | null
   answerChange: (confirmed: boolean) => void
-  insertTrack: (axis: Axis, index: number) => void
-  removeTrack: (axis: Axis, index: number) => void
+  insertTrack: (axis: Axis, index: number, container: Container) => void
+  removeTrack: (axis: Axis, index: number, container: Container) => void
   /** Ouvre un nouveau programme avec une fenêtre vide, dans cet affichage. */
   create: (library: DesignLibrary, view: DesignerView) => Promise<void>
 }
@@ -135,11 +151,13 @@ export function useDesigner({
 
   const clearMessage = useCallback((): void => setMessage(null), [])
 
-  // Un élément effacé ou renommé dans le code n'est plus sélectionné.
-  const selection =
-    chosen?.kind === 'element' && !(design && findElement(design.window.grid, chosen.name))
-      ? null
-      : chosen
+  // Un élément (ou le cadre d'une ligne) effacé ou renommé dans le code n'est plus sélectionné.
+  const exists =
+    design !== null &&
+    (chosen?.kind === 'element'
+      ? findElement(design.window.grid, chosen.name) !== null
+      : chosen?.kind !== 'track' || gridOf(design, chosen.container) !== null)
+  const selection = exists ? chosen : null
 
   /** Écrit le nouveau dessin dans le programme. Renvoie false si le geste est refusé. */
   const apply = (next: Design | null, refusal: string, continuing = false): boolean => {
@@ -161,23 +179,25 @@ export function useDesigner({
     if (design && apply(change(design), NO_ROOM, continuing) && next !== undefined) setChosen(next)
   }
 
-  /** Fait le changement, ou demande confirmation si le code utilise encore un nom qui disparaît. */
+  /** Fait le changement, ou demande confirmation (voir `PendingChange`). */
   const runOrAsk = (
     change: DesignChange,
     options: ChangeOptions,
     action: PendingChange['action'],
-    name?: string
+    name?: string,
+    content: string[] = []
   ): void => {
     const next = design && change(design)
     const lost = next ? lostNames(design, next) : []
     const lines = lost.length > 0 ? linesUsing(code, lost) : []
     // Un changement refusé dit pourquoi tout de suite, sans demander de confirmation.
-    if (lines.length === 0 || !next || updateProgram(code, next).status === 'refuse')
-      run(change, options)
+    const harmless = lines.length === 0 && content.length === 0
+    if (harmless || !next || updateProgram(code, next).status === 'refuse') run(change, options)
     else
       setPendingChange({
         action,
         name: name ?? lost.join(', '),
+        content,
         lines,
         change,
         select: options.select
@@ -193,16 +213,18 @@ export function useDesigner({
     select,
     message,
     clearMessage,
-    add: (kind, row, column) => {
-      const added = design && addElement(design, kind, row, column, outsideNames(code))
+    add: (kind, row, column, container) => {
+      const added = design && addElement(design, kind, row, column, outsideNames(code), container)
       if (apply(added?.design ?? null, TAKEN) && added)
         setChosen({ kind: 'element', name: added.name })
     },
-    move: (name, row, column) => {
-      if (design) apply(moveElement(design, name, row, column), TAKEN)
+    move: (name, row, column, container) => {
+      if (design) apply(moveElement(design, name, row, column, container), TAKEN)
     },
     askRemove: (name) => {
-      runOrAsk((d) => removeElement(d, name), { select: null }, 'supprimer', name)
+      const inner = design && findElement(design.window.grid, name)?.grid
+      const content = inner ? allElements(inner).map((element) => element.name) : []
+      runOrAsk((d) => removeElement(d, name), { select: null }, 'supprimer', name, content)
     },
     change: (change, options = {}) => runOrAsk(change, options, 'renommer'),
     problem: (change) => {
@@ -242,13 +264,13 @@ export function useDesigner({
       setPendingChange(null)
       if (confirmed && pendingChange) run(pendingChange.change, { select: pendingChange.select })
     },
-    insertTrack: (axis, index) => {
+    insertTrack: (axis, index, container) => {
       const full = `La grille a ${MAX_TRACKS} ${axis === 'row' ? 'lignes' : 'colonnes'} au maximum.`
-      if (design) apply(insertTrack(design, axis, index), full)
+      if (design) apply(insertTrack(design, axis, index, container), full)
     },
-    removeTrack: (axis, index) => {
+    removeTrack: (axis, index, container) => {
       const used = `Cette ${axis === 'row' ? 'ligne' : 'colonne'} contient encore un élément : déplace-le ou supprime-le d’abord.`
-      if (design && apply(removeTrack(design, axis, index), used)) setChosen(null)
+      if (design && apply(removeTrack(design, axis, index, container), used)) setChosen(null)
     },
     create: async (library, view) => {
       const program = newProgram(emptyDesign(library))

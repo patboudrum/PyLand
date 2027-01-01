@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { LIBRARIES } from './catalog'
 import { checkDesign } from './checkDesign'
-import type { Design, DesignElement, DesignLibrary, ElementKind } from './design'
+import {
+  allElements,
+  type Design,
+  type DesignElement,
+  type DesignLibrary,
+  type ElementKind
+} from './design'
 import { design, element, grid, randomDesign } from './designer.testkit'
 import {
   addElement,
+  containerOf,
   emptyDesign,
   findElement,
+  gridOf,
   gridSize,
   insertTrack,
   isFree,
@@ -87,6 +95,79 @@ describe('déplacer', () => {
     const moved = moveElement(inside, 'y', 3, 0)!
     expect(findElement(moved.window.grid, 'y')!.place.row).toBe(3)
     expect(places(moved)).toEqual(places(inside))
+  })
+})
+
+describe('les cadres', () => {
+  const frame = (name: string, children: DesignElement[] = [], place = {}): DesignElement =>
+    element('frame', name, place, {}, grid(children))
+  // « dehors » contient « dedans », qui contient « x ».
+  const nested = design('tkinter', [
+    frame('dehors', [frame('dedans', [label('x')]), label('y', { row: 1 })]),
+    label('z', { column: 1, columnSpan: 2, padX: 7 })
+  ])
+  const inside = (d: Design | null, container: string | null): string[] =>
+    gridOf(d!, container)!.children.map((e) => e.name)
+
+  it('dit où se trouve un élément', () => {
+    expect(['x', 'dedans', 'dehors', 'absent'].map((name) => containerOf(nested, name))).toEqual([
+      'dedans',
+      'dehors',
+      null,
+      null
+    ])
+    expect(gridOf(nested, 'x')).toBeNull()
+    expect(gridOf(nested, 'absent')).toBeNull()
+  })
+  it('ajoute dans un cadre imbriqué, si la case est libre', () => {
+    const added = addElement(nested, 'button', 1, 0, [], 'dedans')!
+    expect(inside(added.design, 'dedans')).toEqual(['x', 'bouton1'])
+    expect(addElement(nested, 'button', 0, 0, [], 'dedans')).toBeNull()
+    expect(addElement(nested, 'button', 5, 5, [], 'x')).toBeNull()
+  })
+  it('fait entrer et sortir un élément, avec ses réglages de place', () => {
+    const entered = moveElement(nested, 'z', 1, 0, 'dedans')!
+    expect(inside(entered, 'dedans')).toEqual(['x', 'z'])
+    expect(findElement(entered.window.grid, 'z')!.place).toMatchObject({ columnSpan: 2, padX: 7 })
+    expect(inside(entered, null)).toEqual(['dehors'])
+    expect(inside(moveElement(nested, 'x', 4, 0, null), null)).toEqual(['dehors', 'z', 'x'])
+    expect(moveElement(nested, 'z', 0, 0, 'dedans')).toBeNull()
+  })
+  it('déplace un cadre avec son contenu, mais jamais dans lui-même', () => {
+    const out = moveElement(nested, 'dedans', 4, 0, null)
+    expect(inside(out, null)).toEqual(['dehors', 'z', 'dedans'])
+    expect(inside(out, 'dedans')).toEqual(['x'])
+    expect(moveElement(nested, 'dehors', 3, 0, 'dedans')).toBeNull()
+    expect(moveElement(nested, 'dehors', 3, 0, 'dehors')).toBeNull()
+  })
+  it('agit sur les lignes et les colonnes du cadre seulement', () => {
+    const row = insertTrack(nested, 'row', 1, 'dehors')!
+    expect(findElement(row.window.grid, 'y')!.place.row).toBe(2)
+    expect(places(row)).toEqual(places(nested))
+    expect(removeTrack(row, 'row', 1, 'dehors')).toEqual(nested)
+    expect(removeTrack(nested, 'row', 0, 'dehors')).toBeNull()
+    const wide = setStretch(nested, 'column', 0, 2, 'dedans')!
+    expect(gridOf(wide, 'dedans')!.columns).toEqual({ 0: 2 })
+    expect(wide.window.grid.columns).toEqual({})
+  })
+  it('donne un programme relu à l’identique, quels que soient les déplacements', () => {
+    let moves = 0
+    for (let seed = 0; seed < 150; seed++) {
+      let drawn = randomDesign(seed % 2 ? 'tkinter' : 'customtkinter', seed)
+      const all = allElements(drawn.window.grid)
+      const containers = [null, ...all.filter((e) => e.grid).map((e) => e.name)]
+      all.forEach(({ name }, i) => {
+        const next = moveElement(drawn, name, 10 + i, 0, containers[(seed + i) % containers.length])
+        if (!next) return
+        moves += 1
+        expect(allElements(next.window.grid)).toHaveLength(all.length)
+        drawn = next
+      })
+      const program = newProgram(drawn)
+      if (program.status !== 'ok') throw new Error(`${seed} ${JSON.stringify(program.problems)}`)
+      expect(readDesign(program.code), `graine ${seed}`).toEqual({ status: 'ok', design: drawn })
+    }
+    expect(moves).toBeGreaterThan(300)
   })
 })
 

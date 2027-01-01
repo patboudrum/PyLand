@@ -103,6 +103,9 @@ export interface Design {
 /** Nom de la fenêtre dans le code, comme dans les leçons (et dans `fenetre.mainloop()`). */
 export const WINDOW_NAME = 'fenetre'
 
+/** Ce qui contient une grille : le nom d'un cadre, ou null pour la fenêtre. */
+export type Container = string | null
+
 /** Tous les éléments, cadres compris, dans l'ordre du code. */
 export function allElements(grid: DesignGrid): DesignElement[] {
   return grid.children.flatMap((element) => [

@@ -4,6 +4,7 @@ import { LIBRARIES } from './catalog'
 import {
   allElements,
   WINDOW_NAME,
+  type Container,
   type Design,
   type DesignElement,
   type DesignGrid,
@@ -41,9 +42,14 @@ export function gridSize(grid: DesignGrid): { rows: number; columns: number } {
 }
 
 /** Lignes et colonnes montrées : toujours au moins une de libre à la fin, pour y déposer. */
-export function shownTracks(grid: DesignGrid): { rows: number; columns: number } {
+export function shownTracks(
+  grid: DesignGrid,
+  container: Container = null
+): { rows: number; columns: number } {
   const size = gridSize(grid)
-  return { rows: Math.max(4, size.rows + 1), columns: Math.max(3, size.columns + 1) }
+  // Un cadre reste petit : il prend place dans une case.
+  const [rows, columns] = container === null ? [4, 3] : [2, 2]
+  return { rows: Math.max(rows, size.rows + 1), columns: Math.max(columns, size.columns + 1) }
 }
 
 /** Le dessin montre le mode sombre seulement si le programme le demande. */
@@ -98,14 +104,23 @@ const withGrid = (design: Design, grid: DesignGrid): Design => ({
   window: { ...design.window, grid }
 })
 
-/** La grille (fenêtre ou cadre) où se trouve l'élément. */
-export function gridAround(grid: DesignGrid, name: string): DesignGrid | null {
-  if (grid.children.some((element) => element.name === name)) return grid
-  for (const element of grid.children) {
-    const found = element.grid && gridAround(element.grid, name)
-    if (found) return found
-  }
-  return null
+/** La grille de la fenêtre ou d'un cadre. null : ce cadre n'existe pas. */
+export function gridOf(design: Design, container: Container): DesignGrid | null {
+  const { grid } = design.window
+  return container === null ? grid : (findElement(grid, container)?.grid ?? null)
+}
+
+/** Le cadre où se trouve l'élément ; null : directement dans la fenêtre. */
+export function containerOf(design: Design, name: string): Container {
+  const holds = (e: DesignElement): boolean =>
+    e.grid?.children.some((child) => child.name === name) ?? false
+  return allElements(design.window.grid).find(holds)?.name ?? null
+}
+
+/** Remplace la grille de la fenêtre ou d'un cadre. */
+function replaceGrid(design: Design, container: Container, grid: DesignGrid): Design {
+  if (container === null) return withGrid(design, grid)
+  return changeElement(design, container, (element) => ({ ...element, grid }))
 }
 
 const BASE_NAMES: Record<ElementKind, string> = {
@@ -180,13 +195,14 @@ function firstSettings(
   }
 }
 
-/** Ajoute un élément dans une case de la fenêtre. null : la case est prise. */
+/** Ajoute un élément dans une case de la fenêtre ou d'un cadre. null : la case est prise. */
 export function addElement(
   design: Design,
   kind: ElementKind,
   row: number,
   column: number,
-  usedNames: readonly string[] = []
+  usedNames: readonly string[] = [],
+  container: Container = null
 ): { design: Design; name: string } | null {
   const place: GridPlace = {
     row,
@@ -197,8 +213,8 @@ export function addElement(
     padY: 10,
     sticky: ''
   }
-  const { grid } = design.window
-  if (!isFree(grid, place)) return null
+  const grid = gridOf(design, container)
+  if (!grid || !isFree(grid, place)) return null
   const taken = takenNames(design, usedNames)
   const { name, number } = freeName(BASE_NAMES[kind], taken)
   const element: DesignElement = {
@@ -208,7 +224,8 @@ export function addElement(
     place,
     grid: kind === 'frame' ? { columns: {}, rows: {}, children: [] } : null
   }
-  return { design: withGrid(design, { ...grid, children: [...grid.children, element] }), name }
+  const children = [...grid.children, element]
+  return { design: replaceGrid(design, container, { ...grid, children }), name }
 }
 
 /** Applique `change` à un élément, où qu'il soit. */
@@ -228,7 +245,7 @@ function changeElement(
 
 /** Change la place d'un élément dans sa grille. null : une case est prise, ou hors de la grille. */
 export function setPlace(design: Design, name: string, change: Partial<GridPlace>): Design | null {
-  const around = gridAround(design.window.grid, name)
+  const around = gridOf(design, containerOf(design, name))
   const element = around?.children.find((e) => e.name === name)
   if (!around || !element) return null
   const place = { ...element.place, ...change }
@@ -236,14 +253,34 @@ export function setPlace(design: Design, name: string, change: Partial<GridPlace
   return changeElement(design, name, (e) => ({ ...e, place }))
 }
 
-/** Déplace un élément dans sa grille. null : une case est prise, ou en dehors de la grille. */
+/**
+ * Déplace un élément, avec son contenu si c'est un cadre. `container` : la grille d'arrivée (par
+ * défaut, celle où il est). null : une case est prise, en dehors de la grille, ou un cadre irait
+ * dans lui-même.
+ */
 export function moveElement(
   design: Design,
   name: string,
   row: number,
-  column: number
+  column: number,
+  container: Container = containerOf(design, name)
 ): Design | null {
-  return setPlace(design, name, { row, column })
+  if (container === containerOf(design, name)) return setPlace(design, name, { row, column })
+  const element = findElement(design.window.grid, name)
+  if (!element) return null
+  // Retiré d'abord : un cadre qu'on voudrait mettre dans lui-même n'est alors plus là.
+  const removed = withGrid(
+    design,
+    changeGridOf(design.window.grid, name, (grid) => ({
+      ...grid,
+      children: grid.children.filter((e) => e !== element)
+    }))
+  )
+  const grid = gridOf(removed, container)
+  const place = { ...element.place, row, column }
+  if (!grid || !isFree(grid, place)) return null
+  const children = [...grid.children, { ...element, place }]
+  return replaceGrid(removed, container, { ...grid, children })
 }
 
 /** Change le nom Python d'un élément. `checkDesign` refuse ensuite un nom déjà pris. */
@@ -287,18 +324,19 @@ export const setWindow = (
   change: Partial<Pick<Design['window'], 'title' | 'size'>>
 ): Design => ({ ...design, window: { ...design.window, ...change } })
 
-/** Étire une ligne ou une colonne de la fenêtre quand elle s'agrandit ; un poids de 0 arrête. */
+/** Étire une ligne ou une colonne quand la fenêtre ou le cadre s'agrandit ; 0 arrête. */
 export function setStretch(
   design: Design,
   axis: Axis,
   index: number,
-  weight: number
+  weight: number,
+  container: Container = null
 ): Design | null {
-  if (index >= MAX_TRACKS) return null
-  const { grid } = design.window
+  const grid = gridOf(design, container)
+  if (!grid || index >= MAX_TRACKS) return null
   const weights = { ...grid[weightsKey[axis]], [index]: weight }
   if (weight === 0) delete weights[index]
-  return withGrid(design, { ...grid, [weightsKey[axis]]: weights })
+  return replaceGrid(design, container, { ...grid, [weightsKey[axis]]: weights })
 }
 
 /** Retire un élément, avec son contenu si c'est un cadre. */
@@ -351,10 +389,15 @@ export function lostNames(before: Design, after: Design): string[] {
 const weightsKey = { row: 'rows', column: 'columns' } as const
 const spanKey = { row: 'rowSpan', column: 'columnSpan' } as const
 
-/** Insère une ligne (ou une colonne) vide de la fenêtre avant `index`. null : la grille est pleine. */
-export function insertTrack(design: Design, axis: Axis, index: number): Design | null {
-  const { grid } = design.window
-  if (gridSize(grid)[weightsKey[axis]] >= MAX_TRACKS) return null
+/** Insère une ligne (ou une colonne) vide avant `index`. null : la grille est pleine. */
+export function insertTrack(
+  design: Design,
+  axis: Axis,
+  index: number,
+  container: Container = null
+): Design | null {
+  const grid = gridOf(design, container)
+  if (!grid || gridSize(grid)[weightsKey[axis]] >= MAX_TRACKS) return null
   const weights = Object.entries(grid[weightsKey[axis]]).map(([i, weight]) => [
     Number(i) >= index ? Number(i) + 1 : Number(i),
     weight
@@ -366,16 +409,22 @@ export function insertTrack(design: Design, axis: Axis, index: number): Design |
     if (!covers(place, axis, index)) return element
     return { ...element, place: { ...place, [spanKey[axis]]: place[spanKey[axis]] + 1 } }
   })
-  return withGrid(design, {
+  return replaceGrid(design, container, {
     ...grid,
     [weightsKey[axis]]: Object.fromEntries(weights),
     children
   })
 }
 
-/** Retire une ligne (ou une colonne) de la fenêtre. null : elle contient encore un élément. */
-export function removeTrack(design: Design, axis: Axis, index: number): Design | null {
-  const { grid } = design.window
+/** Retire une ligne (ou une colonne). null : elle contient encore un élément. */
+export function removeTrack(
+  design: Design,
+  axis: Axis,
+  index: number,
+  container: Container = null
+): Design | null {
+  const grid = gridOf(design, container)
+  if (!grid) return null
   const span = spanKey[axis]
   if (grid.children.some(({ place }) => place[span] === 1 && place[axis] === index)) return null
   const weights = Object.entries(grid[weightsKey[axis]])
@@ -387,7 +436,7 @@ export function removeTrack(design: Design, axis: Axis, index: number): Design |
     if (!covers(place, axis, index)) return element
     return { ...element, place: { ...place, [span]: place[span] - 1 } }
   })
-  return withGrid(design, {
+  return replaceGrid(design, container, {
     ...grid,
     [weightsKey[axis]]: Object.fromEntries(weights),
     children

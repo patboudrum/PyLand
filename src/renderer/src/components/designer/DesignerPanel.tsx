@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { LIBRARIES } from '../../../../shared/designer/catalog'
-import type { Design, DesignElement, ElementKind } from '../../../../shared/designer/design'
-import { findElement, gridSize, isFree, MAX_TRACKS } from '../../../../shared/designer/editDesign'
+import {
+  allElements,
+  type Design,
+  type DesignElement,
+  type DesignGrid,
+  type ElementKind
+} from '../../../../shared/designer/design'
+import {
+  findElement,
+  gridOf,
+  gridSize,
+  isFree,
+  MAX_TRACKS
+} from '../../../../shared/designer/editDesign'
 import type { Designer } from '../../hooks/useDesigner'
 import { useGridDrag, type GridCell } from '../../hooks/useGridDrag'
 import DesignCanvas from './DesignCanvas'
@@ -12,6 +24,11 @@ const ARROWS: Record<string, [rows: number, columns: number]> = {
   ArrowDown: [1, 0],
   ArrowLeft: [0, -1],
   ArrowRight: [0, 1]
+}
+
+function tooBig(grid: DesignGrid): boolean {
+  const { rows, columns } = gridSize(grid)
+  return rows > MAX_TRACKS || columns > MAX_TRACKS
 }
 
 /** Le dessin : palette à gauche, fenêtre au centre, propriétés à droite, aide et actions en bas. */
@@ -42,12 +59,12 @@ function DesignerPanel({
       </div>
     )
   if (result.status === 'absente') return <></>
-  const { rows, columns } = gridSize(result.design.window.grid)
-  if (rows > MAX_TRACKS || columns > MAX_TRACKS)
+  const { grid } = result.design.window
+  if (tooBig(grid) || allElements(grid).some((element) => element.grid && tooBig(element.grid)))
     return (
       <div className="designer-unreadable" role="alert">
         <h2>Le dessin ne peut pas être affiché</h2>
-        <p>La grille dépasse {MAX_TRACKS} lignes ou colonnes. Ton programme n’est pas modifié.</p>
+        <p>Une grille dépasse {MAX_TRACKS} lignes ou colonnes. Ton programme n’est pas modifié.</p>
       </div>
     )
   return <DesignerBoard designer={designer} design={result.design} />
@@ -62,7 +79,6 @@ function DesignerBoard({
 }): React.JSX.Element {
   const { selection } = designer
   const { grid } = design.window
-  const size = gridSize(grid)
   const elements = LIBRARIES[design.library].elements
   // Élément choisi dans la palette par un clic : le clic suivant, dans une case, le pose.
   const [placing, setPlacing] = useState<ElementKind | null>(null)
@@ -75,8 +91,9 @@ function DesignerBoard({
     ghostRef,
     begin
   } = useGridDrag((source, cell) => {
-    if (source.kind === 'new') designer.add(source.element, cell.row, cell.column)
-    else designer.move(source.name, cell.row, cell.column)
+    const { row, column, container } = cell
+    if (source.kind === 'new') designer.add(source.element, row, column, container)
+    else designer.move(source.name, row, column, container)
   })
 
   useEffect(() => {
@@ -90,12 +107,25 @@ function DesignerBoard({
 
   const moved = dragging?.kind === 'move' ? findElement(grid, dragging.name) : null
   const cell = dragging ? dropCell : placing ? hovered : null
+  const aimed = cell && gridOf(design, cell.container)
   const place = cell && {
-    ...cell,
+    row: cell.row,
+    column: cell.column,
     rowSpan: moved?.place.rowSpan ?? 1,
     columnSpan: moved?.place.columnSpan ?? 1
   }
-  const target = place && { place, free: isFree(grid, place, moved?.name ?? null) }
+  const target = cell &&
+    place &&
+    aimed && {
+      container: cell.container,
+      place,
+      free: isFree(aimed, place, moved?.name ?? null)
+    }
+
+  const chosen = selection?.kind === 'element' ? findElement(grid, selection.name) : null
+  const track = selection?.kind === 'track' ? selection : null
+  const trackGrid = track && gridOf(design, track.container)
+  const lastTrack = trackGrid ? gridSize(trackGrid)[track.axis === 'row' ? 'rows' : 'columns'] : 0
 
   const onElementKey = (event: React.KeyboardEvent, element: DesignElement): void => {
     const arrow = ARROWS[event.key]
@@ -116,7 +146,9 @@ function DesignerBoard({
       ? 'Clique sur la case où poser l’élément. Échap : annuler.'
       : grid.children.length === 0
         ? 'Glisse un élément dans une case, ou clique sur l’élément, puis sur la case.'
-        : 'Glisse un élément pour le déplacer. Clique sur un numéro pour insérer ou retirer une ligne ou une colonne.'
+        : chosen?.grid?.children.length === 0
+          ? 'Ce cadre est vide : glisse des éléments dans ses cases.'
+          : 'Glisse un élément pour le déplacer. Clique sur un numéro pour insérer ou retirer une ligne ou une colonne.'
 
   return (
     <div
@@ -126,27 +158,24 @@ function DesignerBoard({
     >
       <div className="designer-palette" role="group" aria-label="Éléments">
         <h2>Éléments</h2>
-        {(Object.keys(elements) as ElementKind[])
-          // Un cadre ne se remplit pas encore à la souris (étape 16D) : il n'est pas proposé.
-          .filter((kind) => kind !== 'frame')
-          .map((kind) => (
-            <button
-              key={kind}
-              type="button"
-              className="designer-palette-item"
-              aria-pressed={placing === kind}
-              onPointerDown={(event) =>
-                begin(event, { kind: 'new', element: kind, label: elements[kind]!.label })
-              }
-              onClick={() => {
-                designer.select(null)
-                setHovered(null)
-                setPlacing(placing === kind ? null : kind)
-              }}
-            >
-              {elements[kind]!.label}
-            </button>
-          ))}
+        {(Object.keys(elements) as ElementKind[]).map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            className="designer-palette-item"
+            aria-pressed={placing === kind}
+            onPointerDown={(event) =>
+              begin(event, { kind: 'new', element: kind, label: elements[kind]!.label })
+            }
+            onClick={() => {
+              designer.select(null)
+              setHovered(null)
+              setPlacing(placing === kind ? null : kind)
+            }}
+          >
+            {elements[kind]!.label}
+          </button>
+        ))}
       </div>
       <div className="designer-main">
         <div
@@ -162,10 +191,11 @@ function DesignerBoard({
             placing={placing !== null}
             onSelect={designer.select}
             onHoverCell={setHovered}
-            onCell={({ row, column }) => {
-              if (placing === null) designer.select(null)
+            onCell={({ row, column, container }) => {
+              if (placing === null)
+                designer.select(container === null ? null : { kind: 'element', name: container })
               else {
-                designer.add(placing, row, column)
+                designer.add(placing, row, column, container)
                 if (target?.free !== false) setPlacing(null)
               }
             }}
@@ -210,23 +240,23 @@ function DesignerBoard({
               Supprimer {selection.name}
             </button>
           )}
-          {selection?.kind === 'track' && (
+          {track && (
             <>
               <button
                 type="button"
                 className="file-button"
-                onClick={() => designer.insertTrack(selection.axis, selection.index)}
+                onClick={() => designer.insertTrack(track.axis, track.index, track.container)}
               >
-                {selection.axis === 'row' ? 'Insérer une ligne' : 'Insérer une colonne'} avant{' '}
-                {selection.axis === 'row' ? 'la ligne' : 'la colonne'} {selection.index}
+                {track.axis === 'row' ? 'Insérer une ligne' : 'Insérer une colonne'} avant{' '}
+                {track.axis === 'row' ? 'la ligne' : 'la colonne'} {track.index}
               </button>
               <button
                 type="button"
                 className="file-button"
-                disabled={selection.index >= (selection.axis === 'row' ? size.rows : size.columns)}
-                onClick={() => designer.removeTrack(selection.axis, selection.index)}
+                disabled={track.index >= lastTrack}
+                onClick={() => designer.removeTrack(track.axis, track.index, track.container)}
               >
-                Retirer {selection.axis === 'row' ? 'la ligne' : 'la colonne'} {selection.index}
+                Retirer {track.axis === 'row' ? 'la ligne' : 'la colonne'} {track.index}
               </button>
             </>
           )}

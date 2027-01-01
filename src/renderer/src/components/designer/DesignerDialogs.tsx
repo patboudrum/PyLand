@@ -40,7 +40,7 @@ export function NewWindowDialog({
   )
 }
 
-/** Confirmation quand le code de l'élève utilise encore un nom qui va disparaître. */
+/** Confirmation avant de perdre le contenu d'un cadre, ou un nom que le code utilise encore. */
 export function LostNamesDialog({
   pending,
   onAnswer
@@ -48,17 +48,23 @@ export function LostNamesDialog({
   pending: PendingChange
   onAnswer: (confirmed: boolean) => void
 }): React.JSX.Element {
-  const { action, name, lines } = pending
+  const { action, name, content, lines } = pending
   const removing = action === 'supprimer'
   const verb = removing ? 'Supprimer' : 'Renommer'
   const where = lines.length === 1 ? `à la ligne ${lines[0]}` : `aux lignes ${lines.join(', ')}`
   return (
     <Modal title={`${verb} « ${name} » ?`} onEscape={() => onAnswer(false)}>
-      <p className="modal-text">
-        Ton code l’utilise encore, {where}. PyLand ne modifie pas ton code : après{' '}
-        {removing ? 'la suppression' : 'le changement de nom'}, corrige-le, sinon ton programme
-        affichera une erreur.
-      </p>
+      {content.length > 0 && (
+        <p className="modal-text">Ce que le cadre contient part avec lui : {content.join(', ')}.</p>
+      )}
+      {lines.length > 0 && (
+        <p className="modal-text">
+          Ton code {content.length > 0 ? 'utilise encore ces éléments' : 'l’utilise encore'},{' '}
+          {where}. PyLand ne modifie pas ton code : après{' '}
+          {removing ? 'la suppression' : 'le changement de nom'}, corrige-le, sinon ton programme
+          affichera une erreur.
+        </p>
+      )}
       <div className="modal-buttons">
         <button
           type="button"

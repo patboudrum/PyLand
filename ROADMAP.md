@@ -606,7 +606,7 @@ Essai préalable (1er janvier 2027) : CustomTkinter 6.0.0 (licence MIT, environ 
   - ✅ Installateur lancé et essayé par Patrick (1er janvier 2027) : tout fonctionne
   - ✅ Mise en ligne sur GitHub (étiquette `v2.1.0`, page de version avec l’installateur)
 
-### 🔄 Étape 16 : le concepteur d'interface
+### ✅ Étape 16 : le concepteur d'interface
 
 - ✅ **16A. Le moteur** (rien de visible dans l'interface) : d'une interface dessinée vers un code Python lisible, pour Tkinter ou CustomTkinter, et retour
   - 6 éléments pour les deux bibliothèques (texte, bouton, champ, case, choix unique, cadre), et 3 pour CustomTkinter (interrupteur, curseur, menu déroulant)
@@ -632,10 +632,13 @@ Essai préalable (1er janvier 2027) : CustomTkinter 6.0.0 (licence MIT, environ 
     - Avertissement, sans rien bloquer, si la fonction manque, est écrite sous la zone ou n'a pas les bons paramètres
     - Retirer le lien ou l'élément ne supprime jamais la fonction de l'élève
     - Testé avec de vraies fenêtres (chaque élément lance sa fonction) et en pilotant l'application, avec les deux bibliothèques
-- 🔄 **16D. L'usage réel** (plan validé)
+- ✅ **16D. L'usage réel** (plan validé)
   - ✅ **16D1. Annuler, enregistrer, rouvrir** : Ctrl+Z, Ctrl+Y et boutons Annuler / Rétablir dans le dessin (un seul historique, celui du code) ; un fichier qui contient une fenêtre dessinée s'ouvre en « Les deux »
     - Testé en pilotant l'application : dessiner, annuler, enregistrer, retoucher le fichier dans un autre éditeur, relancer PyLand, rouvrir, continuer, exécuter et cliquer dans la vraie fenêtre
-  - ⬜ **16D2. Les cadres** : cadre dans la palette, éléments glissés d'une grille à l'autre, cadres imbriqués, lignes et colonnes d'un cadre, confirmation avant de supprimer un cadre non vide
+  - ✅ **16D2. Les cadres** : cadre dans la palette, éléments glissés d'une grille à l'autre, cadres imbriqués, lignes et colonnes d'un cadre, confirmation avant de supprimer un cadre non vide
+    - Chaque cadre montre ses cases et ses numéros ; il se prend par une case vide et emporte son contenu. Les flèches déplacent un élément dans sa grille, sans changer de cadre
+    - Corrigé au passage : F5, Ctrl+Z et les autres raccourcis ne sont plus arrêtés par l'élément qui a le focus
+    - Testé en pilotant l'application, avec les deux bibliothèques
 
 Choix validés :
 - Un seul fichier `.py`, avec une zone « interface » protégée que seul le concepteur modifie ; l'élève écrit ses fonctions à côté. Le concepteur relit cette zone pour rouvrir le dessin ; s'il ne la reconnaît pas, il le dit et n'y touche pas
@@ -644,7 +647,6 @@ Choix validés :
 - La bibliothèque se choisit à la création du dessin, sans conversion ensuite
 - Mode Créer seulement, jusqu'au déblocage par la leçon de 17A ; « Nouvelle fenêtre » crée toujours un nouveau programme
 - Case occupée : dépôt refusé. Élément encore utilisé dans le code : PyLand prévient et donne les lignes, sans modifier le code de l'élève
-- Le cadre sera proposé dans la palette avec 16D, quand on pourra le remplir ; déjà présent dans le code, il s'affiche
 - Une seule fenêtre par programme. Le dessin est une approximation ; Exécuter montre le vrai rendu
 
 À prévoir dès 16A : pouvoir ajouter plus tard d'autres éléments et d'autres fenêtres sans refaire le moteur (concepteur complet, étape 26).
@@ -748,7 +750,7 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée. Plan de 16B validé ; 16B1 faite (la grille) et validée. 16B2 faite (les propriétés) et validée. Plan de 16C validé ; 16C1 faite (dessin et code ensemble) et validée. 16C2 faite (la fonction qui réagit au clic) et validée. Plan de 16D validé ; 16D1 faite (annuler, rouvrir) et validée.
+1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée. Plan de 16B validé ; 16B1 faite (la grille) et validée. 16B2 faite (les propriétés) et validée. Plan de 16C validé ; 16C1 faite (dessin et code ensemble) et validée. 16C2 faite (la fonction qui réagit au clic) et validée. Plan de 16D validé ; 16D1 faite (annuler, rouvrir) et validée. 16D2 faite (les cadres) et validée : étape 16 terminée.
 
 1er janvier 2027 : feuille de route révisée. PySide6 abandonné, version 4 consacrée au mode Expert, version 5 ajoutée. Prochaine étape inchangée : 16 (le concepteur).
 

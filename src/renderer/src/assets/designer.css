@@ -284,7 +284,8 @@
   touch-action: none;
 }
 
-.design-element:hover {
+/* Dans un cadre, seul l'élément survolé s'entoure. */
+.design-element:hover:not(:has(.design-element:hover)) {
   outline-color: rgba(79, 163, 255, 0.7);
 }
 
@@ -294,9 +295,13 @@
   outline-offset: 2px;
 }
 
-/* En attendant une case, un élément ne gêne pas la visée. */
+/* En attendant une case, un élément ne gêne pas la visée ; les cases d'un cadre restent visables. */
 .design-grid-placing .design-element {
   pointer-events: none;
+}
+
+.design-grid-placing .design-cell {
+  pointer-events: auto;
 }
 
 .design-track:focus-visible,
@@ -320,9 +325,14 @@
 
 .design-frame-grid {
   position: relative;
-  display: grid;
   align-content: start;
   justify-content: start;
+}
+
+.design-frame-grid > .design-track {
+  overflow: hidden;
+  font-size: 10px;
+  white-space: nowrap;
 }
 
 /* Les éléments : une ressemblance, pas le vrai rendu. */

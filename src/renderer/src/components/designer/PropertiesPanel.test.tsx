@@ -93,7 +93,8 @@ describe('panneau des propriétés', () => {
   it('montre l’étirement d’une colonne', () => {
     const d = design('tkinter')
     d.window.grid.columns = { 1: 2 }
-    const track = (index: number): string => panel(d, { kind: 'track', axis: 'column', index })
+    const track = (index: number): string =>
+      panel(d, { kind: 'track', axis: 'column', index, container: null })
     expect(track(1)).toContain('Part de l’espace')
     expect(track(0)).not.toContain('Part de l’espace')
   })

@@ -4,6 +4,7 @@ import { transparentAllowed } from '../../../../shared/designer/colors'
 import type {
   Appearance,
   ColorValue,
+  Container,
   Design,
   DesignElement,
   FontValue,
@@ -13,6 +14,7 @@ import type {
 } from '../../../../shared/designer/design'
 import {
   findElement,
+  gridOf,
   MAX_TRACKS,
   renameElement,
   setPlace,
@@ -82,6 +84,7 @@ function PropertiesPanel({ designer, design }: SectionProps): React.JSX.Element 
           design={design}
           axis={selection.axis}
           index={selection.index}
+          container={selection.container}
         />
       ) : (
         <WindowProperties designer={designer} design={design} />
@@ -390,20 +393,24 @@ function TrackProperties({
   designer,
   design,
   axis,
-  index
-}: SectionProps & { axis: Axis; index: number }): React.JSX.Element {
-  const { grid } = design.window
-  const weight = (axis === 'row' ? grid.rows : grid.columns)[index] ?? 0
+  index,
+  container
+}: SectionProps & { axis: Axis; index: number; container: Container }): React.JSX.Element {
+  const grid = gridOf(design, container)
+  const weight = (axis === 'row' ? grid?.rows : grid?.columns)?.[index] ?? 0
   const set =
     (next: number) =>
     (d: Design): Design | null =>
-      setStretch(d, axis, index, next)
+      setStretch(d, axis, index, next, container)
   const row = axis === 'row'
   return (
     <>
-      <h2>{row ? `Ligne ${index}` : `Colonne ${index}`}</h2>
+      <h2>
+        {row ? `Ligne ${index}` : `Colonne ${index}`}
+        {container !== null && ` de ${container}`}
+      </h2>
       <CheckField
-        label="S’étire quand la fenêtre s’agrandit"
+        label={`S’étire quand ${container === null ? 'la fenêtre' : 'le cadre'} s’agrandit`}
         checked={weight > 0}
         disabled={index >= MAX_TRACKS}
         onChange={(stretched) => designer.change(set(stretched ? 1 : 0))}
