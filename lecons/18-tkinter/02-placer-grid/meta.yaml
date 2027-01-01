@@ -1,0 +1,15 @@
+titre: Placer avec grid
+duree_minutes: 15
+criteres:
+  - texte: Le titre est sur la première ligne et occupe trois colonnes
+    test: test_titre
+  - texte: Les boutons 1, 2 et 3 sont côte à côte sous le titre
+    test: test_premiere_rangee
+  - texte: Les boutons 4, 5 et 6 sont côte à côte juste en dessous
+    test: test_deuxieme_rangee
+  - texte: Le bouton Marche est tout en bas et s'étire sur les trois colonnes
+    test: test_marche
+debloque: []
+# Une ligne mal décalée. Rien d'autre : erreurs.yaml choisit mieux la leçon pour les erreurs de Tkinter.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

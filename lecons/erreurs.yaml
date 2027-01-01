@@ -254,6 +254,7 @@ UnboundLocalError:
   pistes:
     - "Mets la ligne qui donne sa valeur au nom **avant** la ligne qui l'utilise."
     - "Si tu voulais utiliser une variable créée en dehors de la fonction, passe-la plutôt à la fonction, entre ses parenthèses : `def f(x):`."
+    - "Dans une fenêtre, pour compter des clics par exemple, garde la valeur dans une variable de Tkinter : `score = tk.IntVar()`, puis, dans la fonction, `score.set(score.get() + 1)`."
   lecon: 07-fonctions/03-variables-locales
   cas:
     - motif: local variable '(?<nom>[^']+)'
@@ -270,6 +271,21 @@ TypeError:
     - "Regarde la ligne indiquée et demande-toi quelle valeur est un texte et laquelle est un nombre."
     - "Rappelle-toi que `input()` donne toujours du **texte**, même quand on tape un nombre."
   cas:
+    - motif: "^(?!.*keyword argument).*['\"](?:function|method|builtin_function_or_method)['\"]"
+      titre: Il manque des parenthèses après le nom d'une fonction
+      lecon: 07-fonctions/04-avec-ou-sans-parentheses
+      explication: |
+        Tu te sers d'une fonction comme si c'était un texte, un nombre ou une liste. Sans parenthèses, son nom désigne la fonction **elle-même**, et non le résultat qu'elle renvoie.
+      pistes:
+        - "Ajoute des parenthèses pour la lancer : `prix() + 1` et non `prix + 1`."
+        - "C'est pareil après un point : `champ.get()` et non `champ.get`."
+    - motif: "(?:can only concatenate str [(]not [\"]|argument must be a string.* not '|unsupported operand type.*')(?<element>Entry|StringVar|IntVar|DoubleVar|BooleanVar)[\"']"
+      titre: C'est le contenu qu'il faut utiliser, pas l'élément
+      lecon: 18-tkinter/04-champ-saisie
+      explication: |
+        Tu te sers d'un `{element}` comme si c'était un texte ou un nombre. C'est un élément de Tkinter : il **contient** une valeur, mais il n'est pas cette valeur.
+      pistes:
+        - "Demande ce qu'il contient avec `.get()` : `float(champ.get())` et non `float(champ)`."
     - motif: can only concatenate str [(]not "(?<autre>[^"]+)"[)] to str
       titre: Impossible d'additionner un texte et un nombre
       lecon: 02-variables/03-texte
@@ -317,6 +333,14 @@ TypeError:
         Tu compares une valeur de type `{a}` avec une valeur de type `{b}` en utilisant `{sorte}`. Python ne sait pas dire lequel est « plus grand » entre un texte et un nombre.
       pistes:
         - "Si l'un vient de `input()`, c'est du texte : transforme-le avec `int(...)` ou `float(...)` avant de comparer."
+    - motif: "'NoneType' object is not callable"
+      titre: Des parenthèses en trop, sans doute
+      lecon: 07-fonctions/04-avec-ou-sans-parentheses
+      explication: |
+        Ton programme essaie de lancer une valeur qui vaut `None`, c'est-à-dire « rien ». Cela arrive quand on donne à une fonction le **résultat** d'une autre, avec `deux_fois(saluer())`, au lieu de la fonction elle-même.
+      pistes:
+        - "Enlève les parenthèses de la fonction que tu donnes : `deux_fois(saluer)`."
+        - "Demande-toi qui doit la lancer. Si c'est toi, maintenant : avec parenthèses. Si c'est une autre fonction, plus tard : sans."
     - motif: "'(?<objet>[^']+)' object is not callable"
       titre: Des parenthèses après quelque chose qui n'est pas une fonction
       explication: |
@@ -410,6 +434,20 @@ TypeError:
       pistes:
         - "Crée d'abord un objet, puis appelle la méthode sur lui : `rex = Chien(\"Rex\", 3)`, puis `rex.vieillir()`."
         - "Pour créer l'objet, les parenthèses sont obligatoires : `rex = Chien` sans parenthèses donne la classe elle-même."
+    - motif: ^Wm[.]wm_geometry[(][)] takes
+      titre: La taille de la fenêtre s'écrit dans un seul texte
+      lecon: 18-tkinter/01-ouvrir-fenetre
+      explication: |
+        `geometry` attend un seul texte, qui réunit la largeur et la hauteur. Tu lui as donné plusieurs valeurs.
+      pistes:
+        - "Écris la largeur, un `x`, puis la hauteur, entre guillemets : `fenetre.geometry(\"300x200\")`."
+    - motif: ^Grid[.]grid_configure[(][)] takes
+      titre: La ligne et la colonne doivent être nommées
+      lecon: 18-tkinter/02-placer-grid
+      explication: |
+        `grid` ne devine pas ce que veulent dire tes nombres : il faut écrire `row=` devant la ligne et `column=` devant la colonne.
+      pistes:
+        - "Écris `bouton.grid(row=0, column=1)` au lieu de `bouton.grid(0, 1)`."
     # « Random » : les fonctions du module random (`randint`...) sont en réalité des méthodes.
     - motif: ^(?!Random[.])(?<classe>[^ .]+)[.](?<methode>[^ .]+)[(][)] takes [0-9]+ positional
       titre: « self » manque peut-être dans la méthode « {methode} »
@@ -434,6 +472,7 @@ TypeError:
         Tu appelles une fonction sans lui donner toutes les valeurs dont elle a besoin : il en manque {nombre}.
       pistes:
         - "Regarde la ligne `def` de la fonction : chaque nom entre ses parenthèses est une valeur à fournir quand on l'appelle."
+        - "Si la fonction est lancée par un bouton (`command=`), Tkinter l'appelle sans aucune valeur : ne mets rien entre les parenthèses de son `def`."
     - motif: got an unexpected keyword argument '(?<nom>[^']+)'
       titre: La fonction ne connaît pas « {nom} »
       lecon: 07-fonctions/01-fonctions
@@ -656,6 +695,14 @@ AttributeError:
       pistes:
         - "Renomme ton fichier avec un autre nom, par exemple `mon_jeu.py` (jamais `random.py`, `turtle.py`, `tkinter.py`...)."
         - "Supprime ensuite, s'il existe, le dossier `__pycache__` à côté de ton fichier."
+    - motif: "module 'tkinter' has no attribute '(?<nom>[^']+)'"
+      titre: Tkinter ne contient pas « {nom} »
+      lecon: 18-tkinter/01-ouvrir-fenetre
+      explication: |
+        Tu demandes `{nom}` à Tkinter, mais il n'a rien de ce nom.
+      pistes:
+        - "Vérifie les majuscules : les éléments en commencent par une, comme `tk.Label`, `tk.Button` ou `tk.Entry`, et la fenêtre s'écrit `tk.Tk()`."
+        - "Vérifie l'orthographe : tape `tk.` et l'éditeur propose la liste de ce qui existe (Ctrl+Espace)."
     - motif: "module '(?<module>[^']+)' has no attribute '(?<nom>[^']+)'"
       titre: Le module « {module} » ne contient pas « {nom} »
       lecon: 11-modules/01-import-random
@@ -666,6 +713,13 @@ AttributeError:
         - "Tape le nom du module suivi d'un point : l'éditeur propose la liste de ce qu'il contient (Ctrl+Espace)."
         - "Un fichier à toi qui porte le même nom que le module peut le masquer : renomme-le."
         - "Si deux de tes fichiers s'importent l'un l'autre (`a.py` importe `b.py`, qui importe `a.py`), Python ne peut pas les charger : mets ce qu'ils partagent dans un troisième fichier."
+    - motif: "'NoneType' object has no attribute '(?<nom>config|configure|grid|pack|place|mainloop)'"
+      titre: Ta variable ne contient pas l'élément de la fenêtre
+      lecon: 18-tkinter/04-champ-saisie
+      explication: |
+        Tu utilises `.{nom}` sur une variable qui vaut `None`, c'est-à-dire « rien ». Cela arrive quand on crée un élément et qu'on le place **sur la même ligne** : `texte = tk.Label(...).grid(...)` range dans `texte` le résultat de `grid`, et `grid` ne renvoie rien.
+      pistes:
+        - "Sépare en deux lignes : `texte = tk.Label(...)`, puis `texte.grid(...)`."
     - motif: "'NoneType' object has no attribute '(?<nom>[^']+)'"
       titre: La valeur est « rien » (None)
       lecon: 07-fonctions/01-fonctions
@@ -675,6 +729,7 @@ AttributeError:
         - "Affiche la valeur avec `print(...)` avant la ligne indiquée pour voir si elle vaut `None`."
         - "Vérifie que la fonction qui produit cette valeur se termine par `return ...`."
         - "Ne range pas dans une variable le résultat de `.sort()` ou `.append()`."
+        - "Dans une fenêtre, `champ = tk.Entry(...).grid(...)` donne aussi `None` : crée l'élément sur une ligne, et place-le sur la suivante."
     - motif: "'str' object has no attribute '(?<nom>read|write)'"
       titre: Il faut un fichier ouvert, pas seulement son nom
       lecon: 14-fichiers/03-json
@@ -683,6 +738,39 @@ AttributeError:
       pistes:
         - "Ouvre d'abord le fichier : `with open(\"scores.json\", encoding=\"utf-8\") as fichier:`, puis écris `json.load(fichier)`."
         - "Pour enregistrer, ouvre-le avec le mode `\"w\"`, puis écris `json.dump(valeur, fichier)`."
+    - motif: "'[^']+' object has no attribute 'tk'|'str' object has no attribute 'items'"
+      titre: Un élément de la fenêtre est mal créé ou mal placé
+      lecon: 18-tkinter/01-ouvrir-fenetre
+      explication: |
+        Tkinter a reçu une valeur à une place où il ne l'attendait pas. Quand on crée un élément, la **fenêtre** vient en premier, et chaque réglage porte son nom : `text=`, `command=`...
+      pistes:
+        - "Pour un texte, écris `tk.Label(fenetre, text=\"Bonjour\")`, et non `tk.Label(\"Bonjour\")` ni `tk.Label(fenetre, \"Bonjour\")`."
+        - "Pour placer, nomme aussi les valeurs : `grid(row=0, column=0)`."
+        - "Si tu ne te sers pas de Tkinter : `.items()` n'existe que pour un dictionnaire, et la valeur n'en est pas un."
+    - motif: "'(?:function|method|builtin_function_or_method)' object has no attribute"
+      titre: Il manque des parenthèses après le nom d'une fonction
+      lecon: 07-fonctions/04-avec-ou-sans-parentheses
+      explication: |
+        Tu écris un point après le nom d'une fonction. Sans parenthèses, ce nom désigne la fonction **elle-même**, et non le résultat qu'elle renvoie.
+      pistes:
+        - "Ajoute des parenthèses pour la lancer avant le point : `input().upper()` et non `input.upper()`."
+    - motif: "'_tkinter[.]tkapp' object has no attribute '(?<nom>[^']+)'"
+      titre: Ta fenêtre n'a pas de « {nom} »
+      lecon: 18-tkinter/01-ouvrir-fenetre
+      explication: |
+        Tu utilises `.{nom}` sur la fenêtre, mais elle n'a rien de ce nom.
+      pistes:
+        - "Vérifie l'orthographe : `title`, `geometry`, `mainloop`..."
+        - "Pour créer un élément, c'est `tk` qu'on écrit avant le point : `tk.Label(fenetre, ...)` et non `fenetre.Label(...)`."
+    - motif: "'(?<element>Tk|Toplevel|Label|Button|Entry|Checkbutton|Radiobutton|Frame|LabelFrame|Canvas|Listbox|Scale|Spinbox|Scrollbar|StringVar|IntVar|DoubleVar|BooleanVar)' object has no attribute '(?<nom>[^']+)'"
+      titre: Un élément « {element} » n'a pas de « {nom} »
+      lecon: 18-tkinter/03-bouton
+      explication: |
+        Tu utilises `.{nom}` sur un `{element}` de Tkinter, mais ce genre d'élément n'a rien de ce nom.
+      pistes:
+        - "Pour changer un élément déjà créé, passe par `config` : `texte.config(text=\"Bonjour\")`."
+        - "`.get()` lit un champ de saisie (`tk.Entry`) ou une variable de Tkinter (`tk.StringVar`...), pas un `tk.Label` ni un `tk.Button`."
+        - "Vérifie l'orthographe de `{nom}`, et que la variable contient bien l'élément que tu crois."
     - motif: "type object '(?<classe>[A-Z][^'.]*)' has no attribute '(?<nom>[^']+)'"
       titre: C'est l'objet qu'il faut utiliser, pas la classe
       lecon: 16-classes/01-creer-classe
@@ -824,6 +912,88 @@ PermissionError:
 # ---------------------------------------------------------------------------
 # Bases de données (module sqlite3)
 # ---------------------------------------------------------------------------
+
+TclError:
+  titre: Tkinter n'a pas compris ta demande
+  explication: |
+    Cette erreur vient de Tkinter, le module des fenêtres. Il a reçu un réglage ou une valeur qu'il ne connaît pas.
+  pistes:
+    - "Lis la fin du message : la valeur qui pose problème y est souvent écrite entre guillemets."
+    - "Compare la ligne indiquée avec un exemple de la leçon, lettre par lettre."
+  lecon: 18-tkinter/01-ouvrir-fenetre
+  cas:
+    - motif: unknown option "-(?<option>[^"]*)"
+      titre: Le réglage « {option} » n'existe pas
+      explication: |
+        Tu as écrit `{option}=...`, mais cet élément n'a pas de réglage de ce nom.
+      pistes:
+        - "Les noms sont en anglais et en minuscules : `text`, `command`, `bg` (fond), `fg` (couleur du texte), `font`, `width`..."
+        - "`row`, `column` et `sticky` vont dans `.grid(...)`, pas dans la création de l'élément."
+    - motif: (?:unknown|invalid) color name "(?<couleur>[^"]*)"
+      titre: La couleur « {couleur} » n'existe pas
+      lecon: 18-tkinter/03-bouton
+      explication: |
+        Tkinter ne connaît pas la couleur `{couleur}`. Il attend un nom en anglais.
+      pistes:
+        - "Écris par exemple `\"red\"`, `\"green\"`, `\"blue\"`, `\"yellow\"`, `\"white\"` ou `\"black\"`."
+        - "On peut aussi donner un code, comme `\"#ff8800\"` : un dièse et 6 caractères."
+    - motif: cannot use geometry manager
+      titre: « pack » et « grid » sont mélangés
+      lecon: 18-tkinter/02-placer-grid
+      explication: |
+        Dans ta fenêtre, un élément est placé avec `pack()` et un autre avec `grid()`. Tkinter n'accepte qu'une seule façon de placer.
+      pistes:
+        - "Remplace chaque `.pack()` par `.grid(row=..., column=...)`."
+    - motif: (?:bad|ambiguous) option "-(?<option>[^"]*)".*-columnspan
+      titre: « grid » ne connaît pas « {option} »
+      lecon: 18-tkinter/02-placer-grid
+      explication: |
+        Tu as écrit `{option}=...` dans `grid`, mais ce réglage n'existe pas.
+      pistes:
+        - "Les réglages de `grid` sont `row`, `column`, `columnspan`, `rowspan`, `sticky`, `padx` et `pady`."
+        - "`text`, `bg` ou `command` se donnent à la création de l'élément, pas dans `grid`."
+    - motif: bad (?<reglage>row|column|rowspan|columnspan) value "(?<valeur>[^"]*)"
+      titre: La valeur de « {reglage} » n'est pas possible
+      lecon: 18-tkinter/02-placer-grid
+      explication: |
+        `{reglage}` a reçu `{valeur}`. Il faut un nombre entier : les lignes et les colonnes se comptent à partir de 0, et `rowspan` et `columnspan` valent au moins 1.
+      pistes:
+        - "Écris un nombre, comme `row=0` ou `column=2`."
+    - motif: bad stickyness value "(?<valeur>[^"]*)"
+      titre: « sticky » n'accepte que n, s, e et w
+      lecon: 18-tkinter/02-placer-grid
+      explication: |
+        `sticky` a reçu `{valeur}`. Il attend les premières lettres des points cardinaux en anglais.
+      pistes:
+        - "`\"n\"` = en haut, `\"s\"` = en bas, `\"e\"` = à droite, `\"w\"` = à gauche."
+        - "Pour étirer l'élément sur toute la largeur : `sticky=\"ew\"`."
+    - motif: bad geometry specifier "(?<taille>[^"]*)"
+      titre: La taille de la fenêtre est mal écrite
+      explication: |
+        `geometry` a reçu `{taille}`. Il attend la largeur, la lettre `x`, puis la hauteur, sans espace.
+      pistes:
+        - "Écris par exemple `fenetre.geometry(\"300x200\")`, avec la lettre `x` et non `*`."
+    - motif: invalid command name "[.]|application has been destroyed
+      titre: La fenêtre est déjà fermée
+      explication: |
+        Ton programme se sert de la fenêtre, ou d'un de ses éléments, alors qu'elle est fermée : elle n'existe plus.
+      pistes:
+        - "Les lignes écrites après `mainloop()` s'exécutent seulement quand la fenêtre est fermée : place celles qui utilisent la fenêtre **avant**."
+        - "Si tu fermes la fenêtre avec `destroy()`, fais-le en tout dernier."
+    - motif: invalid command name "(?<nom>[^"]*)"
+      titre: Le bouton ne trouve pas sa fonction
+      lecon: 18-tkinter/03-bouton
+      explication: |
+        Le bouton a reçu le **texte** `{nom}` au lieu d'une fonction.
+      pistes:
+        - "Enlève les guillemets, et n'ajoute pas de parenthèses : `command={nom}`."
+    - motif: expected (?<attendu>integer|floating-point number|boolean value) but got "(?<valeur>[^"]*)"
+      titre: La valeur « {valeur} » ne convient pas ici
+      explication: |
+        Tkinter a reçu `{valeur}` à une place où il attend un nombre, ou `True` ou `False`.
+      pistes:
+        - "`width`, `height` et la taille d'une police (`font`) sont des nombres."
+        - "`tk.IntVar` contient un nombre et `tk.BooleanVar` contient `True` ou `False`. Pour un texte, utilise `tk.StringVar`."
 
 OperationalError:
   titre: La base de données n'a pas pu exécuter ta phrase SQL

@@ -1,0 +1,15 @@
+titre: Lire un champ de saisie
+duree_minutes: 18
+criteres:
+  - texte: La fenêtre contient un champ de saisie et un bouton Convertir
+    test: test_elements
+  - texte: Un clic sur Convertir affiche le montant en dollars
+    test: test_conversion
+  - texte: On peut convertir un autre montant sans relancer le programme
+    test: test_deux_conversions
+  - texte: Si la réponse n'est pas un nombre, la fenêtre affiche « Écris un nombre »
+    test: test_pas_un_nombre
+debloque: []
+# Une ligne mal décalée. Rien d'autre : erreurs.yaml choisit mieux la leçon pour les erreurs de Tkinter.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

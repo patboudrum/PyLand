@@ -24,11 +24,16 @@ describe('dossier lecons/ du dépôt', () => {
   // Le lecteur relit tout le dossier à chaque leçon : la durée grandit avec leur nombre.
   it('permet de lire chaque leçon listée', async () => {
     const catalog = await reader.list()
-    for (const chapter of catalog.chapters) {
-      for (const lesson of chapter.lessons) {
-        const result = await reader.get(lesson.id)
-        expect(result.ok, lesson.id).toBe(true)
+    const ids = catalog.chapters.flatMap((chapter) => chapter.lessons.map((lesson) => lesson.id))
+    // Quelques leçons à la fois : bien plus rapide quand les autres tests occupent le disque.
+    const queue = [...ids]
+    const readable: string[] = []
+    const readNext = async (): Promise<void> => {
+      for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
+        if ((await reader.get(id)).ok) readable.push(id)
       }
     }
+    await Promise.all(Array.from({ length: 6 }, readNext))
+    expect(readable.sort()).toEqual([...ids].sort())
   }, 30_000)
 })

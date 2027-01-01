@@ -35,6 +35,8 @@ Fixtures fournies aux fonctions de test :
 
 - ``simplifie(texte)`` : le texte sans majuscules, accents ni ponctuation, espaces réduits à un seul,
   lignes conservées. Sert à comparer un message sans refuser l'élève pour un point ou un accent.
+- ``presque(textes, attendu)`` : le message « Tu y es presque... » si l'un des textes (``f.textes``) ne
+  diffère de ``attendu`` que d'une ou deux lettres, sinon un texte vide.
 
 Une même exécution (mêmes ``entrees``, ``delai``, ``ajout``, ``avant`` et ``fichiers``) n'est faite qu'une fois,
 même si plusieurs tests la demandent. Un programme qui ne s'arrête pas fait échouer les tests qui en ont besoin,
@@ -149,6 +151,33 @@ def cliquer(texte):
 def ecrire(texte, champ=1):
     """Action : remplace le contenu d'un champ de saisie (le premier par défaut)."""
     return {"action": "ecrire", "texte": str(texte), "champ": champ}
+
+
+MAX_GAP = 2  # lettres d'écart : au-delà, c'est un autre texte, pas une faute de frappe
+
+
+def _gap(a, b):
+    """Nombre de lettres à ajouter, enlever ou changer pour passer de ``a`` à ``b``."""
+    previous = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        current = [i]
+        for j, y in enumerate(b, 1):
+            current.append(min(previous[j] + 1, current[-1] + 1, previous[j - 1] + (x != y)))
+        previous = current
+    return previous[-1]
+
+
+def presque(textes, attendu):
+    """Le message pour l'élève si l'un des textes est ``attendu`` à une ou deux lettres près, sinon ""."""
+    voulu = simplifie(attendu)
+    for texte in textes:
+        trouve = simplifie(texte)
+        if abs(len(trouve) - len(voulu)) <= MAX_GAP and 0 < _gap(trouve, voulu) <= MAX_GAP:
+            return (
+                f"Tu y es presque : ta fenêtre affiche « {texte} » au lieu de « {attendu} ». "
+                "Compare les deux textes lettre par lettre."
+            )
+    return ""
 
 
 class _TooLong:

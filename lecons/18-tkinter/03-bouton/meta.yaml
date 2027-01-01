@@ -1,0 +1,13 @@
+titre: Réagir à un bouton
+duree_minutes: 15
+criteres:
+  - texte: Au départ, la fenêtre montre « La lampe est éteinte » et les deux boutons
+    test: test_depart
+  - texte: Le bouton Allumer affiche « La lampe est allumée »
+    test: test_allumer
+  - texte: Le bouton Éteindre affiche de nouveau « La lampe est éteinte »
+    test: test_eteindre
+debloque: []
+# Une ligne mal décalée. Rien d'autre : erreurs.yaml choisit mieux la leçon pour les erreurs de Tkinter.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

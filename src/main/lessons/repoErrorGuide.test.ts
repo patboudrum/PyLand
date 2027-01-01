@@ -113,6 +113,37 @@ interface Example {
 }
 
 const EXAMPLES: Example[] = [
+  // --- Parenthèses oubliées ou en trop
+  {
+    nom: 'fonction sans parenthèses dans un calcul',
+    code: 'def prix():\n    return 3\nprix + 1\n',
+    type: 'TypeError',
+    title: "Il manque des parenthèses après le nom d'une fonction"
+  },
+  {
+    nom: 'fonction sans parenthèses collée à un texte',
+    code: 'def prix():\n    return 3\n"a" + prix\n',
+    type: 'TypeError',
+    title: "Il manque des parenthèses après le nom d'une fonction"
+  },
+  {
+    nom: 'méthode sans parenthèses comparée',
+    code: '"a".upper > "b"\n',
+    type: 'TypeError',
+    title: "Il manque des parenthèses après le nom d'une fonction"
+  },
+  {
+    nom: 'fonction sans parenthèses avant un point',
+    code: 'input.upper()\n',
+    type: 'AttributeError',
+    title: "Il manque des parenthèses après le nom d'une fonction"
+  },
+  {
+    nom: 'fonction donnée avec des parenthèses en trop',
+    code: 'def dire():\n    pass\ndef deux_fois(action):\n    action()\ndeux_fois(dire())\n',
+    type: 'TypeError',
+    title: 'Des parenthèses en trop, sans doute'
+  },
   // --- SyntaxError
   {
     nom: 'parenthèse jamais fermée',
@@ -879,6 +910,229 @@ const EXAMPLES: Example[] = [
   }
 ]
 
+/** [cas, lignes après la création de la fenêtre `f`, type, titre, leçon à revoir] */
+type WindowExample = [string, string, string, string, string | undefined]
+
+// Erreurs de Tkinter (chapitre 18). La fenêtre n'est jamais montrée : sans `mainloop()`, rien ne la dessine.
+const WINDOW_EXAMPLES: WindowExample[] = [
+  [
+    'fenêtre oubliée à la création',
+    'tk.Label("Bonjour")',
+    'AttributeError',
+    'Un élément de la fenêtre est mal créé ou mal placé',
+    '18-tkinter/01-ouvrir-fenetre'
+  ],
+  [
+    'text= oublié',
+    'tk.Label(f, "Bonjour")',
+    'AttributeError',
+    'Un élément de la fenêtre est mal créé ou mal placé',
+    undefined
+  ],
+  [
+    'majuscule oubliée',
+    'tk.label(f)',
+    'AttributeError',
+    'Tkinter ne contient pas « label »',
+    '18-tkinter/01-ouvrir-fenetre'
+  ],
+  [
+    'fonction de la fenêtre mal écrite',
+    'f.titel("a")',
+    'AttributeError',
+    "Ta fenêtre n'a pas de « titel »",
+    '18-tkinter/01-ouvrir-fenetre'
+  ],
+  [
+    'get sur une étiquette',
+    'tk.Label(f).get()',
+    'AttributeError',
+    "Un élément « Label » n'a pas de « get »",
+    '18-tkinter/03-bouton'
+  ],
+  [
+    'élément placé sur la même ligne',
+    'e = tk.Label(f).grid(row=0)\ne.config(text="a")',
+    'AttributeError',
+    "Ta variable ne contient pas l'élément de la fenêtre",
+    '18-tkinter/04-champ-saisie'
+  ],
+  [
+    'champ placé sur la même ligne',
+    'e = tk.Entry(f).grid(row=0)\ne.get()',
+    'AttributeError',
+    'La valeur est « rien » (None)',
+    undefined
+  ],
+  [
+    'champ utilisé comme un nombre',
+    'float(tk.Entry(f))',
+    'TypeError',
+    "C'est le contenu qu'il faut utiliser, pas l'élément",
+    '18-tkinter/04-champ-saisie'
+  ],
+  [
+    'champ converti avec int',
+    'int(tk.Entry(f))',
+    'TypeError',
+    "C'est le contenu qu'il faut utiliser, pas l'élément",
+    undefined
+  ],
+  [
+    'champ collé à un texte',
+    '"Bonjour " + tk.Entry(f)',
+    'TypeError',
+    "C'est le contenu qu'il faut utiliser, pas l'élément",
+    undefined
+  ],
+  [
+    'calcul avec un champ',
+    'tk.Entry(f) * 2',
+    'TypeError',
+    "C'est le contenu qu'il faut utiliser, pas l'élément",
+    undefined
+  ],
+  [
+    'taille en deux nombres',
+    'f.geometry(300, 200)',
+    'TypeError',
+    "La taille de la fenêtre s'écrit dans un seul texte",
+    '18-tkinter/01-ouvrir-fenetre'
+  ],
+  [
+    'grid sans row ni column',
+    'tk.Label(f).grid(0, 1)',
+    'TypeError',
+    'La ligne et la colonne doivent être nommées',
+    '18-tkinter/02-placer-grid'
+  ],
+  [
+    'fonction de bouton avec un paramètre',
+    'def dire(nom):\n    pass\ntk.Button(f, command=dire).invoke()',
+    'TypeError',
+    'Il manque des valeurs à donner à la fonction',
+    '07-fonctions/01-fonctions'
+  ],
+  [
+    'réglage inconnu',
+    'tk.Label(f, texte="a")',
+    'TclError',
+    "Le réglage « texte » n'existe pas",
+    '18-tkinter/01-ouvrir-fenetre'
+  ],
+  [
+    'couleur en français',
+    'tk.Label(f, bg="rouge")',
+    'TclError',
+    "La couleur « rouge » n'existe pas",
+    '18-tkinter/03-bouton'
+  ],
+  [
+    'code de couleur trop court',
+    'tk.Label(f, bg="#12")',
+    'TclError',
+    "La couleur « #12 » n'existe pas",
+    undefined
+  ],
+  [
+    'pack et grid mélangés',
+    'tk.Label(f).pack()\ntk.Label(f).grid(row=0, column=0)',
+    'TclError',
+    '« pack » et « grid » sont mélangés',
+    '18-tkinter/02-placer-grid'
+  ],
+  [
+    'réglage de grid inconnu',
+    'tk.Label(f).grid(ligne=0)',
+    'TclError',
+    '« grid » ne connaît pas « ligne »',
+    '18-tkinter/02-placer-grid'
+  ],
+  [
+    'réglage de grid incomplet',
+    'tk.Label(f).grid(colum=0)',
+    'TclError',
+    '« grid » ne connaît pas « colum »',
+    undefined
+  ],
+  [
+    'ligne négative',
+    'tk.Label(f).grid(row=-1)',
+    'TclError',
+    "La valeur de « row » n'est pas possible",
+    '18-tkinter/02-placer-grid'
+  ],
+  [
+    'columnspan nul',
+    'tk.Label(f).grid(columnspan=0)',
+    'TclError',
+    "La valeur de « columnspan » n'est pas possible",
+    undefined
+  ],
+  [
+    'sticky en français',
+    'tk.Label(f).grid(sticky="gauche")',
+    'TclError',
+    "« sticky » n'accepte que n, s, e et w",
+    '18-tkinter/02-placer-grid'
+  ],
+  [
+    'taille avec une étoile',
+    'f.geometry("300*200")',
+    'TclError',
+    'La taille de la fenêtre est mal écrite',
+    '18-tkinter/01-ouvrir-fenetre'
+  ],
+  [
+    'élément utilisé après la fermeture',
+    'e = tk.Entry(f)\nf.destroy()\ne.get()',
+    'TclError',
+    'La fenêtre est déjà fermée',
+    '18-tkinter/01-ouvrir-fenetre'
+  ],
+  [
+    'fenêtre utilisée après la fermeture',
+    'f.destroy()\nf.title("a")',
+    'TclError',
+    'La fenêtre est déjà fermée',
+    undefined
+  ],
+  [
+    'fonction entre guillemets',
+    'tk.Button(f, command="dire").invoke()',
+    'TclError',
+    'Le bouton ne trouve pas sa fonction',
+    '18-tkinter/03-bouton'
+  ],
+  [
+    'largeur en lettres',
+    'tk.Label(f, width="large")',
+    'TclError',
+    'La valeur « large » ne convient pas ici',
+    '18-tkinter/01-ouvrir-fenetre'
+  ],
+  [
+    'erreur de Tkinter sans explication précise',
+    'tk.Label(f, relief="creux")',
+    'TclError',
+    "Tkinter n'a pas compris ta demande",
+    '18-tkinter/01-ouvrir-fenetre'
+  ]
+]
+
+/** Ce Python peut-il ouvrir une fenêtre ? Non sans Tkinter, ou sans écran (Linux sans DISPLAY). */
+const canOpenWindow = (python: PythonOk): Promise<boolean> =>
+  new Promise((resolve) => {
+    execFile(
+      python.executable,
+      ['-c', 'import tkinter; tkinter.Tk().destroy()'],
+      { timeout: 20_000, windowsHide: true },
+      (error) => resolve(error === null)
+    )
+  })
+const windowsWork =
+  pythons.length > 0 && (await Promise.all(pythons.map(canOpenWindow))).every(Boolean)
+
 describe('lecons/erreurs.yaml', () => {
   it('est valide et ne signale aucun problème', async () => {
     expect((await reader.list()).problems).toEqual([])
@@ -895,6 +1149,21 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
       expect(e.known).toBe(true)
       const texte = [e.explanation, ...e.hints].join('\n')
       for (const fragment of contient ?? []) expect(texte).toContain(fragment)
+    })
+
+    it.skipIf(!windowsWork).each(WINDOW_EXAMPLES)(
+      'fenêtre : %s',
+      async (_nom, lines, type, title, lesson) => {
+        const e = await explain(python, { code: `import tkinter as tk\nf = tk.Tk()\n${lines}\n` })
+        expect([e.type, e.title]).toEqual([type, title])
+        if (lesson) expect(e.lesson?.id).toBe(lesson)
+      },
+      20_000
+    )
+
+    it('« items » sur une liste ne parle pas de Tkinter', async () => {
+      const e = await explain(python, { code: '[1].items()\n' })
+      expect(e.title).toBe("Une valeur de type « list » n'a pas de « items »")
     })
 
     it('NameError avec suggestion de Python : explication trouvée et suggestion transmise', async () => {
@@ -1112,6 +1381,21 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
         'class Livre:\n    def __init__(self, titre):\n        self.titre = titre\n    def lire(self):\n        pass\nLivre(1).pages\n',
         '16-classes/01-creer-classe'
       ],
+      [
+        'TypeError (parenthèses oubliées)',
+        'print + 1\n',
+        '07-fonctions/04-avec-ou-sans-parentheses'
+      ],
+      [
+        'TypeError (parenthèses en trop)',
+        'print()()\n',
+        '07-fonctions/04-avec-ou-sans-parentheses'
+      ],
+      [
+        'AttributeError (parenthèses oubliées)',
+        'input.upper()\n',
+        '07-fonctions/04-avec-ou-sans-parentheses'
+      ],
       ['TypeError (texte + nombre)', 'print("a" + 1)\n', '02-variables/03-texte'],
       ['TypeError (texte comparé)', 'print("5" > 3)\n', '03-saisie/02-demander-nombre'],
       ['TypeError (arguments)', 'def f(x):\n    pass\nf(1, 2)\n', '07-fonctions/01-fonctions']
@@ -1150,7 +1434,8 @@ describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies err
         const confirmed = seen.some(
           (s) => ancestry(s.type).includes(name) && c.pattern.test(s.message.slice(0, 2000))
         )
-        if (!confirmed) unconfirmed.push(`${name} : ${c.source}`)
+        const needsWindow = name === 'TclError' || c.lesson?.startsWith('18-tkinter/')
+        if (!confirmed && (windowsWork || !needsWindow)) unconfirmed.push(`${name} : ${c.source}`)
       }
     }
     expect(unconfirmed).toEqual([])

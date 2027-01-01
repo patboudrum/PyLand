@@ -25,6 +25,7 @@ const open = (name: string): ProgressService => {
 }
 
 // Avec les vraies leçons du dépôt : les chapitres et la leçon du pas à pas visés existent bien.
+// Tout le parcours est relu sept fois : lent quand les autres tests occupent le disque.
 it('donne tous les badges du parcours réel, une seule fois', async () => {
   const progress = open('a.db')
   const { chapters } = await reader.list()
@@ -45,7 +46,7 @@ it('donne tous les badges du parcours réel, une seule fois', async () => {
   expect(await awardBadges(reader, progress)).toEqual(['archiviste'])
   pass(16, 99)
   expect(await awardBadges(reader, progress)).toEqual(['parcours-complet'])
-})
+}, 30_000)
 
 it('un badge reste acquis quand le parcours change', async () => {
   const progress = open('b.db')

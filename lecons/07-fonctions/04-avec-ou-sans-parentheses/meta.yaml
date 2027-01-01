@@ -1,0 +1,15 @@
+titre: Avec ou sans parenthèses ?
+duree_minutes: 12
+criteres:
+  - texte: Le programme lance accueillir, et affiche « Bienvenue au spectacle ! »
+    test: test_accueillir
+  - texte: Il affiche le prix calculé par prix_total, soit 20
+    test: test_prix
+  - texte: deux_fois reçoit la fonction applaudir, et « Clap clap ! » s'affiche deux fois
+    test: test_deux_fois
+debloque: []
+# Un `:` oublié, un nom mal écrit, une ligne mal décalée. Pas de TypeError : erreurs.yaml choisit mieux.
+lecons_liees_erreurs:
+  SyntaxError: 01-bases/01-premier-print
+  IndentationError: 04-conditions/01-si-sinon
+  NameError: 02-variables/01-variables

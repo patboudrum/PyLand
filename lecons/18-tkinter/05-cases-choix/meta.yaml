@@ -1,0 +1,15 @@
+titre: Cases à cocher et choix
+duree_minutes: 20
+criteres:
+  - texte: On choisit une seule taille, Petite ou Grande (Petite au départ)
+    test: test_tailles
+  - texte: On peut cocher les suppléments Fromage et Olives
+    test: test_supplements
+  - texte: Le bouton Commander affiche le prix de la taille choisie
+    test: test_prix_taille
+  - texte: Chaque supplément coché est ajouté au prix
+    test: test_prix_supplements
+debloque: []
+# Une ligne mal décalée. Rien d'autre : erreurs.yaml choisit mieux la leçon pour les erreurs de Tkinter.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon

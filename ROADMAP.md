@@ -566,7 +566,12 @@ Essai préalable (1er janvier 2027) : CustomTkinter 6.0.0 (licence MIT, environ 
   - Pas à pas : message quand le programme attend que l'élève utilise sa fenêtre
   - Corrigé au passage : le titre d'une longue explication était caché par le défilement de la console
   - Testé avec Python 3.13 et 3.14, et en pilotant l'application ; CustomTkinter 6.0.0 essayé à la main avec le même outil (tests automatiques à l'étape 15, quand la bibliothèque sera livrée)
-- ⬜ **14B. Chapitre 18, « Des fenêtres avec Tkinter »** (5 leçons) : ouvrir une fenêtre ; placer avec `grid` ; réagir à un bouton ; lire un champ de saisie ; cases à cocher et choix. Explications des erreurs de Tkinter dans `erreurs.yaml`
+- ✅ **14B. Chapitre 18, « Des fenêtres avec Tkinter »** (5 leçons) : ouvrir une fenêtre ; placer avec `grid` ; réagir à un bouton ; lire un champ de saisie ; cases à cocher et choix. Explications des erreurs de Tkinter dans `erreurs.yaml`
+  - Exercices : fenêtre de bienvenue, façade de télécommande, lampe, convertisseur d'euros en dollars, commande de pizza
+  - Pas de `global`, de `lambda` ni de classe ; `grid` partout, `pack` seulement cité ; éléments classiques, sans `ttk`
+  - Erreurs : nouveau type `TclError` (10 cas), et 8 cas pour `AttributeError` et `TypeError`, vérifiés avec Python 3.13 et 3.14
+  - Ajouté à la demande de Patrick : message « Tu y es presque » quand un texte imposé diffère d'une ou deux lettres ; leçon `07-fonctions/04` « Avec ou sans parenthèses ? » (fonction donnée ou lancée), avec 3 cas d'erreurs
+  - Corrigé au passage : Vérifier annonçait une erreur qui n'existait pas après `fenetre.title = "..."`
 
 ### ⬜ Étape 15 : CustomTkinter
 
@@ -634,7 +639,7 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-1er janvier 2027 : plan de la version 3 validé (étapes 14 à 17, avec CustomTkinter). 14A faite et validée.
+1er janvier 2027 : plan de la version 3 validé (étapes 14 à 17, avec CustomTkinter). 14A faite et validée. 14B faite et validée.
 
 31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée ; 11B faite (déblocage) et validée : étape 11 terminée. Plan de l'étape 12 validé ; 12A faite (projets en étapes) et validée ; 12B faite (la calculatrice) et validée ; 12C faite (projets existants en étapes) et validée : étape 12 terminée. Plan de l'étape 13 validé ; 13A faite (carte du parcours) et validée ; 13B faite (jours d'apprentissage) et validée ; 13C faite (badges) et validée : étape 13 terminée. 1er janvier 2027 : **version 2.0.0 publiée**.
 

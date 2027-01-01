@@ -344,8 +344,9 @@ def _preparer_tkinter(tkinter, demande, programme):
             resultat["fermee"] = True
             raise
         if ouverte(fenetre):
-            resultat["titre"] = fenetre.title()
-            resultat["taille"] = fenetre.geometry().split("+")[0]
+            # Par la classe : `fenetre.title = "..."` (au lieu d'un appel) a pu masquer la méthode.
+            resultat["titre"] = type(fenetre).title(fenetre)
+            resultat["taille"] = type(fenetre).geometry(fenetre).split("+")[0]
             resultat["elements"] = [_decrire(w, p) for w, p in _parcourir(fenetre)]
         else:
             resultat["fermee"] = True

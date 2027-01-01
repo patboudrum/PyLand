@@ -1,0 +1,15 @@
+titre: Ouvrir une fenêtre
+duree_minutes: 12
+criteres:
+  - texte: Le programme ouvre une fenêtre, qui reste ouverte
+    test: test_ouvre
+  - texte: Son titre est « Bienvenue »
+    test: test_titre
+  - texte: Elle mesure 300 sur 150
+    test: test_taille
+  - texte: Elle montre « Bonjour ! », puis « Ma première fenêtre » en dessous
+    test: test_textes
+debloque: []
+# Une ligne mal décalée. Rien d'autre : erreurs.yaml choisit mieux la leçon pour les erreurs de Tkinter.
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon
