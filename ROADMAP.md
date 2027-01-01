@@ -606,9 +606,14 @@ Essai préalable (1er janvier 2027) : CustomTkinter 6.0.0 (licence MIT, environ 
   - ✅ Installateur lancé et essayé par Patrick (1er janvier 2027) : tout fonctionne
   - ✅ Mise en ligne sur GitHub (étiquette `v2.1.0`, page de version avec l’installateur)
 
-### ⬜ Étape 16 : le concepteur d'interface
+### 🔄 Étape 16 : le concepteur d'interface
 
-- ⬜ **16A. Le moteur** : d'une interface dessinée vers un code Python lisible, pour Tkinter ou CustomTkinter
+- ✅ **16A. Le moteur** (rien de visible dans l'interface) : d'une interface dessinée vers un code Python lisible, pour Tkinter ou CustomTkinter, et retour
+  - 6 éléments pour les deux bibliothèques (texte, bouton, champ, case, choix unique, cadre), et 3 pour CustomTkinter (interrupteur, curseur, menu déroulant)
+  - La zone est relue sans exécuter le code ; une petite retouche à la main est acceptée, le reste est refusé avec le numéro de la ligne
+  - Contrôles en français : noms, cases occupées deux fois, réglages, groupes de choix
+  - Testé : 1 000 dessins au hasard écrits puis relus à l'identique ; 50 vraies fenêtres comparées à leur dessin avec Python 3.13 et 3.14 (sous Windows)
+  - À la charge de 16C : une fonction donnée à un bouton doit exister au-dessus de la zone (le moteur ne le vérifie pas)
 - ⬜ **16B. Le dessin** : palette, glisser-déposer dans une grille, sélection, propriétés (texte, couleur, nom)
 - ⬜ **16C. Le lien avec le code** : code affiché à côté, lignes de l'élément choisi allumées, création de la fonction qui réagit au clic
 - ⬜ **16D. L'usage réel** : enregistrer, rouvrir, annuler, cadres imbriqués
@@ -616,6 +621,8 @@ Essai préalable (1er janvier 2027) : CustomTkinter 6.0.0 (licence MIT, environ 
 Choix validés :
 - Un seul fichier `.py`, avec une zone « interface » protégée que seul le concepteur modifie ; l'élève écrit ses fonctions à côté. Le concepteur relit cette zone pour rouvrir le dessin ; s'il ne la reconnaît pas, il le dit et n'y touche pas
 - Placement dans une grille (`grid`), pas de placement libre au pixel
+- Pas de commentaire dans la zone : il est refusé avec un message, jamais effacé en silence
+- La bibliothèque se choisit à la création du dessin, sans conversion ensuite
 - Une seule fenêtre par programme. Le dessin est une approximation ; Exécuter montre le vrai rendu
 
 À prévoir dès 16A : pouvoir ajouter plus tard d'autres éléments et d'autres fenêtres sans refaire le moteur (concepteur complet, étape 26).
@@ -718,6 +725,8 @@ Points à trancher avant l'étape concernée.
 | **Git dans le mode Expert** | 21 | Rien, ou un panneau simple (enregistrer une version, voir l'historique) |
 
 ## Dernière mise à jour
+
+1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée.
 
 1er janvier 2027 : feuille de route révisée. PySide6 abandonné, version 4 consacrée au mode Expert, version 5 ajoutée. Prochaine étape inchangée : 16 (le concepteur).
 

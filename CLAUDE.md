@@ -196,6 +196,14 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Interface : `LessonStages` ; `useHelp(lessonId, stage, ...)` et les canaux d'indice et de solution prennent l'étape (null pour une leçon ordinaire).
 - Essayer un autre dossier de leçons (dev uniquement) : `PYLAND_LESSONS_DIR=<dossier>`.
 
+## Concepteur d'interface (moteur, 16A)
+
+- `src/shared/designer/` (TypeScript pur, pas encore relié à l'interface). `design.ts` : description d'une fenêtre ; `program.ts` : `newProgram(design)`, `readDesign(code)`, `updateProgram(code, design)`, les seules fonctions à utiliser depuis l'interface. Rien n'est enregistré à part : le `.py` suffit pour rouvrir le dessin.
+- Zone entre `ZONE_START` et `ZONE_END` : ne jamais changer ces deux textes (ils sont dans les fichiers des élèves). Tout ce qui est en dehors reste identique au caractère près ; `updateProgram` refuse si la zone n'est pas comprise, si le dessin a un problème (`checkDesign`) ou s'il change de bibliothèque.
+- Relecture (`pythonSyntax.ts`, `readZone.ts`) sans exécuter le code : tout ce que le dessin ne pourrait pas garder est refusé (`ZoneError`, avec la ligne), jamais ignoré, car la zone est ensuite réécrite.
+- Ajouter un élément ou un réglage : `catalog.ts` (et `ElementKind` / `SettingId`) ; l'écriture, la relecture et les contrôles suivent. Un nouveau **type** de réglage se traite aussi dans `writeZone.ts`, `readZone.ts` et `checkDesign.ts`.
+- Tests : `randomDesign` (`designer.testkit.ts`) pour l'aller-retour ; `src/main/python/designerWindows.test.ts` ouvre les vraies fenêtres et exige que tous les éléments du catalogue soient essayés.
+
 ## Outils débloqués par les leçons
 
 - `src/shared/tools.ts` (pur) : `TOOLS` (noms acceptés dans `debloque` de `meta.yaml`, un autre nom rend la leçon invalide), `isToolUnlocked` (leçon de l'outil ouverte, ou leçon placée après elle réussie ; débloqué si aucune leçon ne le présente), `isToolVisible` (toujours visible en mode Créer). Rien n'est enregistré pour un outil : tout se déduit de `ProgressSnapshot.lessons`, où une leçon ouverte a toujours une entrée.
