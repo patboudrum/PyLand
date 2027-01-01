@@ -8,6 +8,16 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 > Le détail est précis pour l'étape en cours et la suivante, puis de plus en plus approximatif. Les sous-étapes lointaines sont des **propositions** à réviser quand leur tour viendra.
 
+## Destination
+
+Au bout de la feuille de route, PyLand réunit trois choses :
+
+1. **L'apprentissage le plus complet possible** de Python, de Tkinter et de CustomTkinter
+2. **Un concepteur d'interface complet** pour Tkinter et CustomTkinter
+3. **Un IDE moderne et complet**, le mode Expert, pour l'élève qui se sent prêt à ne plus être un débutant
+
+Tkinter et CustomTkinter sont les deux seules bibliothèques d'interface enseignées et dessinées par PyLand.
+
 ## Vue d'ensemble
 
 | Version | Objectif | État |
@@ -15,8 +25,9 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 | **1** | IDE de base + leçons avec correction automatique | ✅ |
 | 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ✅ publiée (2.0.0) |
 | 3 | Leçons Tkinter et CustomTkinter, puis concepteur d'interface | 🔄 plan validé, étapes 14 à 17 |
-| 4 | Concepteur d'interface PySide6 | ⬜ |
-| Plus tard | Tuteur IA, mode enseignant, pip, version web | ⬜ |
+| 4 | Mode Expert : un IDE moderne (icônes, pip, plusieurs fichiers, terminal) | ⬜ objectif validé, étapes 18 à 22 |
+| 5 | Cours approfondis (Python, Tkinter, CustomTkinter) et concepteur complet | ⬜ aperçu, étapes 23 à 27 |
+| Plus tard | Tuteur IA, mode enseignant, version web | ⬜ |
 
 ---
 
@@ -381,7 +392,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
   - ✅ Retour des premiers essais (30 décembre 2026) : « tout est très bien », il manquait seulement une remise à zéro des leçons. Bouton **« Réinitialiser la progression… »** au bas de la liste, avec confirmation (« Annuler » par défaut) : efface réussites, indices, solutions vues, brouillons et dernière leçon de **toutes** les leçons ; garde le mode et les fichiers enregistrés (remplace le choix « pas de bouton » de l'étape 7). Testé : 5 nouveaux tests (service, boîte) et essai dans l'application avec un dossier de données jetable (annuler, effacer, rouvrir, recharger). Validé par Patrick
   - Limite notée : PyLand n'enregistre ni le temps passé, ni les clics sur Vérifier, ni les erreurs rencontrées (seulement réussite, indices, solution, brouillon). Un journal local pourrait être ajouté plus tard si ces données manquent : **non fait, non demandé**
 
-**Leçons à ajouter plus tard** (hors de l'étape 8, à planifier après les retours des premiers testeurs) : dictionnaires, **bases de données SQLite** (`sqlite3`), lecture et écriture de fichiers, modules et `import` (dont `random`, pour une version aléatoire du nombre secret), gestion des exceptions (`try` / `except`), classes et objets, puis les interfaces graphiques (Tkinter en version 3, PySide6 en version 4). Liste ouverte : d'autres sujets pourront s'y ajouter.
+**Leçons à ajouter plus tard** (hors de l'étape 8, à planifier après les retours des premiers testeurs) : dictionnaires, **bases de données SQLite** (`sqlite3`), lecture et écriture de fichiers, modules et `import` (dont `random`, pour une version aléatoire du nombre secret), gestion des exceptions (`try` / `except`), classes et objets, puis les interfaces graphiques (Tkinter et CustomTkinter, en version 3). Liste ouverte : d'autres sujets pourront s'y ajouter.
 
 **8B0 (fait)** : `src/main/lessons/repoLessonsSolutions.test.ts` (vrai Python et vrai pytest, installé sans internet dans un environnement jetable ; ignoré sans Python ou sans `wheels/`). Pour **chaque leçon du dépôt**, trois tests séparés (un échec nomme la leçon et le critère fautif) : la solution réussit tous les critères ; le code de départ n'en réussit pas au moins un ; chaque `assert` de `tests.py` porte un message pour l'élève (détecté avec le module `ast` de Python). Il remplace la boucle unique « leçons du dépôt » de `verifier.test.ts` (qui s'arrêtait à la première leçon fautive). 3 tests par leçon d'ici là : 6 pour les 2 leçons actuelles, plus 1 test « contient des leçons ». Vérifié que la détection d'un `assert` sans message fonctionne sur un cas fautif. À relancer après chaque leçon écrite : `npx vitest run src/main/lessons/repoLessonsSolutions.test.ts` (PowerShell)
 
@@ -464,7 +475,7 @@ Demandé par Patrick avant l'étape 8 : les barres de défilement et les boîtes
 | ~~Erreurs de `sqlite3`~~ | fait en 9H |
 | `RecursionError` | aucune leçon prévue |
 
-**Écarté volontairement pour l'instant** : tuples et ensembles en leçon à part, compréhensions de liste, récursivité, héritage, modules écrits par l'élève (PyLand n'ouvre qu'un fichier à la fois), `pip`. Tkinter reste en version 3, PySide6 en version 4.
+**Écarté volontairement pour l'instant** : tuples et ensembles en leçon à part, compréhensions de liste, récursivité, héritage, modules écrits par l'élève (PyLand n'ouvre qu'un fichier à la fois), `pip`. Tkinter reste en version 3. *Mise à jour du 1er janvier 2027 : ces sujets sont maintenant prévus en version 5, étape 23.*
 
 ---
 
@@ -607,26 +618,76 @@ Choix validés :
 - Placement dans une grille (`grid`), pas de placement libre au pixel
 - Une seule fenêtre par programme. Le dessin est une approximation ; Exécuter montre le vrai rendu
 
+À prévoir dès 16A : pouvoir ajouter plus tard d'autres éléments et d'autres fenêtres sans refaire le moteur (concepteur complet, étape 26).
+
 ### ⬜ Étape 17 : projets et publication
 
 - ⬜ **17A. Chapitre 20** : une leçon qui débloque le concepteur, puis un projet guidé, le carnet d'adresses en fenêtre (CustomTkinter + SQLite)
 - ⬜ **17B. Publication de la version 3.0.0**
 
-## Version 4 : concepteur d'interface PySide6 *(aperçu)*
+## Version 4 : le mode Expert *(objectif validé par Patrick le 1er janvier 2027, détail à valider étape par étape)*
 
-- ⬜ Même principe que la version 3 pour PySide6
+Remplace le concepteur PySide6, abandonné : une deuxième bibliothèque d'interface compliquerait PyLand et risquerait de casser l'existant. Qui veut PySide6 l'installe avec pip et utilise Qt Designer, fourni avec elle.
+
+But : quand l'élève se sent prêt, il passe dans un IDE moderne et complet, qui lui montre qu'il n'est plus un débutant.
+
+### ⬜ Étape 18 : le mode et son apparence
+
+- ⬜ **18A. Troisième mode, « Expert »** : sans panneau de leçon (comme Créer), boutons en icônes ; chaque icône a une infobulle avec son nom et son raccourci, et un nom lisible par un lecteur d'écran
+- ⬜ **18B. Une interface plus dense** : plus de place pour le code ; erreurs toujours expliquées en français, mais repliées sous le message de Python
+
+Choix validés :
+- Accès libre : aucune leçon à réussir pour l'activer, et retour possible à tout moment vers Apprendre ou Créer
+- Les modes Apprendre et Créer gardent leurs boutons avec texte
+- Le pas à pas et le concepteur y sont toujours visibles, comme en mode Créer
+
+### ⬜ Étape 19 : installer des paquets avec pip
+
+- ⬜ **19A. Le moteur** : installer, lister, désinstaller, dans un processus séparé et arrêtable ; erreurs expliquées (pas d'internet, paquet inconnu, paquet incompatible)
+- ⬜ **19B. Le panneau Paquets**, et l'autocomplétion des paquets installés
+- À vérifier avec PySide6 : installation, programme lancé depuis PyLand, Qt Designer
+
+### ⬜ Étape 20 : travailler sur plusieurs fichiers
+
+L'étape la plus risquée : PyLand est bâti autour d'un seul document (enregistrement, brouillons, pas à pas, points d'arrêt, fermeture). Plan détaillé obligatoire avant de coder.
+
+- ⬜ **20A. Plusieurs documents ouverts** : les onglets
+- ⬜ **20B. L'explorateur** : ouvrir un dossier, créer, renommer, supprimer
+- ⬜ **20C. Un projet de plusieurs fichiers** : `import` entre ses propres fichiers, pas à pas et points d'arrêt dans chacun, recherche dans le dossier
+
+### ⬜ Étape 21 : les outils d'un IDE complet
+
+- ⬜ **21A. Problèmes signalés pendant la frappe** (Pyright), aller à la définition, renommer partout
+- ⬜ **21B. Terminal intégré**
+- ⬜ **21C. Palette de commandes et onglet Paramètres**, dont le choix entre les bibliothèques de PyLand et celles de l'élève (idée de Patrick ; un seul endroit à changer : `src/main/python/libraries.ts`, et l'ordre de `extraPaths` pour l'autocomplétion)
+
+### ⬜ Étape 22 : publication de la version 4.0.0
+
+## Version 5 : aller au bout des cours et du concepteur *(aperçu, à valider)*
+
+Après la version 4, car certaines leçons ont besoin de ses outils (modules écrits par l'élève, pip). Chaque élément de fenêtre ajouté au cours l'est aussi au concepteur.
+
+- ⬜ **Étape 23. Python approfondi** : tuples et ensembles, compréhensions de liste, fonctions avancées (`*args`, `lambda`), récursivité, héritage, générateurs et décorateurs, annotations de types, ses propres modules, installer un paquet, écrire ses tests
+- ⬜ **Étape 24. Tkinter approfondi** : boîtes de message, menus, zone de texte et listes, dessin (`Canvas`), images, clavier et souris, `after`, plusieurs fenêtres, `ttk`
+- ⬜ **Étape 25. CustomTkinter approfondi** : onglets, cadre qui défile, barre de progression, images, thèmes, application écrite en classe (`class App(ctk.CTk)`)
+- ⬜ **Étape 26. Concepteur complet** : tous les éléments vus dans les cours, menus, images, plusieurs fenêtres
+- ⬜ **Étape 27. Grand projet final et publication de la version 5.0.0**
 
 ## Plus tard *(sans ordre)*
 
 - ⬜ Tuteur IA optionnel qui pose des questions plutôt que de donner la réponse
 - ⬜ Mode enseignant : classes, assignation de leçons, suivi de la progression
-- ⬜ Installation de paquets avec pip
-- ⬜ Onglet « Paramètres », quand il y aura plusieurs réglages à y mettre ; dont le choix entre les bibliothèques de PyLand et celles de l'élève (idée de Patrick ; un seul endroit à changer : `src/main/python/libraries.ts`, et l'ordre de `extraPaths` pour l'autocomplétion)
-- ⬜ Version web pour les premières leçons (Pyodide, sans Tkinter ni PySide6)
+- ⬜ Version web pour les premières leçons (Pyodide, sans Tkinter)
 
 ---
 
 ## Décisions récentes
+
+**1er janvier 2027**
+
+- **PySide6 abandonné** : PyLand se concentre sur Tkinter et CustomTkinter
+- **Version 4 = mode Expert** : troisième mode, en accès libre, avec des icônes et les outils d'un vrai IDE
+- **Destination du projet** précisée (voir en haut de ce fichier) ; version 5 ajoutée pour compléter les cours et le concepteur
 
 **19 décembre 2026**
 
@@ -651,9 +712,14 @@ Points à trancher avant l'étape concernée.
 | --- | --- | --- |
 | ~~Licence des leçons~~ | fin de la version 1 | Tranché le 19 décembre 2026 : CC BY-SA 4.0 |
 | ~~Plan des premières leçons~~ | 8 | Tranché le 19 décembre 2026 : 16 leçons (voir 8A) |
-| **Leçons à ajouter plus tard** : dictionnaires, SQLite, fichiers, `import`, exceptions, classes… | après l'installateur | Plan d'ensemble à établir avec Patrick |
+| ~~Leçons à ajouter plus tard~~ : dictionnaires, SQLite, fichiers, `import`, exceptions, classes… | après l'installateur | Fait à l'étape 9 ; la suite est en version 5 |
+| **Où pip installe-t-il les paquets ?** | 19 | Dans le Python de l'ordinateur (utilisables aussi hors de PyLand), ou dans un environnement à part (le Python de l'élève reste intact) |
+| **Paquets déjà livrés par PyLand** (CustomTkinter, darkdetect, packaging) : la version de PyLand passe avant celle installée avec pip | 19 | Le dire dans le panneau Paquets, ou avancer le réglage prévu en 21C |
+| **Git dans le mode Expert** | 21 | Rien, ou un panneau simple (enregistrer une version, voir l'historique) |
 
 ## Dernière mise à jour
+
+1er janvier 2027 : feuille de route révisée. PySide6 abandonné, version 4 consacrée au mode Expert, version 5 ajoutée. Prochaine étape inchangée : 16 (le concepteur).
 
 1er janvier 2027 : plan de la version 3 validé (étapes 14 à 17, avec CustomTkinter). 14A faite et validée. 14B faite et validée. Plan de 15A validé ; 15A faite et validée. Plan de 15B validé ; 15B faite et validée. Plan de 15C validé ; **version 2.1.0 publiée** : étapes 14 et 15 terminées.
 

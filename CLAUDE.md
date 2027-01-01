@@ -2,6 +2,8 @@
 
 IDE Python de bureau avec plateforme d'apprentissage intégrée, pour débutants francophones (ados, adultes, autodidactes ; plus tard enseignants et classes). L'élève apprend et crée de vrais programmes, avec interface graphique, dans un seul outil.
 
+**Destination** : l'apprentissage le plus complet possible de Python, Tkinter et CustomTkinter ; un concepteur d'interface complet pour ces deux bibliothèques ; un IDE moderne et complet (mode Expert) pour l'élève qui se sent prêt à ne plus être un débutant.
+
 **Référence du projet : [docs/cahier-des-charges.md](docs/cahier-des-charges.md).** À relire au début de chaque session importante et à mettre à jour quand une décision change. En cas de conflit entre ce fichier et le cahier des charges, le cahier des charges l'emporte.
 
 ## Principes pédagogiques (guident chaque décision)
@@ -18,7 +20,7 @@ En cas de doute sur une fonctionnalité, vérifier qu'elle respecte au moins un 
 
 ## Architecture
 
-Application de bureau en technologies web ; le code de l'élève est exécuté par le **Python installé sur l'ordinateur**, dans un **processus séparé** (c'est ce qui permet d'ouvrir de vraies fenêtres Tkinter / PySide6).
+Application de bureau en technologies web ; le code de l'élève est exécuté par le **Python installé sur l'ordinateur**, dans un **processus séparé** (c'est ce qui permet d'ouvrir de vraies fenêtres Tkinter / CustomTkinter).
 
 | Composant | Choix |
 | --- | --- |
@@ -44,8 +46,9 @@ Vérification d'un exercice : bouton Vérifier → `tests.py` lancé sur le code
 - **Version 1** : modes Apprendre/Créer, erreurs expliquées, leçons avec correction automatique, indices progressifs, bases de l'IDE (fichiers, coloration, autocomplétion, Exécuter, console avec `input()`), vérification de Python au démarrage.
 - **Version 2** : exécution pas à pas, interface qui se dévoile, projets guidés, ludification légère.
 - **Version 3** (plan validé, étapes 14 à 17 de ROADMAP.md) : leçons Tkinter, leçons CustomTkinter (livrée avec PyLand), puis concepteur d'interface pour les deux.
-- **Version 4** : concepteur d'interface PySide6.
-- Plus tard : tuteur IA optionnel, mode enseignant, pip.
+- **Version 4** (objectif validé, étapes 18 à 22) : mode Expert, troisième mode sans leçons : icônes, pip, plusieurs fichiers, terminal et autres outils d'un IDE complet.
+- **Version 5** (aperçu, étapes 23 à 27) : cours approfondis (Python, Tkinter, CustomTkinter) et concepteur complet.
+- Plus tard : tuteur IA optionnel, mode enseignant.
 
 **Étapes de la version 1, dans l'ordre :**
 
@@ -95,6 +98,7 @@ Le détail des sous-étapes, leur état et les questions ouvertes sont suivis da
 - Projet gratuit et libre (open source), code sous licence LGPL 3.0 (fichiers `LICENSE` et `COPYING`) ; leçons (dossier `lecons/`) sous licence **Creative Commons BY-SA 4.0** (texte complet dans `lecons/LICENSE`, copié avec les leçons dans l'application installée ; choisie par Patrick le 19 décembre 2026).
 - pytest installé par PyLand dans son propre environnement virtuel (étape 5A) ; autocomplétion Pyright en sous-étape 3D ; progression en SQLite (étape 7B, `node:sqlite`).
 - Progression uniquement locale, sans compte en ligne.
+- PySide6 abandonné (1er janvier 2027) : ni leçons ni concepteur ; seulement Tkinter et CustomTkinter. Qui veut PySide6 l'installe avec pip.
 - Nom définitif : PyLand.
 - Outillage de build : `electron-vite` (modèle React + TypeScript).
 - Version minimale de Python acceptée : 3.13.

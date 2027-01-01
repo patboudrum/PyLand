@@ -8,6 +8,12 @@ PyLand est un environnement de développement (IDE) Python pour ordinateur qui i
 
 L’apprentissage n’est pas un module à part : c’est une couche posée sur l’IDE, très présente au début et de plus en plus discrète à mesure que l’élève progresse.
 
+**Destination du projet** (précisée le 1er janvier 2027) : réunir dans un seul outil
+
+1. l’apprentissage le plus complet possible de Python, de Tkinter et de CustomTkinter ;
+2. un concepteur d’interface complet pour Tkinter et CustomTkinter ;
+3. un IDE moderne et complet, le mode Expert, que l’utilisateur active quand il se sent prêt et qui lui montre qu’il n’est plus un débutant.
+
 **Public cible**
 
 - Débutants complets en programmation, adolescents et adultes, francophones en priorité
@@ -17,7 +23,7 @@ L’apprentissage n’est pas un module à part : c’est une couche posée sur 
 **Ce qui distingue le projet**
 
 - IDE, cours et concepteur d’interface réunis dans un seul outil
-- Code réellement exécuté par Python sur l’ordinateur, donc Tkinter et PySide6 fonctionnent
+- Code réellement exécuté par Python sur l’ordinateur, donc les fenêtres Tkinter et CustomTkinter s’ouvrent vraiment
 - Le concepteur d’interface sert aussi à apprendre : le code généré s’affiche et s’allume en même temps que le visuel
 
 **Outils comparables à étudier** : Thonny (IDE pour débutants), Python Tutor (visualisation de l’exécution), Qt Designer, Pygubu et PAGE (concepteurs d’interface).
@@ -36,7 +42,7 @@ Ces principes guident chaque décision de conception. En cas de doute sur une fo
 
 ## Fonctionnalités
 
-Neuf fonctionnalités forment le produit. La colonne Version indique quand chacune arrive (voir la feuille de route).
+Douze fonctionnalités forment le produit. La colonne Version indique quand chacune arrive (voir la feuille de route).
 
 | Fonctionnalité | Ce que voit l’élève | Version |
 | --- | --- | --- |
@@ -48,17 +54,20 @@ Neuf fonctionnalités forment le produit. La colonne Version indique quand chacu
 | Interface qui se dévoile | Au départ : éditeur, Exécuter, console. Débogueur, terminal et concepteur apparaissent avec les leçons concernées | 2 |
 | Projets guidés | Calculatrice, jeu de devinettes, carnet d’adresses, découpés en étapes vérifiées | 2 |
 | Ludification légère | Carte du parcours, jours consécutifs, quelques badges | 2 |
-| Concepteur d’interface | Glisser-déposer de widgets ; le code généré s’affiche à côté et la ligne du widget choisi s’allume | 3 (Tkinter et CustomTkinter), 4 (PySide6) |
+| Concepteur d’interface | Glisser-déposer de widgets ; le code généré s’affiche à côté et la ligne du widget choisi s’allume | 3, puis 5 (tous les éléments vus dans les cours) |
+| Mode Expert | Troisième mode, sans leçons : boutons en icônes, interface plus dense, plusieurs fichiers ouverts, explorateur, terminal, problèmes signalés pendant la frappe | 4 |
+| Paquets | Installer, lister et désinstaller des paquets Python avec pip, sans quitter PyLand | 4 |
+| Cours approfondis | Python, Tkinter et CustomTkinter au-delà des bases, jusqu’à un grand projet final | 5 |
 
 **Fonctionnalités de base de l’IDE** (dès la version 1) : ouverture et enregistrement de fichiers, coloration syntaxique, autocomplétion, bouton Exécuter, console de sortie et saisie avec `input()`.
 
 **Vérification de Python** (dès la version 1) : au démarrage, l’IDE vérifie qu’une version compatible de Python 3 est installée. Si ce n’est pas le cas, il affiche un guide d’installation adapté au système (Windows, macOS, Linux) avec le lien vers le site officiel python.org, puis propose de revérifier.
 
-**Fonctionnalités ultérieures** : tuteur IA optionnel qui pose des questions plutôt que de donner la réponse, mode enseignant (classes, assignation de leçons, suivi de la progression), installation de paquets avec pip.
+**Fonctionnalités ultérieures** : tuteur IA optionnel qui pose des questions plutôt que de donner la réponse, mode enseignant (classes, assignation de leçons, suivi de la progression).
 
 ## Architecture technique
 
-PyLand est une application de bureau construite avec des technologies web, qui confie l’exécution du code au Python installé sur l’ordinateur. C’est ce qui permet aux fenêtres Tkinter et PySide6 de s’ouvrir réellement.
+PyLand est une application de bureau construite avec des technologies web, qui confie l’exécution du code au Python installé sur l’ordinateur. C’est ce qui permet aux fenêtres Tkinter et CustomTkinter de s’ouvrir réellement.
 
 *Diagram: Le code de l’élève s’exécute dans le vrai Python de l’ordinateur (architecture · application de bureau et Python local)*
 
@@ -68,12 +77,12 @@ PyLand est une application de bureau construite avec des technologies web, qui c
 | Interface | React + TypeScript | Écosystème très riche, idéal pour le vibe coding |
 | Éditeur de code | Monaco | L’éditeur de VS Code, complet dès le départ |
 | Autocomplétion | Pyright | Analyse Python rapide, fonctionne avec Node.js |
-| Exécution | Python installé sur l’ordinateur, processus séparé | Tkinter et PySide6 ont besoin d’ouvrir de vraies fenêtres |
+| Exécution | Python installé sur l’ordinateur, processus séparé | Tkinter et CustomTkinter ont besoin d’ouvrir de vraies fenêtres |
 | Correction des exercices | pytest, installé dans un environnement virtuel géré par PyLand | Standard en Python, tests faciles à écrire ; pytest n’est pas fourni avec Python |
 | Débogueur | debugpy | Utilisé par VS Code, permet l’exécution pas à pas |
 | Progression | Base SQLite locale | Simple, fonctionne hors ligne, extensible (badges, statistiques) |
 
-Une version web pour les premières leçons (Python dans le navigateur avec Pyodide) reste possible plus tard, mais sans Tkinter ni PySide6.
+Une version web pour les premières leçons (Python dans le navigateur avec Pyodide) reste possible plus tard, mais sans Tkinter.
 
 ## Format des leçons
 
@@ -126,9 +135,17 @@ lecons_liees_erreurs:
 
 ## Feuille de route
 
-Le projet avance en quatre versions, chacune utilisable et testable. Aucune date n’est fixée : chaque version commence quand la précédente a été testée.
+Le projet avance en cinq versions, chacune utilisable et testable. Aucune date n’est fixée : chaque version commence quand la précédente a été testée.
 
-*Diagram: Chaque version livre un outil utilisable par de vrais débutants (feuille de route · 4 versions)*
+*Diagram: Chaque version livre un outil utilisable par de vrais débutants (feuille de route · 5 versions)*
+
+- **Version 1** : IDE de base et leçons avec correction automatique (publiée)
+- **Version 2** : pas à pas, interface qui se dévoile, projets guidés, ludification légère (publiée)
+- **Version 3** : leçons Tkinter et CustomTkinter (publiées en 2.1.0), puis concepteur d’interface pour les deux
+- **Version 4** : mode Expert
+- **Version 5** : cours approfondis et concepteur complet
+
+Le détail des étapes est dans `ROADMAP.md`.
 
 **Premières étapes de la version 1**, dans l’ordre :
 
@@ -141,7 +158,7 @@ Le projet avance en quatre versions, chacune utilisable et testable. Aucune date
 7. Indices progressifs et enregistrement de la progression
 8. Rédaction des 16 premières leçons (bases, variables, saisie, conditions, boucles, listes, fonctions, un petit projet)
 
-**Leçons à ajouter plus tard** (hors des 16 premières, à planifier après les retours des premiers testeurs) : les dictionnaires, les bases de données SQLite (module `sqlite3`), la lecture et l'écriture de fichiers, les modules et `import` (dont `random`), la gestion des exceptions (`try` / `except`), les classes et les objets. Les leçons sur les interfaces graphiques (Tkinter, PySide6) accompagneront les versions 3 et 4. Liste ouverte : d'autres sujets pourront s'y ajouter. Plan validé le 30 décembre 2026 : 27 leçons de plus, qui complètent aussi les bases (détail : étape 9 de `ROADMAP.md`).
+**Leçons à ajouter plus tard** (hors des 16 premières, à planifier après les retours des premiers testeurs) : les dictionnaires, les bases de données SQLite (module `sqlite3`), la lecture et l'écriture de fichiers, les modules et `import` (dont `random`), la gestion des exceptions (`try` / `except`), les classes et les objets. Les leçons sur les interfaces graphiques (Tkinter, CustomTkinter) accompagnent la version 3, et sont approfondies en version 5. Liste ouverte : d'autres sujets pourront s'y ajouter. Plan validé le 30 décembre 2026 : 27 leçons de plus, qui complètent aussi les bases (détail : étape 9 de `ROADMAP.md`).
 
 ## Méthode de travail en vibe coding
 
@@ -167,6 +184,7 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 | Python absent ou mal installé sur l’ordinateur de l’élève | Détection au démarrage ; s’il manque, l’IDE affiche un guide d’installation adapté au système, puis revérifie |
 | Code de l’élève qui bloque l’IDE (boucle infinie) | Exécution dans un processus séparé, bouton Arrêter, limite de temps pour les tests |
 | Rédaction du contenu plus longue que prévu | Format de leçon simple, contributions extérieures, l’IA aide à rédiger les brouillons |
+| Mode Expert : gérer plusieurs fichiers touche au cœur de PyLand, bâti autour d’un seul document | Étape à part, avec son propre plan ; les modes Apprendre et Créer doivent rester inchangés |
 | Synchronisation visuel ↔ code difficile dans le concepteur | Génération dans un seul sens (visuel vers code) au départ |
 
 **Décisions prises**
@@ -188,4 +206,6 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 - Version 3 (plan validé le 1er janvier 2027, détail dans `ROADMAP.md`) : d’abord les leçons Tkinter, puis CustomTkinter, puis le concepteur d’interface ; une version 2.1.0 livre ces leçons avant le concepteur
 - CustomTkinter (aspect moderne) : livrée avec PyLand et utilisable sans internet, sans modifier le Python de l’élève ; cette version passe avant celle que l’élève aurait installée (un réglage pour choisir est envisagé plus tard)
 - Concepteur : un seul fichier `.py`, avec une zone « interface » protégée que seul le concepteur modifie et relit ; placement des éléments dans une grille
+- PySide6 abandonné (1er janvier 2027) : une deuxième bibliothèque d’interface compliquerait le projet et risquerait de casser l’existant. Qui la veut l’installe avec pip et utilise Qt Designer, fourni avec elle
+- Mode Expert (version 4) : en accès libre, sans leçon à réussir ; icônes avec infobulle (nom et raccourci) ; erreurs toujours expliquées en français, mais repliées ; les modes Apprendre et Créer gardent leurs boutons avec texte
 - Autocomplétion Pyright : intégrée à la version 1, en sous-étape 3D de la feuille de route
