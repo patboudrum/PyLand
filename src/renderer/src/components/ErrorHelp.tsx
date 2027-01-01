@@ -12,7 +12,7 @@ interface ErrorHelpProps {
 }
 
 /**
- * Explication en français de l'erreur qui a arrêté le programme, affichée sous le message de
+ * Explication en français de la dernière erreur du programme, affichée sous le message de
  * Python. Les textes viennent de `erreurs.yaml` (donc d'un fichier modifiable) : ils passent par
  * le même affichage protégé que les leçons.
  */
@@ -22,7 +22,7 @@ function ErrorHelp({
   onOpenLesson,
   visibleLessonId
 }: ErrorHelpProps): React.JSX.Element {
-  const { explanation, line, source } = error
+  const { explanation, line, source, inWindow } = error
   return (
     <section className="error-help" aria-label="Explication de l’erreur">
       <div className="error-help-kicker">Que s’est-il passé ?</div>
@@ -34,6 +34,12 @@ function ErrorHelp({
         </button>
       )}
       <LessonMarkdown text={explanation.explanation} className="error-help-text" />
+      {inWindow && (
+        <p className="error-help-suggestion">
+          Ici, seule la fonction appelée par ta fenêtre s’est arrêtée : la fenêtre, elle, continue
+          de fonctionner.
+        </p>
+      )}
       {explanation.suggestion && (
         <p className="error-help-suggestion">
           Tu voulais peut-être écrire <code>{explanation.suggestion}</code> ?

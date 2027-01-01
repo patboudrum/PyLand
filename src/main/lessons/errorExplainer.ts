@@ -52,7 +52,7 @@ const MAX_VALUE = 80
 /** Ce que PyLand dit quand il n'a pas d'explication pour cette erreur. */
 function genericEntry(): GuideEntry {
   return {
-    title: 'Python a arrêté ton programme',
+    title: 'Une erreur est survenue',
     explanation:
       'Python a rencontré une erreur de type `{type}`, et PyLand n’a pas encore d’explication écrite pour celle-là.',
     hints: [

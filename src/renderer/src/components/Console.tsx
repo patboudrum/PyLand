@@ -67,7 +67,9 @@ function Console({
     const body = bodyRef.current
     const help = helpRef.current
     if (!body || !help || !state.error) return
-    const wanted = help.offsetTop - 4
+    // Mesuré par rapport à la console elle-même (`offsetTop` partirait du haut de la page).
+    const top = help.getBoundingClientRect().top - body.getBoundingClientRect().top
+    const wanted = body.scrollTop + top - 4
     body.scrollTop = Math.min(wanted, body.scrollHeight - body.clientHeight)
     stickToBottom.current = false
   }, [state.error])
@@ -93,7 +95,7 @@ function Console({
     stickToBottom.current = true
   }
 
-  const stepText = stepMessage(state.step)
+  const stepText = stepMessage(state.step, state.code)
   const isEmpty = state.output.length === 0 && !state.exit && !state.startError
 
   return (

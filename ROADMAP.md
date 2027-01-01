@@ -12,9 +12,9 @@ Ce fichier détaille, étape par étape, ce qui est fait et ce qui vient. Il com
 
 | Version | Objectif | État |
 | --- | --- | --- |
-| **1** | IDE de base + leçons avec correction automatique | 🔄 étapes 1 à 7 sur 8 terminées (7C à valider par Patrick) |
-| 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ⬜ |
-| 3 | Concepteur d'interface Tkinter | ⬜ |
+| **1** | IDE de base + leçons avec correction automatique | ✅ |
+| 2 | Exécution pas à pas, interface qui se dévoile, projets guidés, ludification | ✅ publiée (2.0.0) |
+| 3 | Leçons Tkinter et CustomTkinter, puis concepteur d'interface | 🔄 plan validé, étapes 14 à 17 |
 | 4 | Concepteur d'interface PySide6 | ⬜ |
 | Plus tard | Tuteur IA, mode enseignant, pip, version web | ⬜ |
 
@@ -552,11 +552,45 @@ Limites : pas de points, de niveaux, de classement, de son ni de fenêtre qui in
 - ✅ Installateur lancé et essayé par Patrick (1er janvier 2027) : tout fonctionne
 - ✅ Mise en ligne sur GitHub (étiquette `v2.0.0`, page de version avec l’installateur)
 
-## Version 3 : concepteur d'interface Tkinter *(aperçu)*
+## Version 3 : créer des fenêtres *(plan validé par Patrick le 1er janvier 2027)*
 
-- ⬜ Glisser-déposer de widgets, génération du code dans un seul sens (visuel vers code)
-- ⬜ Le code généré s'affiche à côté, la ligne du widget sélectionné s'allume
-- ⬜ Leçons associées
+Les leçons viennent avant le concepteur : l'élève comprend alors le code que l'outil écrit. Tkinter d'abord (fourni avec Python), puis CustomTkinter, qui reprend les mêmes idées avec un aspect moderne.
+
+Essai préalable (1er janvier 2027) : CustomTkinter 6.0.0 (licence MIT, environ 450 Ko à télécharger avec ses dépendances) s'installe sans internet et fonctionne avec Python 3.13 (Tk 8.6) et 3.14 (Tk 9.0). Un test peut remplir un champ, cliquer sur un bouton et lire le résultat sans afficher de fenêtre. Liste des changements de la 6.0.0 introuvable : écrire les leçons en essayant cette version, pas d'après d'anciens tutoriels.
+
+### 🔄 Étape 14 : Tkinter
+
+- ✅ **14A. Préparer PyLand** : Vérifier sait tester une fenêtre ; une erreur dans un bouton est expliquée tout de suite, fenêtre encore ouverte (aujourd'hui elle ne l'est jamais : le programme se termine avec le code 0) ; pas à pas vérifié avec les fenêtres
+  - Vérifier : fixture `fenetre` (écrire dans un champ, cliquer, lire ce que montre la fenêtre, invisible) ; messages automatiques pour les oublis courants ; Python sans Tkinter signalé sans compter la réponse comme fausse
+  - Erreur de bouton : explication et ligne surlignée en moins d'une seconde ; elle reste après la fermeture ou Arrêter
+  - Pas à pas : message quand le programme attend que l'élève utilise sa fenêtre
+  - Corrigé au passage : le titre d'une longue explication était caché par le défilement de la console
+  - Testé avec Python 3.13 et 3.14, et en pilotant l'application ; CustomTkinter 6.0.0 essayé à la main avec le même outil (tests automatiques à l'étape 15, quand la bibliothèque sera livrée)
+- ⬜ **14B. Chapitre 18, « Des fenêtres avec Tkinter »** (5 leçons) : ouvrir une fenêtre ; placer avec `grid` ; réagir à un bouton ; lire un champ de saisie ; cases à cocher et choix. Explications des erreurs de Tkinter dans `erreurs.yaml`
+
+### ⬜ Étape 15 : CustomTkinter
+
+- ⬜ **15A. Livrer la bibliothèque avec PyLand** : disponible sans internet pour Exécuter, le pas à pas, Vérifier et l'autocomplétion, sans modifier le Python de l'élève
+- ⬜ **15B. Chapitre 19, « Des interfaces modernes »** (4 leçons) : passer de Tkinter à CustomTkinter, en clair et en sombre ; couleurs et polices ; cadres et fenêtre qui s'étire ; interrupteurs, curseurs et menus. Une leçon précise qu'en dehors de PyLand il faut `pip install customtkinter`
+  - Pas de forme `class App(ctk.CTk)` : elle demande l'héritage, que PyLand n'enseigne pas
+- ⬜ **15C. Publication de la version 2.1.0** : les 9 leçons, sans attendre le concepteur
+
+### ⬜ Étape 16 : le concepteur d'interface
+
+- ⬜ **16A. Le moteur** : d'une interface dessinée vers un code Python lisible, pour Tkinter ou CustomTkinter
+- ⬜ **16B. Le dessin** : palette, glisser-déposer dans une grille, sélection, propriétés (texte, couleur, nom)
+- ⬜ **16C. Le lien avec le code** : code affiché à côté, lignes de l'élément choisi allumées, création de la fonction qui réagit au clic
+- ⬜ **16D. L'usage réel** : enregistrer, rouvrir, annuler, cadres imbriqués
+
+Choix validés :
+- Un seul fichier `.py`, avec une zone « interface » protégée que seul le concepteur modifie ; l'élève écrit ses fonctions à côté. Le concepteur relit cette zone pour rouvrir le dessin ; s'il ne la reconnaît pas, il le dit et n'y touche pas
+- Placement dans une grille (`grid`), pas de placement libre au pixel
+- Une seule fenêtre par programme. Le dessin est une approximation ; Exécuter montre le vrai rendu
+
+### ⬜ Étape 17 : projets et publication
+
+- ⬜ **17A. Chapitre 20** : une leçon qui débloque le concepteur, puis un projet guidé, le carnet d'adresses en fenêtre (CustomTkinter + SQLite)
+- ⬜ **17B. Publication de la version 3.0.0**
 
 ## Version 4 : concepteur d'interface PySide6 *(aperçu)*
 
@@ -599,6 +633,8 @@ Points à trancher avant l'étape concernée.
 | **Leçons à ajouter plus tard** : dictionnaires, SQLite, fichiers, `import`, exceptions, classes… | après l'installateur | Plan d'ensemble à établir avec Patrick |
 
 ## Dernière mise à jour
+
+1er janvier 2027 : plan de la version 3 validé (étapes 14 à 17, avec CustomTkinter). 14A faite et validée.
 
 31 décembre 2026 : **version 2 commencée** ; plan des étapes 10 à 13 validé ; 10A faite (moteur du pas à pas) et validée ; 10B faite (boutons et ligne surlignée) et validée ; 10C faite (panneau Variables) et validée ; 10D faite (points d'arrêt, « Passer la fonction », contenu des objets) et validée : étape 10 terminée. Plan de l'étape 11 validé ; 11A faite (leçon du pas à pas) et validée ; 11B faite (déblocage) et validée : étape 11 terminée. Plan de l'étape 12 validé ; 12A faite (projets en étapes) et validée ; 12B faite (la calculatrice) et validée ; 12C faite (projets existants en étapes) et validée : étape 12 terminée. Plan de l'étape 13 validé ; 13A faite (carte du parcours) et validée ; 13B faite (jours d'apprentissage) et validée ; 13C faite (badges) et validée : étape 13 terminée. 1er janvier 2027 : **version 2.0.0 publiée**.
 

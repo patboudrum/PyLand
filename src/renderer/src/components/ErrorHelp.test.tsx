@@ -15,7 +15,13 @@ const explanation: ErrorExplanation = {
   hints: ['Vérifie l’orthographe.', 'Écris `prenom = ...` avant.'],
   known: true
 }
-const error: RunError = { explanation, line: 2, source: 'print(prenon)', code: 'x' }
+const error: RunError = {
+  explanation,
+  line: 2,
+  source: 'print(prenon)',
+  code: 'x',
+  inWindow: false
+}
 const noop = (): void => undefined
 
 describe('ErrorHelp', () => {
@@ -32,6 +38,20 @@ describe('ErrorHelp', () => {
     expect(html).toContain('À essayer')
     expect(html).toContain('Vérifie l’orthographe.')
     expect(html).toContain('<code>prenom = ...</code>')
+  })
+
+  it('dit que la fenêtre continue quand l’erreur vient d’une fonction qu’elle appelle', () => {
+    const render = (inWindow: boolean): string =>
+      renderToStaticMarkup(
+        <ErrorHelp
+          error={{ ...error, inWindow }}
+          onGoToLine={noop}
+          onOpenLesson={noop}
+          visibleLessonId={null}
+        />
+      )
+    expect(render(true)).toContain('seule la fonction appelée par ta fenêtre')
+    expect(render(false)).not.toContain('seule la fonction')
   })
 
   it('propose de revoir la leçon liée, avec son titre', () => {
@@ -145,7 +165,8 @@ describe('Console avec explication', () => {
     exit: { exitCode: 1, signal: null },
     startError: null,
     error: null,
-    step: null
+    step: null,
+    code: ''
   }
   const render = (state: RunState): string =>
     renderToStaticMarkup(

@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { appendOutput, type OutputChunk } from '../../../shared/output'
-import type { RunExitEvent, RunStartResult } from '../../../shared/run'
+import { UNNAMED_PROGRAM_NAME, type RunExitEvent, type RunStartResult } from '../../../shared/run'
 import { STEP_START, type StepState } from '../../../shared/stepDisplay'
-import { appendErrorText, buildRunError, type RunError } from '../../../shared/runError'
+import {
+  appendErrorText,
+  buildRunError,
+  lastWindowError,
+  type RunError
+} from '../../../shared/runError'
 
 export type { OutputChunk }
 
@@ -14,11 +19,19 @@ export interface RunState {
   exit: Omit<RunExitEvent, 'runId'> | null
   /** Message si le lancement lui-même a échoué (Python absent, déjà en cours...). */
   startError: string | null
-  /** Explication de l'erreur qui a arrêté le programme (arrive juste après la fin du programme). */
+  /**
+   * Explication de la dernière erreur : celle qui a arrêté le programme, ou celle d'une fonction
+   * appelée par sa fenêtre (elle arrive alors pendant que le programme tourne).
+   */
   error: RunError | null
   /** Où en est l'exécution pas à pas ; null si le programme n'est pas exécuté ainsi. */
   step: StepState | null
+  /** Le code du dernier programme lancé. */
+  code: string
 }
+
+/** Regroupe les lignes d'une erreur de fenêtre avant de demander son explication. */
+const WINDOW_ERROR_DELAY_MS = 150
 
 const INITIAL: RunState = {
   running: false,
@@ -27,7 +40,8 @@ const INITIAL: RunState = {
   exit: null,
   startError: null,
   error: null,
-  step: null
+  step: null,
+  code: ''
 }
 
 function addOutput(state: RunState, chunk: OutputChunk): RunState {
@@ -69,10 +83,42 @@ export function useRun(): {
   const lastCode = useRef('')
   const lastLessonId = useRef<string | null>(null)
   const generation = useRef(0)
+  /** Erreur de fenêtre déjà expliquée : la même, répétée à chaque clic, n'est pas redemandée. */
+  const explainedWindowError = useRef<string | null>(null)
 
   useEffect(() => {
-    const offOutput = window.api.onRunOutput(({ stream, text }) => {
-      if (stream === 'stderr') errorText.current = appendErrorText(errorText.current, text)
+    let programName = UNNAMED_PROGRAM_NAME
+    let timer: ReturnType<typeof setTimeout> | null = null
+
+    const explain = (stderr: string): void => {
+      const code = lastCode.current
+      const mine = generation.current
+      window.api
+        .explainError(stderr, lastLessonId.current)
+        .then((result) => {
+          if (mine !== generation.current) return
+          const runError = buildRunError(stderr, programName, code, result)
+          if (runError) setState((s) => ({ ...s, error: runError }))
+        })
+        .catch(() => undefined) // pas d'explication : la console garde le message de Python
+    }
+    // Erreur dans une fonction appelée par la fenêtre : le programme continue, on l'explique aussitôt.
+    const explainWindowError = (): void => {
+      if (timer) clearTimeout(timer)
+      timer = null
+      const text = lastWindowError(errorText.current)
+      if (text === null || text === explainedWindowError.current) return
+      explainedWindowError.current = text
+      explain(text)
+    }
+
+    const offOutput = window.api.onRunOutput(({ stream, text, programName: name }) => {
+      programName = name
+      if (stream === 'stderr') {
+        errorText.current = appendErrorText(errorText.current, text)
+        // Jamais repoussé : une erreur répétée sans arrêt est quand même expliquée.
+        timer ??= setTimeout(explainWindowError, WINDOW_ERROR_DELAY_MS)
+      }
       setState((s) => addOutput(s, { stream, text }))
     })
     const offPause = window.api.onRunPause(({ line, scopes }) => {
@@ -89,29 +135,24 @@ export function useRun(): {
           : s
       )
     })
-    const offExit = window.api.onRunExit(({ exitCode, signal, error, stopped, programName }) => {
+    const offExit = window.api.onRunExit(({ exitCode, signal, error, stopped }) => {
       setState((s) => ({
         ...s,
         running: false,
         step: null,
         exit: { exitCode, signal, error, stopped }
       }))
-      // Un programme arrêté par l'élève, ou qui n'a pas pu démarrer, n'a pas d'erreur à expliquer.
-      if (stopped || error || exitCode === 0 || errorText.current === '') return
-      const stderr = errorText.current
-      const code = lastCode.current
-      const lessonId = lastLessonId.current
-      const mine = generation.current
-      window.api
-        .explainError(stderr, lessonId)
-        .then((result) => {
-          if (mine !== generation.current) return
-          const runError = buildRunError(stderr, programName ?? '', code, result)
-          if (runError) setState((s) => ({ ...s, error: runError }))
-        })
-        .catch(() => undefined) // pas d'explication : la console garde le message de Python
+      // Un programme arrêté par l'élève, terminé normalement ou qui n'a pas pu démarrer n'a pas
+      // d'erreur d'arrêt à expliquer ; seulement, peut-être, celle d'une fenêtre.
+      if (stopped || error || exitCode === 0 || errorText.current === '') explainWindowError()
+      else {
+        if (timer) clearTimeout(timer)
+        timer = null
+        explain(errorText.current)
+      }
     })
     return () => {
+      if (timer) clearTimeout(timer)
       offOutput()
       offPause()
       offExit()
@@ -127,9 +168,10 @@ export function useRun(): {
     ): Promise<RunStartResult | null> => {
       generation.current++
       errorText.current = ''
+      explainedWindowError.current = null
       lastCode.current = code
       lastLessonId.current = lessonId
-      setState({ ...INITIAL, running: true, step: breakpoints ? STEP_START : null })
+      setState({ ...INITIAL, running: true, step: breakpoints ? STEP_START : null, code })
       try {
         const result = await (breakpoints
           ? window.api.runCodeStepByStep(code, folderLessonId, breakpoints)
@@ -177,6 +219,7 @@ export function useRun(): {
   const clear = useCallback(() => {
     generation.current++
     errorText.current = ''
+    explainedWindowError.current = null
     setState((s) =>
       s.running ? { ...s, output: [], truncated: false, exit: null, error: null } : INITIAL
     )

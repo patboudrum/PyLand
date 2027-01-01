@@ -4,6 +4,7 @@ import {
   appendErrorText,
   buildRunError,
   errorLineToShow,
+  lastWindowError,
   MAX_ERROR_TEXT,
   type RunError
 } from './runError'
@@ -29,7 +30,7 @@ NameError: name 'y' is not defined
 describe('buildRunError', () => {
   it('reprend l’explication et trouve la ligne dans le fichier de l’élève', () => {
     const e = buildRunError(STDERR, 'ton programme', 'code', explained)
-    expect(e).toEqual({ explanation, line: 3, source: 'f()', code: 'code' })
+    expect(e).toEqual({ explanation, line: 3, source: 'f()', code: 'code', inWindow: false })
   })
 
   it('suit le nom du fichier enregistré', () => {
@@ -48,8 +49,47 @@ describe('buildRunError', () => {
   })
 })
 
+describe('lastWindowError', () => {
+  const windowError = (name: string): string =>
+    `Exception in Tkinter callback\nTraceback (most recent call last):\n` +
+    `  File "C:\\Python\\tkinter\\__init__.py", line 2068, in __call__\n    return self.func(*args)\n` +
+    `  File "ton programme", line 4, in dire\n    print(${name})\nNameError: name '${name}' is not defined\n`
+
+  it('donne la dernière erreur de la fenêtre', () => {
+    const text = lastWindowError(`note\n${windowError('a')}${windowError('b')}`)
+    expect(text).toBe(windowError('b'))
+    expect(buildRunError(text!, 'ton programme', 'c', explained)).toMatchObject({
+      line: 4,
+      source: 'print(b)',
+      inWindow: true
+    })
+  })
+
+  it('attend qu’une erreur soit complète, et garde la précédente en attendant', () => {
+    const second = windowError('b')
+    expect(lastWindowError(second.slice(0, -1))).toBeNull()
+    expect(lastWindowError(windowError('a') + second.slice(0, 120))).toBe(windowError('a'))
+  })
+
+  it('ignore une erreur ordinaire', () => {
+    expect(lastWindowError(STDERR)).toBeNull()
+    expect(lastWindowError('')).toBeNull()
+  })
+
+  it('une erreur qui arrête le programme après celle d’une fenêtre n’est pas dans la fenêtre', () => {
+    const e = buildRunError(windowError('a') + STDERR, 'ton programme', 'c', explained)
+    expect(e).toMatchObject({ line: 3, inWindow: false })
+  })
+})
+
 describe('errorLineToShow', () => {
-  const error: RunError = { explanation, line: 3, source: null, code: 'print(1)' }
+  const error: RunError = {
+    explanation,
+    line: 3,
+    source: null,
+    code: 'print(1)',
+    inWindow: false
+  }
 
   it('donne la ligne tant que le même document montre le même code', () => {
     expect(errorLineToShow(error, 4, 4, 'print(1)')).toBe(3)

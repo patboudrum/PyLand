@@ -19,9 +19,19 @@ Fixtures fournies aux fonctions de test :
   affiché en cas de plantage), ``.code_retour`` et ``.ok``, plus ``.fichiers`` : les fichiers présents
   à la fin (nom -> texte), et ``.dossier`` : leur dossier. Pour relancer le programme avec ce qu'il a
   laissé : ``run(fichiers=sortie.fichiers)``.
+- ``fenetre(actions=None, delai=None, avant=None, fichiers=None)`` : exécute un programme Tkinter ou
+  CustomTkinter sans montrer sa fenêtre, y fait les ``actions`` comme le ferait l'élève, puis ferme
+  la fenêtre. Actions, à importer d'ici : ``cliquer("Dire bonjour")`` (bouton, case ou option, trouvé
+  par son texte) et ``ecrire("Léa", champ=1)`` (remplace le contenu du champ de saisie, compté à
+  partir de 1). Renvoie une ``Fenetre`` : ``.titre``, ``.taille`` (``"300x200"``), ``.textes`` (ce
+  qu'on lit dans la fenêtre), ``.montre(texte)`` (vrai si la fenêtre le montre, sans tenir compte
+  des accents ni de la ponctuation), ``.elements`` et ``.trouver(sorte)``, ``.messages`` (boîtes de
+  message), ``.fermee`` et ``.sortie`` (comme ``run()``). Un oubli courant (pas de fenêtre, pas de
+  ``mainloop()``, bouton introuvable ou non placé, erreur pendant le clic) fait échouer le test avec
+  un message pour l'élève.
 - ``output`` : raccourci pour ``run()`` (le programme est lancé sans réponse à ``input()``).
 
-Fonction à importer dans ``tests.py`` (``from pyland_plugin import simplifie``) :
+À importer dans ``tests.py`` (``from pyland_plugin import simplifie``), comme ``cliquer`` et ``ecrire`` :
 
 - ``simplifie(texte)`` : le texte sans majuscules, accents ni ponctuation, espaces réduits à un seul,
   lignes conservées. Sert à comparer un message sans refuser l'élève pour un point ou un accent.
@@ -34,28 +44,28 @@ Chaque résultat de test est écrit dans le fichier ``PYLAND_RESULTS_FILE`` (une
 résultat), au fur et à mesure : si pytest est arrêté en route, ce qui avait fini reste lisible.
 """
 
+import itertools
 import json
 import os
 import shutil
 import subprocess
 import sys
 import threading
-import unicodedata
 
 import pytest
+
+import pyland_fenetre
+from pyland_fenetre import simplifie  # noqa: F401 -- importé d'ici par les tests des leçons
 
 MAX_OUTPUT_BYTES = 1_000_000  # au-delà, la suite de la sortie est jetée (boucle d'affichage infinie)
 MAX_FILE_BYTES = 1_000_000  # au-delà, la suite d'un fichier écrit par l'élève n'est pas lue
 DEFAULT_RUN_TIMEOUT = 5.0
+WINDOW_FACTOR = 2  # ouvrir une première fenêtre peut être lent : deux fois plus de temps
+TKINTER_MISSING = (
+    "Cette leçon ouvre une fenêtre, et ton Python n'a pas Tkinter. "
+    "Ta réponse n'est pas en cause : réinstalle Python en gardant l'option « tcl/tk »."
+)
 CREATE_NO_WINDOW = 0x08000000  # Windows : pas de fenêtre noire pour le programme de l'élève
-
-
-def simplifie(texte):
-    """Le texte sans majuscules, accents ni ponctuation ; les mots et les lignes restent séparés."""
-    decompose = unicodedata.normalize("NFD", str(texte).casefold())
-    sans_accents = "".join(c for c in decompose if not unicodedata.combining(c))
-    lignes = "".join(c if c.isalnum() or c == "\n" else " " for c in sans_accents).split("\n")
-    return "\n".join(" ".join(ligne.split()) for ligne in lignes).strip()
 
 
 class Sortie(str):
@@ -81,12 +91,73 @@ class Sortie(str):
         return contenus
 
 
+class Element:
+    """Un élément de la fenêtre : bouton, étiquette, champ de saisie..."""
+
+    def __init__(self, infos):
+        #: bouton, etiquette, champ, zone, case, option, liste, cadre ou autre
+        self.sorte = infos["sorte"]
+        self.classe = infos["classe"]  # « Button », « CTkButton »...
+        self.texte = infos["texte"]
+        self.valeur = infos["valeur"]  # contenu d'un champ, d'une zone ou d'une liste
+        self.place = infos["place"]  # faux : créé, mais jamais placé dans la fenêtre
+        self.placement = infos["placement"]  # « grid », « pack », « place » ou « »
+        self.grille = infos["grille"]  # row, column, columnspan, sticky...
+
+    @property
+    def ligne(self):
+        return self.grille.get("row")
+
+    @property
+    def colonne(self):
+        return self.grille.get("column")
+
+    def __repr__(self):
+        return f"<{self.classe} {self.texte or self.valeur!r}>"
+
+
+class Fenetre:
+    """Ce que montre la fenêtre de l'élève après les actions demandées."""
+
+    def __init__(self, infos, sortie):
+        self.titre = infos["titre"]
+        self.taille = infos["taille"]
+        self.elements = [Element(e) for e in infos["elements"]]
+        self.messages = infos["messages"]
+        self.fermee = infos["fermee"]
+        self.sortie = sortie
+
+    @property
+    def textes(self):
+        """Les textes qu'on peut lire : ceux des éléments placés, sauf les vides."""
+        return [e.texte for e in self.elements if e.place and e.texte]
+
+    def montre(self, texte):
+        """Vrai si un texte de la fenêtre contient ``texte``, aux accents et à la ponctuation près."""
+        return any(simplifie(texte) in simplifie(t) for t in self.textes)
+
+    def trouver(self, sorte):
+        """Les éléments placés de cette sorte (« bouton », « champ »...), dans l'ordre de création."""
+        return [e for e in self.elements if e.place and e.sorte == sorte]
+
+
+def cliquer(texte):
+    """Action : clique sur le bouton, la case ou l'option qui porte ce texte."""
+    return {"action": "cliquer", "texte": str(texte)}
+
+
+def ecrire(texte, champ=1):
+    """Action : remplace le contenu d'un champ de saisie (le premier par défaut)."""
+    return {"action": "ecrire", "texte": str(texte), "champ": champ}
+
+
 class _TooLong:
     def __init__(self, seconds):
         self.seconds = seconds
 
 
 _executions = {}
+_numbers = itertools.count()  # chaque exécution a son propre dossier
 
 
 def _student_file():
@@ -151,7 +222,7 @@ def _program_file(ajout, avant):
         # `exec` avec son propre dictionnaire : les noms créés par `avant` restent invisibles.
         text = f"exec({avant!r}, {{'__name__': '_pyland_avant'}})\n" + text
     # Un retour à la ligne puis l'ajout à gauche : il termine un bloc resté ouvert (`def`, `if`...).
-    combined = os.path.join(os.path.dirname(student), f"_pyland_essai_{len(_executions)}.py")
+    combined = os.path.join(os.path.dirname(student), f"_pyland_essai_{next(_numbers)}.py")
     with open(combined, "w", encoding="utf-8", newline="\n") as f:
         f.write(text + "\n" + (ajout or "") + "\n")
     return combined
@@ -159,7 +230,7 @@ def _program_file(ajout, avant):
 
 def _new_folder(fichiers):
     """Un dossier neuf pour une exécution : les fichiers de la leçon, puis ceux donnés par le test."""
-    folder = os.path.join(os.path.dirname(os.path.dirname(_student_file())), "essais", str(len(_executions)))
+    folder = os.path.join(os.path.dirname(os.path.dirname(_student_file())), "essais", str(next(_numbers)))
     shutil.copytree(os.environ["PYLAND_FILES_DIR"], folder)
     for name, text in (fichiers or {}).items():
         path = os.path.join(folder, name)
@@ -174,7 +245,8 @@ def _new_folder(fichiers):
     return folder
 
 
-def _execute(entrees, delai, ajout=None, avant=None, fichiers=None):
+def _execute(entrees, delai, ajout=None, avant=None, fichiers=None, pilote=None):
+    """Lance le programme ; ``pilote`` : le script qui l'exécute à sa place, et ses arguments."""
     seconds = _default_timeout() if delai is None else delai
     student = _program_file(ajout, avant)
     folder = _new_folder(fichiers)
@@ -187,7 +259,7 @@ def _execute(entrees, delai, ajout=None, avant=None, fichiers=None):
         options["start_new_session"] = True  # son propre groupe : on peut l'arrêter d'un coup
 
     process = subprocess.Popen(
-        [sys.executable, "-u", student],
+        [sys.executable, "-u", *([pilote[0], student, *pilote[1:]] if pilote else [student])],
         cwd=folder,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
@@ -259,6 +331,85 @@ def run():
 @pytest.fixture
 def output(run):
     return run()
+
+
+_fenetres = {}
+
+
+def _open_window(actions, delai, avant, fichiers):
+    """Exécute le programme avec le pilote des fenêtres. Renvoie (ce qu'il a noté, sa sortie)."""
+    base = os.path.join(os.path.dirname(os.path.dirname(_student_file())), "fenetres")
+    os.makedirs(base, exist_ok=True)
+    number = next(_numbers)
+    request = os.path.join(base, f"{number}-demande.json")
+    answer = os.path.join(base, f"{number}-resultat.json")
+    with open(request, "w", encoding="utf-8") as f:
+        # `avant` ajoute une ligne en tête du programme : les numéros de ligne en tiennent compte.
+        json.dump({"actions": actions, "decalage": 1 if avant else 0}, f, ensure_ascii=False)
+    seconds = _default_timeout() * WINDOW_FACTOR if delai is None else delai
+    driver = [os.path.abspath(pyland_fenetre.__file__), request, answer]
+    outcome = _execute(None, seconds, None, avant, fichiers, driver)
+    try:
+        with open(answer, encoding="utf-8") as f:
+            return json.load(f), outcome
+    except (OSError, ValueError):
+        return None, outcome
+
+
+def _window_problem(infos, outcome):
+    """Ce qui empêche de juger la fenêtre, expliqué à l'élève ; None si tout va bien."""
+    if isinstance(outcome, _TooLong):
+        return (
+            f"Ton programme ne répond plus après {outcome.seconds:g} secondes. "
+            "Y a-t-il une boucle qui ne se termine jamais ?"
+        )
+    if infos is None:
+        return "Ton programme s'est arrêté d'un coup, avant que sa fenêtre puisse être regardée."
+    if infos["probleme"]:
+        return infos["probleme"]
+    erreur = infos["erreur"]
+    if erreur:
+        quand = f"Quand on clique sur « {erreur['clic']} »" if erreur["clic"] else "Dans ta fenêtre"
+        conseil = (
+            "Exécute ton programme et fais le même clic pour lire l'explication."
+            if erreur["clic"]
+            else "Exécute ton programme pour lire l'explication."
+        )
+        return f"{quand}, ton programme fait une erreur{_where(erreur)}. {conseil}"
+    if infos["plantage"]:
+        return (
+            f"Ton programme s'arrête sur une erreur{_where(infos['plantage'])}. "
+            "Exécute-le pour lire l'explication."
+        )
+    if not infos["fenetre"]:
+        return "Ton programme ne crée pas de fenêtre."
+    if not infos["boucle"]:
+        return "Ta fenêtre se referme aussitôt : il manque `mainloop()` à la fin du programme."
+    return None
+
+
+def _where(erreur):
+    ligne = f"ligne {erreur['ligne']}, " if erreur["ligne"] else ""
+    return f" ({ligne}{erreur['type']})"
+
+
+@pytest.fixture
+def fenetre():
+    def _fenetre(actions=None, delai=None, avant=None, fichiers=None):
+        actions = list(actions or [])
+        key = json.dumps([actions, delai, avant, sorted((fichiers or {}).items())], default=repr)
+        if key not in _fenetres:
+            _fenetres[key] = _open_window(actions, delai, avant, fichiers)
+        infos, outcome = _fenetres[key]
+        if infos and infos.get("tkinter_absent"):
+            _emit({"missing_tool": TKINTER_MISSING})
+            pytest.fail(TKINTER_MISSING, pytrace=False)
+        problem = _window_problem(infos, outcome)
+        if problem:
+            pytest.fail(problem, pytrace=False)
+        return Fenetre(infos, outcome)
+
+    return _fenetre
 
 
 # --- Écriture des résultats -------------------------------------------------------------------

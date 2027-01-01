@@ -48,7 +48,7 @@ Neuf fonctionnalités forment le produit. La colonne Version indique quand chacu
 | Interface qui se dévoile | Au départ : éditeur, Exécuter, console. Débogueur, terminal et concepteur apparaissent avec les leçons concernées | 2 |
 | Projets guidés | Calculatrice, jeu de devinettes, carnet d’adresses, découpés en étapes vérifiées | 2 |
 | Ludification légère | Carte du parcours, jours consécutifs, quelques badges | 2 |
-| Concepteur d’interface | Glisser-déposer de widgets ; le code généré s’affiche à côté et la ligne du widget choisi s’allume | 3 (Tkinter), 4 (PySide6) |
+| Concepteur d’interface | Glisser-déposer de widgets ; le code généré s’affiche à côté et la ligne du widget choisi s’allume | 3 (Tkinter et CustomTkinter), 4 (PySide6) |
 
 **Fonctionnalités de base de l’IDE** (dès la version 1) : ouverture et enregistrement de fichiers, coloration syntaxique, autocomplétion, bouton Exécuter, console de sortie et saisie avec `input()`.
 
@@ -185,4 +185,7 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 - Jours d’apprentissage : un jour compte dès qu’une vérification réussit (leçon ou étape, même déjà réussie) ; le total ne baisse jamais, et rien n’est reproché quand la série s’arrête
 - Badges : huit, annoncés en une ligne après une vérification et acquis pour de bon ; demander de l’aide n’en fait jamais perdre
 - Progression : base SQLite locale
+- Version 3 (plan validé le 1er janvier 2027, détail dans `ROADMAP.md`) : d’abord les leçons Tkinter, puis CustomTkinter, puis le concepteur d’interface ; une version 2.1.0 livre ces leçons avant le concepteur
+- CustomTkinter (aspect moderne) : livrée avec PyLand et utilisable sans internet, sans modifier le Python de l’élève
+- Concepteur : un seul fichier `.py`, avec une zone « interface » protégée que seul le concepteur modifie et relit ; placement des éléments dans une grille
 - Autocomplétion Pyright : intégrée à la version 1, en sous-étape 3D de la feuille de route

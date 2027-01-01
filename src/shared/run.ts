@@ -9,6 +9,8 @@ export interface RunOutputEvent {
   runId: string
   stream: OutputStream
   text: string
+  /** Nom du programme dans les messages d'erreur (voir `RunExitEvent.programName`). */
+  programName: string
 }
 
 export interface RunExitEvent {

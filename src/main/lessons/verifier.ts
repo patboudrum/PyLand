@@ -12,6 +12,7 @@ import { join } from 'path'
 import type { RawTestResult, RawVerification } from '../../shared/verify'
 import { killProcessTree } from '../python/runner'
 import type { LessonFile } from './lessonReader'
+import windowDriverSource from './plugin/pyland_fenetre.py?raw'
 import pluginSource from './plugin/pyland_plugin.py?raw'
 
 export const DEFAULT_VERIFY_TIMEOUT_MS = 30_000
@@ -49,12 +50,15 @@ function tail(text: string, max: number = OUTPUT_KEEP): string {
 interface ParsedResults {
   tests: RawTestResult[]
   collectError?: string
+  /** Il manque à l'ordinateur ce qu'il faut pour juger la réponse (Tkinter) : message pour l'élève. */
+  missingTool?: string
 }
 
 /** Lit le fichier de résultats du plugin (une ligne JSON par résultat). Les lignes illisibles sont ignorées. */
 export function parseResults(text: string): ParsedResults {
   const tests: RawTestResult[] = []
   let collectError: string | undefined
+  let missingTool: string | undefined
   for (const line of text.split('\n')) {
     if (!line.trim()) continue
     let record: unknown
@@ -67,6 +71,8 @@ export function parseResults(text: string): ParsedResults {
     const r = record as Record<string, unknown>
     if (typeof r.collect_error === 'string') {
       collectError = r.collect_error
+    } else if (typeof r.missing_tool === 'string') {
+      missingTool = r.missing_tool
     } else if (
       typeof r.name === 'string' &&
       (r.outcome === 'passed' ||
@@ -81,7 +87,11 @@ export function parseResults(text: string): ParsedResults {
       })
     }
   }
-  return { tests, ...(collectError !== undefined ? { collectError } : {}) }
+  return {
+    tests,
+    ...(collectError !== undefined ? { collectError } : {}),
+    ...(missingTool !== undefined ? { missingTool } : {})
+  }
 }
 
 /**
@@ -108,6 +118,7 @@ export function startVerification(options: VerifyOptions): VerifyHandle {
         writeFile(studentFile, options.studentCode, 'utf8'),
         writeFile(join(dir, 'tests.py'), options.testsSource, 'utf8'),
         writeFile(join(dir, 'pyland_plugin.py'), pluginSource, 'utf8'),
+        writeFile(join(dir, 'pyland_fenetre.py'), windowDriverSource, 'utf8'),
         // Un fichier de configuration vide fixe la racine ici : pytest ne remonte pas
         // chercher la configuration d'un dossier parent.
         writeFile(join(dir, 'pytest.ini'), '[pytest]\n', 'utf8'),
@@ -176,6 +187,9 @@ export function startVerification(options: VerifyOptions): VerifyHandle {
           status: 'erreur-de-lecon',
           message: `Le fichier tests.py de la leçon est cassé : ${parsed.collectError}`
         }
+      }
+      if (parsed.missingTool !== undefined) {
+        return { status: 'erreur', message: parsed.missingTool }
       }
       // pytest : 0 = tout réussi, 1 = des tests ont échoué. Le reste est un problème d'outil.
       if (end.code === 0 || end.code === 1) return { status: 'termine', tests: parsed.tests }

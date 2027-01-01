@@ -182,7 +182,7 @@ export function registerPythonIpc(
       let exited = false
       // La sortie est regroupée (quelques dizaines de ms) pour ne pas saturer l'interface.
       const batcher = createOutputBatcher((stream, text) =>
-        send('python:output', { runId, stream, text })
+        send('python:output', { runId, stream, text, programName })
       )
       const events: RunEvents = {
         onOutput: (stream, text) => {

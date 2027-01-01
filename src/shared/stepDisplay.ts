@@ -50,15 +50,30 @@ export function parseBreakpoints(value: unknown): number[] | null {
   return value.every((line) => Number.isInteger(line) && line > 0) ? (value as number[]) : null
 }
 
-/** Ce que l'élève peut lire dans la console pendant le pas à pas ; null s'il n'y a rien à dire. */
-export function stepMessage(step: StepState | null): string | null {
+/** Une ligne qui appelle `mainloop()` : le programme y attend tant que sa fenêtre est ouverte. */
+const MAINLOOP = /^[^#]*\bmainloop\s*\(/
+
+/**
+ * Ce que l'élève peut lire dans la console pendant le pas à pas ; null s'il n'y a rien à dire.
+ * `code` : le programme lancé, pour savoir s'il attend que l'élève utilise sa fenêtre.
+ */
+export function stepMessage(step: StepState | null, code: string = ''): string | null {
   switch (step?.phase) {
     case 'preparation':
       return 'Préparation du pas à pas… La première fois, cela peut prendre une minute.'
     case 'pause':
       return step.pause && `En pause devant la ligne ${step.pause.line}.`
-    case 'ligne':
+    case 'ligne': {
+      const lines = code.split(/\r?\n/)
+      if (MAINLOOP.test(lines[(step.pause?.line ?? 0) - 1] ?? '')) {
+        return 'Ta fenêtre est ouverte : utilise-la pour continuer, ou ferme-la.'
+      }
+      // À la fin d'une fonction appelée par la fenêtre, le programme attend de nouveau celle-ci.
+      if (step.pause?.scopes[0]?.functionName && lines.some((line) => MAINLOOP.test(line))) {
+        return 'La ligne s’exécute… Si ta fenêtre est ouverte, utilise-la pour continuer.'
+      }
       return 'La ligne s’exécute… Si le programme pose une question, réponds ci-dessous.'
+    }
     default:
       return null
   }

@@ -366,6 +366,31 @@ describe.skipIf(pythons.length === 0)('startStepping', () => {
     60_000
   )
 
+  it.skipIf(!python?.tkinter || (process.platform === 'linux' && !process.env['DISPLAY']))(
+    'se remet en pause à chaque clic, même après une erreur dans la fonction',
+    async () => {
+      const code = [
+        'import tkinter',
+        'def clic():',
+        '    compte.append(1)',
+        '    print(1 / (2 - len(compte)))',
+        'compte = []',
+        'fenetre = tkinter.Tk()',
+        'bouton = tkinter.Button(fenetre, text="ok", command=clic)',
+        'for delai in (100, 600, 1100):',
+        '    fenetre.after(delai, bouton.invoke)',
+        'fenetre.after(1600, fenetre.destroy)',
+        'fenetre.mainloop()'
+      ].join('\n')
+      const s = await session(python, { code })
+      const clicks = s.pauses.filter((pause) => pause.scopes[0].functionName === 'clic')
+      expect(clicks.map((pause) => pause.line)).toEqual([3, 4, 3, 4, 3, 4])
+      expect(s.stderr.match(/Exception in Tkinter callback/g)).toHaveLength(1)
+      expect(s.exit).toMatchObject({ exitCode: 0 })
+    },
+    60_000
+  )
+
   it.concurrent(
     'raccourcit les valeurs énormes',
     async () => {

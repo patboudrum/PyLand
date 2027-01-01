@@ -48,4 +48,21 @@ describe('stepMessage', () => {
     expect(stepMessage({ phase: 'continue', pause: null, previous: null })).toBeNull()
     expect(stepMessage(null)).toBeNull()
   })
+
+  it('dit d’utiliser la fenêtre quand le programme l’attend', () => {
+    const code = 'def f():\n    print(1)\n# fenetre.mainloop()\nfenetre.mainloop()\n'
+    const at = (line: number, functionName: string | null): string | null =>
+      stepMessage(
+        {
+          phase: 'ligne',
+          pause: { line, scopes: [{ functionName, variables: [] }] },
+          previous: null
+        },
+        code
+      )
+    expect(at(4, null)).toContain('Ta fenêtre est ouverte')
+    expect(at(2, 'f')).toContain('Si ta fenêtre est ouverte')
+    expect(at(3, null)).toContain('pose une question')
+    expect(at(1, null)).toContain('pose une question')
+  })
 })
