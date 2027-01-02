@@ -113,7 +113,7 @@ criteres:
     test: test_utilise_for
   - texte: Affiche 1, 2, 3, 4, 5
     test: test_affichage
-debloque: []          # outils révélés par la leçon ; seul nom connu : [pas-a-pas]
+debloque: []          # outils révélés par la leçon ; noms connus : pas-a-pas, concepteur
 lecons_liees_erreurs:
   SyntaxError: 01-bases/04-blocs-indentation
 ```
@@ -199,7 +199,7 @@ Le principal risque est l’étendue du projet ; la feuille de route par version
 - pytest : installé par PyLand dans un environnement virtuel qui lui est propre (le Python de l’élève reste celui de l’ordinateur), **sans internet** : les fichiers d’installation de pytest sont livrés avec PyLand
 - debugpy (exécution pas à pas) : livré et installé de la même façon, dans le même environnement que pytest
 - Pas à pas : « Ligne suivante » entre dans les fonctions de l’élève, jamais dans celles de Python ; une leçon à la fin du chapitre sur les boucles débloquera l’outil, dès son ouverture ; en mode Créer, il est toujours visible
-- Projets guidés : le nombre secret et la calculatrice (chapitre 8), le carnet d’adresses (chapitre 13) et le carnet SQLite (chapitre 17) sont découpés en trois ou quatre étapes
+- Projets guidés : le nombre secret et la calculatrice (chapitre 8), le carnet d’adresses (chapitre 13), le carnet SQLite (chapitre 17) et le carnet en fenêtre (chapitre 20) sont découpés en trois ou quatre étapes
 - Jours d’apprentissage : un jour compte dès qu’une vérification réussit (leçon ou étape, même déjà réussie) ; le total ne baisse jamais, et rien n’est reproché quand la série s’arrête
 - Badges : huit, annoncés en une ligne après une vérification et acquis pour de bon ; demander de l’aide n’en fait jamais perdre
 - Progression : base SQLite locale

@@ -12,7 +12,7 @@ describe('dossier lecons/ du dépôt', () => {
     expect(catalog.chapters.length).toBeGreaterThan(0)
   })
 
-  it('débloque le pas à pas dans sa leçon, et nulle part ailleurs', async () => {
+  it('débloque chaque outil dans ses leçons, et nulle part ailleurs', async () => {
     const catalog = await reader.list()
     const unlocking = catalog.chapters
       .flatMap((chapter) => chapter.lessons)
@@ -20,7 +20,8 @@ describe('dossier lecons/ du dépôt', () => {
       .map((lesson) => [lesson.id, lesson.unlocks])
     expect(unlocking).toEqual([
       ['05-boucles/04-pas-a-pas', ['pas-a-pas']],
-      ['20-concepteur/01-dessiner-fenetre', ['concepteur']]
+      ['20-concepteur/01-dessiner-fenetre', ['concepteur']],
+      ['20-concepteur/02-carnet-fenetre', ['concepteur']]
     ])
   })
 

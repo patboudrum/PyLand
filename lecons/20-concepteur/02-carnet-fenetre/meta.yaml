@@ -1,0 +1,35 @@
+titre: Le carnet en fenêtre
+duree_minutes: 60
+dossier: true
+etapes:
+  - titre: Dessiner la fenêtre
+    criteres:
+      - texte: La fenêtre contient deux champs de saisie et les boutons Ajouter, Chercher et Supprimer
+        test: test_champs_et_boutons
+      - texte: Elle contient aussi deux textes, un pour les messages et un pour la liste
+        test: test_textes
+  - titre: Ajouter et afficher
+    criteres:
+      - texte: À l'ouverture, un carnet sans contact affiche « Le carnet est vide »
+        test: test_carnet_vide
+      - texte: Ajouter range le contact, affiche « Contact ajouté » et met la liste à jour, par ordre alphabétique
+        test: test_ajouter
+      - texte: Si le nom est vide, Ajouter affiche « Écris un nom » et n'ajoute rien
+        test: test_nom_vide
+      - texte: Quand on relance le programme, la liste montre les contacts dès l'ouverture
+        test: test_relance
+  - titre: Chercher un contact
+    criteres:
+      - texte: Chercher affiche le contact demandé, ou « Contact introuvable »
+        test: test_chercher
+  - titre: Supprimer un contact
+    criteres:
+      - texte: Supprimer enlève le contact demandé, et lui seul, de la liste
+        test: test_supprimer
+      - texte: Un contact supprimé ne revient pas quand on relance le programme
+        test: test_relance_apres_suppression
+# Aussi ici : un élève qui ouvre ce projet sans la leçon précédente doit pouvoir dessiner.
+debloque: [concepteur]
+# Une ligne mal décalée. Pour le reste, erreurs.yaml choisit la leçon (SQL, fenêtres...).
+lecons_liees_erreurs:
+  IndentationError: 04-conditions/01-si-sinon
