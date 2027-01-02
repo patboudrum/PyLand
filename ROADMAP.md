@@ -651,7 +651,7 @@ Choix validés :
 
 À prévoir dès 16A : pouvoir ajouter plus tard d'autres éléments et d'autres fenêtres sans refaire le moteur (concepteur complet, étape 26).
 
-### 🔄 Étape 17 : projets et publication
+### ✅ Étape 17 : projets et publication
 
 - ✅ **17A. Chapitre 20, « Dessiner ses fenêtres »** (plan validé)
   - ✅ **17A1. Le concepteur en mode Apprendre, et sa leçon** : outil débloqué par « Dessiner une fenêtre » (un champ, un bouton, un texte et sa fonction)
@@ -664,7 +664,12 @@ Choix validés :
     - Ouvrir ce projet débloque aussi le concepteur, pour qui n'a pas ouvert la leçon précédente
     - Le nom et le téléphone sont reconnus à leur place dans la fenêtre, pas à l'ordre du code ; un carnet écrit à la main avec Tkinter est accepté
     - Testé avec 32 réponses d'élèves, et en validant les quatre étapes dans l'application
-- ⬜ **17B. Publication de la version 3.0.0**
+- ✅ **17B. Publication de la version 3.0.0** : le concepteur et le chapitre 20
+  - ✅ Numéro de version 3.0.0, README et captures, installateur construit (`dist/pyland-3.0.0-setup.exe`)
+  - ✅ Application empaquetée pilotée : progression de la 2.1.0 et badges repris, projet du chapitre 20 vérifié, fenêtre dessinée à la souris, fonction créée, Exécuter et Arrêter, autocomplétion
+  - Corrigé au passage : quand le curseur était dans le code, cliquer sur un élément du dessin allumait ses lignes sans les amener à l'écran
+  - ✅ Installateur lancé et essayé par Patrick (1er janvier 2027) : tout fonctionne
+  - ✅ Mise en ligne sur GitHub (étiquette `v3.0.0`, page de version avec l’installateur)
 
 ## Version 4 : le mode Expert *(objectif validé par Patrick le 1er janvier 2027, détail à valider étape par étape)*
 
@@ -760,7 +765,7 @@ Points à trancher avant l'étape concernée.
 
 ## Dernière mise à jour
 
-1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée. Plan de 16B validé ; 16B1 faite (la grille) et validée. 16B2 faite (les propriétés) et validée. Plan de 16C validé ; 16C1 faite (dessin et code ensemble) et validée. 16C2 faite (la fonction qui réagit au clic) et validée. Plan de 16D validé ; 16D1 faite (annuler, rouvrir) et validée. 16D2 faite (les cadres) et validée : étape 16 terminée. Plan de 17A validé ; 17A1 faite (le concepteur en mode Apprendre et sa leçon) et validée. 17A2 faite (projet guidé, le carnet en fenêtre) et validée : 17A terminée.
+1er janvier 2027 : plan de 16A validé ; 16A faite (moteur du concepteur) et validée. Plan de 16B validé ; 16B1 faite (la grille) et validée. 16B2 faite (les propriétés) et validée. Plan de 16C validé ; 16C1 faite (dessin et code ensemble) et validée. 16C2 faite (la fonction qui réagit au clic) et validée. Plan de 16D validé ; 16D1 faite (annuler, rouvrir) et validée. 16D2 faite (les cadres) et validée : étape 16 terminée. Plan de 17A validé ; 17A1 faite (le concepteur en mode Apprendre et sa leçon) et validée. 17A2 faite (projet guidé, le carnet en fenêtre) et validée : 17A terminée. 17B faite et validée ; **version 3.0.0 publiée** : étape 17 et version 3 terminées.
 
 1er janvier 2027 : feuille de route révisée. PySide6 abandonné, version 4 consacrée au mode Expert, version 5 ajoutée. Prochaine étape inchangée : 16 (le concepteur).
 

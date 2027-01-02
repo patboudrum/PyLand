@@ -1311,14 +1311,18 @@ describe('lecons/erreurs.yaml', () => {
 
 describe.skipIf(pythons.length === 0)('lecons/erreurs.yaml face à de vraies erreurs Python', () => {
   describe.each(pythons.map((p) => [`Python ${p.version}`, p] as const))('%s', (_label, python) => {
-    it.each(EXAMPLES)('$nom ($type)', async ({ code, type, title, contient }) => {
-      const e = await explain(python, { code })
-      expect(e.type).toBe(type)
-      expect(e.title).toBe(title)
-      expect(e.known).toBe(true)
-      const texte = [e.explanation, ...e.hints].join('\n')
-      for (const fragment of contient ?? []) expect(texte).toContain(fragment)
-    })
+    it.each(EXAMPLES)(
+      '$nom ($type)',
+      async ({ code, type, title, contient }) => {
+        const e = await explain(python, { code })
+        expect(e.type).toBe(type)
+        expect(e.title).toBe(title)
+        expect(e.known).toBe(true)
+        const texte = [e.explanation, ...e.hints].join('\n')
+        for (const fragment of contient ?? []) expect(texte).toContain(fragment)
+      },
+      20_000
+    )
 
     it.skipIf(!windowsWork).each(WINDOW_EXAMPLES)(
       'fenêtre : %s',

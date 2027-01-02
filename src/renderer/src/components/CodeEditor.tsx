@@ -99,7 +99,10 @@ function CodeEditor({
   }, [])
 
   const designRef = useRef<DecorationsCollection | null>(null)
+  const followTimerRef = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(followTimerRef.current), [])
   const showDesignLines = useCallback((lines: readonly number[]): void => {
+    window.clearTimeout(followTimerRef.current)
     const editor = editorRef.current
     const monaco = monacoRef.current
     if (!editor || !monaco) return
@@ -120,10 +123,14 @@ function CodeEditor({
         }
       }))
     )
-    // Quand l'élève écrit dans le code, la vue ne doit pas bouger sous ses doigts.
-    if (editor.hasTextFocus()) return
-    editor.layout() // l'éditeur vient peut-être d'apparaître : il doit connaître sa taille
-    editor.revealLinesInCenterIfOutsideViewport(lines[0], lines[lines.length - 1])
+    // Un clic sur le dessin sélectionne l'élément avant que le curseur ne quitte le code : on
+    // attend la fin du clic pour savoir où se trouve l'élève.
+    followTimerRef.current = window.setTimeout(() => {
+      // Quand l'élève écrit dans le code, la vue ne doit pas bouger sous ses doigts.
+      if (!editor.getModel() || editor.hasTextFocus()) return
+      editor.layout() // l'éditeur vient peut-être d'apparaître : il doit connaître sa taille
+      editor.revealLinesInCenterIfOutsideViewport(lines[0], lines[lines.length - 1])
+    }, 0)
   }, [])
 
   // Points d'arrêt : des repères de Monaco, qui se déplacent avec le texte.

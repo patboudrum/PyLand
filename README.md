@@ -10,13 +10,16 @@ PyLand est un logiciel gratuit et libre pour les débutants, ados ou adultes. Le
 
 ## Ce que tu peux faire
 
-- **Apprendre en pratiquant** : 55 leçons en 19 chapitres, du premier `print` aux bases de données, aux classes et aux fenêtres. Chaque leçon se termine par un exercice corrigé automatiquement.
+- **Apprendre en pratiquant** : 57 leçons en 20 chapitres, du premier `print` aux bases de données, aux classes et aux fenêtres. Chaque leçon se termine par un exercice corrigé automatiquement.
 - **Comprendre tes erreurs** : les messages de Python sont expliqués en français, avec des pistes et souvent la leçon à revoir.
 - **Voir ton programme avancer** : le pas à pas exécute une ligne à la fois et montre les variables qui changent.
 - **Avancer sans rester bloqué** : trois indices par exercice, du plus vague au plus précis. La solution ne vient qu'en dernier recours.
-- **Réaliser des projets guidés** : un nombre secret, une calculatrice et des carnets d'adresses, étape par étape.
+- **Réaliser des projets guidés** : un nombre secret, une calculatrice et des carnets d'adresses, jusqu'au carnet avec sa fenêtre et sa base de données, étape par étape.
 - **Ouvrir de vraies fenêtres** : des boutons, des champs et des menus avec Tkinter, puis un aspect moderne avec CustomTkinter, livré avec PyLand.
+- **Dessiner tes fenêtres** : le concepteur place les éléments à la souris et écrit le code de la fenêtre sous tes yeux. À toi d'écrire ce que font les boutons.
 - **Créer librement** : le mode Créer est un éditeur Python complet pour tes propres programmes.
+
+![Le concepteur : une fenêtre dessinée à la souris, avec son code à côté](docs/images/concepteur.png)
 
 ![Une leçon sur CustomTkinter, avec la fenêtre de réglages ouverte par le programme](docs/images/fenetres.png)
 
